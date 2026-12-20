@@ -1,0 +1,7 @@
+# The document: chapter order. Each entry is a folder under text/.
+# Test content: Matt's old bs3 intro draft (docs/samples/bs3-source.md).
+id: book.domain
+title: Domain
+chapters:
+  - ch01-branching
+  - ch02-essence

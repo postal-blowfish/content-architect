@@ -1,0 +1,24 @@
+# Schema for domain records (BODY, MIND, EGO).
+# The checker validates every record in `folder` against `fields`;
+# the editor will build its data forms from the same list.
+type: domain
+prefix: domain.
+folder: data/domains
+fields:
+  id:
+    type: id
+    required: true
+  name:
+    type: string
+    required: true
+  glyph:
+    type: string
+    required: true
+    note: Placeholder symbol drawn before the name wherever the domain is referenced.
+  color:
+    type: color
+    required: true
+  summary:
+    type: text
+    required: true
+    note: Short glossary summary, shown as a tooltip on screen.
