@@ -8,7 +8,8 @@ namespace Domain.Source.Styling;
 /// </summary>
 public static partial class ThemeFile
 {
-    [GeneratedRegex(@"^(?<indent>\s+)(?<key>[A-Za-z_][\w-]*):(?<value>[^#]*?)(?<comment>\s+#.*)?$")]
+    // A value may be quoted ("#f4edda" holds a #), so a comment is only a # after the value.
+    [GeneratedRegex("""^(?<indent>\s+)(?<key>[A-Za-z_][\w-]*):\s*(?<value>"(?:[^"\\]|\\.)*"|'[^']*'|[^#]*?)(?<comment>\s+#.*)?\s*$""")]
     private static partial Regex PropLine();
 
     public static string SetPresetProps(string yaml, string preset, IReadOnlyDictionary<string, string> props)

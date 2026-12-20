@@ -97,9 +97,14 @@ public class RepoTests
             ["background"] = "#123456",
             ["shadow"] = "none",
         });
-        var changed = before.Split('\n').Zip(after.Split('\n')).Where(p => p.First != p.Second).ToList();
-        Assert.Equal("    background: \"#123456\"", Assert.Single(changed.Take(1)).Second.TrimEnd('\r'));
-        Assert.Contains("# Domain theme.", after);
+        var beforeLines = before.Replace("\r\n", "\n").Split('\n');
+        var afterLines = after.Replace("\r\n", "\n").Split('\n');
+        // The existing (quoted) background is replaced in place; only the new key adds a line.
+        Assert.Equal(beforeLines.Length + 1, afterLines.Length);
+        Assert.Single(afterLines, l => l == "    background: \"#123456\"");
+        Assert.DoesNotContain(afterLines, l => l.Contains("#f4edda") && Array.IndexOf(afterLines, l) < Array.FindIndex(afterLines, x => x == "  endnote:"));
+        Assert.Contains("    shadow: none", afterLines);
+        Assert.Equal(beforeLines.Where(l => l.TrimStart().StartsWith('#')), afterLines.Where(l => l.TrimStart().StartsWith('#')));
         File.WriteAllText(themePath, after);
         var theme = SourceRepo.Load(root).Theme;
         Assert.Equal("#123456", theme.Presets["sidebar"].Get("background"));
