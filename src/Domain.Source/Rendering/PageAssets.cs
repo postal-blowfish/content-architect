@@ -1,0 +1,117 @@
+namespace Domain.Source.Rendering;
+
+/// <summary>The fixed parts of the screen page: font faces, layout CSS and the small script.</summary>
+public static class PageAssets
+{
+    /// <summary>Font files under fonts/ that the page loads, relative to the page.</summary>
+    public static readonly string[] FontFiles =
+    [
+        "Cinzel/Cinzel-VariableFont_wght.ttf",
+        "SourceSerif4/SourceSerif4-VariableFont_opsz,wght.ttf",
+        "SourceSerif4/SourceSerif4-Italic-VariableFont_opsz,wght.ttf",
+        "SourceSans3/SourceSans3-VariableFont_wght.ttf",
+        "SourceSans3/SourceSans3-Italic-VariableFont_wght.ttf",
+    ];
+
+    public static string FontFaces(string baseUrl) => $$"""
+        @font-face { font-family: 'Cinzel'; src: url('{{baseUrl}}Cinzel/Cinzel-VariableFont_wght.ttf') format('truetype'); font-weight: 400 900; font-style: normal; }
+        @font-face { font-family: 'Source Serif 4'; src: url('{{baseUrl}}SourceSerif4/SourceSerif4-VariableFont_opsz,wght.ttf') format('truetype'); font-weight: 200 900; font-style: normal; }
+        @font-face { font-family: 'Source Serif 4'; src: url('{{baseUrl}}SourceSerif4/SourceSerif4-Italic-VariableFont_opsz,wght.ttf') format('truetype'); font-weight: 200 900; font-style: italic; }
+        @font-face { font-family: 'Source Sans 3'; src: url('{{baseUrl}}SourceSans3/SourceSans3-VariableFont_wght.ttf') format('truetype'); font-weight: 200 900; font-style: normal; }
+        @font-face { font-family: 'Source Sans 3'; src: url('{{baseUrl}}SourceSans3/SourceSans3-Italic-VariableFont_wght.ttf') format('truetype'); font-weight: 200 900; font-style: italic; }
+        """;
+
+    public const string BaseCss = """
+        * { box-sizing: border-box; }
+        html { background: #e9e1cc; }
+        body { margin: 0; color: #221c12; }
+        .page { max-width: 64rem; margin: 2rem auto; padding: 3.5rem 20rem 5rem 4.5rem; background: #fcf9f1;
+                box-shadow: 0 1px 4px rgba(60, 45, 20, .18); line-height: 1.55; }
+        @media (max-width: 1099.98px) { .page { padding: 2.5rem 2rem 4rem; margin: 0 auto; } }
+        .chapter + .chapter { margin-top: 6rem; }
+        .chapter::after { content: ""; display: block; clear: both; }
+
+        .title { margin: 2rem 0 3rem; text-align: center; line-height: 1.1; font-weight: var(--role-title-weight); }
+        .title-fit { display: inline-block; white-space: nowrap; }
+        .headline { margin: 2.2rem 0 0.8rem; line-height: 1.2; }
+        .header { margin: 1.6rem 0 0.5rem; line-height: 1.25; }
+
+        p.body { margin: 0; text-indent: 1.5em; }
+        p.body.first { text-indent: 0; }
+        .box p.body { text-indent: 0; }
+        .box p.body + p.body { margin-top: 0.6em; }
+        ul.body, ol.body { margin: 0.7rem 0; padding-left: 1.6em; }
+        ul.body li, ol.body li { margin: 0.2rem 0; }
+        .box ul.body { margin: 0; padding-left: 1.1em; }
+
+        .preset-table > .box { margin: 0; }
+        .preset-table.cols-collapse { grid-template-columns: 1fr; }
+        @media (max-width: 700px) { [class*="preset-"].grid { grid-template-columns: 1fr; } }
+
+        .dropword { display: inline-block; line-height: 1; margin-right: 0.04em; }
+
+        a.ref { color: inherit; text-decoration: underline; text-decoration-color: rgba(120, 90, 40, .5); text-underline-offset: 0.15em; }
+        .domain-ref { color: var(--domain-color); text-decoration: none; white-space: nowrap; position: relative; font-style: normal; }
+        .domain-ref .glyph { font-family: system-ui, sans-serif; font-size: 0.75em; margin-right: 0.18em; vertical-align: 0.08em; }
+        .domain-ref:hover .word, .domain-ref:focus .word { text-decoration: underline; text-underline-offset: 0.15em; }
+        .domain-ref .tip { display: none; position: absolute; left: 0; top: calc(100% + 0.3rem); z-index: 20; width: 17rem;
+                           padding: 0.55rem 0.75rem; border-radius: 6px; background: #2b2418; color: #fcf9f1;
+                           font-family: var(--role-table-font); font-size: 0.9rem; font-weight: 400; letter-spacing: 0;
+                           white-space: normal; line-height: 1.4; text-transform: none; box-shadow: 0 3px 10px rgba(0,0,0,.25); }
+        .domain-ref .tip b { color: var(--domain-color); filter: brightness(1.8); }
+        .domain-ref:hover .tip, .domain-ref:focus .tip { display: block; }
+
+        .value { border-bottom: 1px dotted rgba(120, 90, 40, .6); }
+        button.roll { font: inherit; font-family: var(--role-table-font); font-size: 0.92em; padding: 0 0.4em; border-radius: 4px;
+                      border: 1px solid #bfa877; background: #f4edda; color: inherit; cursor: pointer; }
+        .embed-placeholder { margin: 1rem 0; padding: 0.8rem; border: 1px dashed #bfa877; font-family: var(--role-table-font); }
+
+        .glossary { margin-top: 6rem; clear: both; }
+        .glossary dl { margin: 0; }
+        .glossary-entry { padding: 0.7rem 0.9rem; border-left: 4px solid var(--domain-color, #bfa877); margin: 0.8rem 0; border-radius: 3px; }
+        .glossary-entry:target { background: #f4edda; }
+        .glossary-entry dt { font-family: var(--role-header-font); font-weight: 700; color: var(--domain-color, inherit); }
+        .glossary-entry dt .glyph { font-family: system-ui, sans-serif; font-size: 0.8em; margin-right: 0.3em; }
+        .glossary-entry dd { margin: 0.2rem 0 0; }
+        .flash { outline: 3px solid #e0a526; outline-offset: 3px; transition: outline-color 1.2s; }
+        """;
+
+    /// <summary>Fits each chapter title to its target share of the text width, and refits on resize.</summary>
+    public const string Script = """
+        (function () {
+          function fitTitles() {
+            var target = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--title-target')) || 0.67;
+            document.querySelectorAll('.title-fit').forEach(function (el) {
+              var avail = el.parentElement.clientWidth;
+              el.style.fontSize = '100px';
+              var w = el.getBoundingClientRect().width || 1;
+              var size = 100 * Math.min(target, 1) * avail / w;
+              el.style.fontSize = size + 'px';
+              if (el.getBoundingClientRect().width > avail) el.style.fontSize = (size * avail / el.getBoundingClientRect().width) + 'px';
+            });
+          }
+          window.domainFitTitles = fitTitles;
+          fitTitles();
+          if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTitles);
+          window.addEventListener('resize', fitTitles);
+
+          // Roll buttons: plain dice only for now; Domain.Dice takes over in the game and helper.
+          document.addEventListener('click', function (e) {
+            var b = e.target.closest && e.target.closest('button.roll');
+            if (!b) return;
+            var expr = b.getAttribute('data-roll'), total = 0, ok = true;
+            expr.replace(/\|.*$/, '').split(/(?=[+-])/).forEach(function (term) {
+              var t = term.replace(/\s+/g, ''), sign = t[0] === '-' ? -1 : 1;
+              t = t.replace(/^[+-]/, '');
+              var m = /^(\d*)d(\d+)$/.exec(t);
+              if (m) { for (var i = 0; i < (parseInt(m[1] || '1', 10)); i++) total += sign * (1 + Math.floor(Math.random() * parseInt(m[2], 10))); }
+              else if (/^\d+$/.test(t)) total += sign * parseInt(t, 10);
+              else ok = false;
+            });
+            b.title = expr + ' = ' + total + (ok ? '' : ' (attributes not counted)');
+            b.setAttribute('data-last', total);
+            b.textContent = expr + ' \u2192 ' + total;
+          });
+        })();
+        """;
+}

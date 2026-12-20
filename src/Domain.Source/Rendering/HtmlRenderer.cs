@@ -1,0 +1,273 @@
+using System.Net;
+using System.Text;
+using Domain.Source.Data;
+using Domain.Source.Prose;
+using Domain.Source.Styling;
+
+namespace Domain.Source.Rendering;
+
+public sealed class HtmlOptions
+{
+    /// <summary>Where the page finds the fonts/ folder, relative to the page or absolute.</summary>
+    public string FontBase { get; init; } = "fonts/";
+    /// <summary>Use this theme instead of the repo's (the format editor's live preview).</summary>
+    public Theme? Theme { get; init; }
+    /// <summary>Extra HTML placed at the end of the body (the format editor's hooks).</summary>
+    public string? ExtraBody { get; init; }
+}
+
+/// <summary>Renders the prose tree as one screen HTML page, drawing references from the data records.</summary>
+public sealed class HtmlRenderer
+{
+    readonly SourceRepo repo;
+    readonly Theme theme;
+    readonly SourceIndex index;
+    readonly HashSet<Record> glossary = new();
+
+    public HtmlRenderer(SourceRepo repo, Theme? theme = null)
+    {
+        this.repo = repo;
+        this.theme = theme ?? repo.Theme;
+        index = new SourceIndex(repo);
+    }
+
+    public static string RenderPage(SourceRepo repo, HtmlOptions? options = null)
+    {
+        options ??= new HtmlOptions();
+        return new HtmlRenderer(repo, options.Theme).Page(options);
+    }
+
+    public string Page(HtmlOptions options)
+    {
+        var body = new StringBuilder();
+        foreach (var chapter in repo.Book.Chapters) RenderChapter(chapter, body);
+        RenderGlossary(body);
+
+        var title = repo.Book.Title.Length > 0 ? repo.Book.Title : "Domain";
+        return $"""
+            <!DOCTYPE html>
+            <html lang="en">
+            <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>{Enc(title)}</title>
+            <style>
+            {PageAssets.FontFaces(options.FontBase)}
+            </style>
+            <style id="theme-css">
+            {ThemeCss.Generate(theme)}
+            </style>
+            <style>
+            {PageAssets.BaseCss}
+            </style>
+            </head>
+            <body>
+            <main class="page">
+            {body}
+            </main>
+            <script>
+            {PageAssets.Script}
+            </script>
+            {options.ExtraBody}
+            </body>
+            </html>
+            """;
+    }
+
+    // ---- Chapters and blocks -------------------------------------------------------
+
+    sealed class ChapterState
+    {
+        public bool DropWordDone;
+        public bool First = true;           // next body paragraph follows a heading or opens the chapter
+        public List<Container> EndNotes { get; } = new();
+    }
+
+    void RenderChapter(Chapter chapter, StringBuilder html)
+    {
+        var state = new ChapterState();
+        html.Append($"<section class=\"chapter\" id=\"{Attr(chapter.Id)}\">\n");
+        html.Append($"<h1 class=\"title\"><span class=\"title-fit\">{Enc(chapter.DisplayTitle)}</span></h1>\n");
+        foreach (var passage in chapter.Passages)
+        {
+            html.Append($"<div class=\"passage\" id=\"{Attr(passage.Id)}\">\n");
+            RenderBlocks(passage.Blocks, html, state, inContainer: false);
+            html.Append("</div>\n");
+        }
+        foreach (var note in state.EndNotes) RenderContainer(note, html, state);
+        html.Append("</section>\n");
+    }
+
+    void RenderBlocks(IEnumerable<Block> blocks, StringBuilder html, ChapterState state, bool inContainer)
+    {
+        foreach (var block in blocks)
+        {
+            switch (block)
+            {
+                case Comment:
+                    break;
+
+                case Heading h:
+                    var tag = h.Level == 1 ? "h2" : "h3";
+                    var cls = h.Level == 1 ? "headline" : "header";
+                    html.Append($"<{tag} class=\"{cls}\"{IdAttr(h.Id)}>{Inlines(h.Inlines)}</{tag}>\n");
+                    if (!inContainer) state.First = true;
+                    break;
+
+                case Paragraph p when p.Style is not null:
+                    html.Append($"<p class=\"preset-{Attr(p.Style)}\"{IdAttr(p.Id)}>{Inlines(p.Inlines)}</p>\n");
+                    if (!inContainer) state.First = false;
+                    break;
+
+                case Paragraph p:
+                    var classes = "body" + (!inContainer && state.First ? " first" : "");
+                    string content;
+                    if (!inContainer && !state.DropWordDone)
+                    {
+                        content = WithDropWord(p.Inlines);
+                        state.DropWordDone = true;
+                    }
+                    else content = Inlines(p.Inlines);
+                    html.Append($"<p class=\"{classes}\"{IdAttr(p.Id)}>{content}</p>\n");
+                    if (!inContainer) state.First = false;
+                    break;
+
+                case ListBlock l:
+                    var ltag = l.Ordered ? "ol" : "ul";
+                    var start = l.Ordered && l.Start != 1 ? $" start=\"{l.Start}\"" : "";
+                    html.Append($"<{ltag} class=\"body\"{start}{IdAttr(l.Id)}>\n");
+                    foreach (var item in l.Items) html.Append($"<li>{Inlines(item)}</li>\n");
+                    html.Append($"</{ltag}>\n");
+                    if (!inContainer) state.First = false;
+                    break;
+
+                case Embed e:
+                    var rec = index.Resolve(e.Target)?.Record;
+                    html.Append($"<div class=\"embed-placeholder\"{IdAttr(e.Id)}>@@{Enc(e.Kind)}: {Enc(rec?.Name ?? e.Target)} (drawn from Milestone 2)</div>\n");
+                    break;
+
+                case Container c:
+                    var preset = theme.Presets.GetValueOrDefault(c.Name);
+                    if (!inContainer && preset?.Placement == "chapter-end")
+                        state.EndNotes.Add(c);
+                    else
+                        RenderContainer(c, html, state);
+                    if (!inContainer && preset?.Kind == PresetKinds.Table) state.First = false;
+                    break;
+            }
+        }
+    }
+
+    void RenderContainer(Container c, StringBuilder html, ChapterState state)
+    {
+        var preset = theme.Presets.GetValueOrDefault(c.Name);
+        bool isTable = preset?.Kind == PresetKinds.Table;
+        var placement = preset?.Placement ?? "inline";
+        var tag = isTable ? "div" : "aside";
+        var cls = $"box preset-{Attr(c.Name)}" + (isTable ? " grid" : $" placement-{Attr(placement)}");
+        var style = isTable ? $" style=\"--cols: {Math.Max(1, c.Children.Count(b => b is Container))}\"" : "";
+        html.Append($"<{tag} class=\"{cls}\"{style}{IdAttr(c.Id)}>\n");
+        RenderBlocks(c.Children, html, state, inContainer: true);
+        html.Append($"</{tag}>\n");
+    }
+
+    /// <summary>The chapter opener: its first word gets the drop word style.</summary>
+    string WithDropWord(IReadOnlyList<Inline> inlines)
+    {
+        if (inlines.Count == 0 || inlines[0] is not TextRun first || !theme.Presets.ContainsKey("dropword"))
+            return Inlines(inlines);
+        var text = first.Text;
+        int end = 0;
+        while (end < text.Length && (char.IsLetterOrDigit(text[end]) || text[end] is '\'' or '’' or '-')) end++;
+        if (end == 0) return Inlines(inlines);
+        return $"<span class=\"dropword preset-dropword\">{Enc(text[..end])}</span>{Enc(text[end..])}{Inlines(inlines.Skip(1))}";
+    }
+
+    // ---- Inlines --------------------------------------------------------------------
+
+    string Inlines(IEnumerable<Inline> inlines)
+    {
+        var sb = new StringBuilder();
+        foreach (var x in inlines)
+        {
+            sb.Append(x switch
+            {
+                TextRun t => Enc(t.Text),
+                Strong b => $"<strong>{Inlines(b.Children)}</strong>",
+                Emphasis e => $"<em>{Inlines(e.Children)}</em>",
+                RefLink r => Ref(r),
+                ValueRef v => Value(v),
+                RollRef r => Roll(r),
+                _ => "",
+            });
+        }
+        return sb.ToString();
+    }
+
+    string Ref(RefLink r)
+    {
+        var target = index.Resolve(r.Target);
+        if (target is null) return $"<span class=\"ref broken\">{Enc(r.Label ?? r.Target)}</span>";
+
+        if (target.Record is { } rec)
+        {
+            glossary.Add(rec);
+            if (rec.Get("glyph") is { } glyph)
+            {
+                // A record with a symbol (BODY, MIND, EGO) draws as symbol + styled word, with its summary on hover.
+                var word = r.Label ?? rec.Name;
+                var summary = rec.Get("summary");
+                var tip = summary is null ? "" :
+                    $"<span class=\"tip\" role=\"tooltip\"><b>{Enc(rec.Name)}</b> {Enc(summary)}</span>";
+                return $"<a class=\"domain-ref preset-domain\" href=\"#glossary-{Attr(rec.Id)}\" data-ref=\"{Attr(rec.Id)}\"" +
+                       $" style=\"--domain-color: {Attr(rec.Get("color") ?? "inherit")}\">" +
+                       $"<span class=\"glyph\" aria-hidden=\"true\">{Enc(glyph)}</span><span class=\"word\">{Enc(word)}</span>{tip}</a>";
+            }
+            return $"<a class=\"ref\" href=\"#glossary-{Attr(rec.Id)}\" data-ref=\"{Attr(rec.Id)}\">{Enc(r.Label ?? rec.Name)}</a>";
+        }
+        var (href, text) = target switch
+        {
+            { Heading: { } h } => (h.Id!, h.PlainText),
+            { Passage: { } p } => (p.Id, p.Blocks.OfType<Heading>().FirstOrDefault()?.PlainText ?? p.Id),
+            { Chapter: { } c } => (c.Id, c.DisplayTitle),
+            _ => (r.Target, r.Target),
+        };
+        return $"<a class=\"ref\" href=\"#{Attr(href)}\">{Enc(r.Label ?? text)}</a>";
+    }
+
+    string Value(ValueRef v)
+    {
+        var (rec, field) = index.ResolveValue(v.Path);
+        var value = rec?.Get(field!);
+        if (value is null) return $"<span class=\"value broken\">{{{Enc(v.Path)}}}</span>";
+        return $"<span class=\"value\" title=\"From {Attr(v.Path)}\">{Enc(value)}</span>";
+    }
+
+    string Roll(RollRef r)
+    {
+        var expr = index.Resolve(r.Source)?.Record?.Get("roll") ?? r.Source;
+        return $"<button type=\"button\" class=\"roll\" data-roll=\"{Attr(expr)}\">{Enc(expr)}</button>";
+    }
+
+    // ---- Glossary -------------------------------------------------------------------
+
+    void RenderGlossary(StringBuilder html)
+    {
+        if (glossary.Count == 0) return;
+        html.Append("<section class=\"glossary\" id=\"glossary\">\n<h2 class=\"headline\">Glossary</h2>\n<dl>\n");
+        foreach (var rec in glossary.OrderBy(r => r.Schema.Type).ThenBy(r => r.Id))
+        {
+            var color = rec.Get("color") is { } c ? $" style=\"--domain-color: {Attr(c)}\"" : "";
+            var glyph = rec.Get("glyph") is { } g ? $"<span class=\"glyph\" aria-hidden=\"true\">{Enc(g)}</span>" : "";
+            html.Append($"<div class=\"glossary-entry\" id=\"glossary-{Attr(rec.Id)}\"{color}>" +
+                        $"<dt>{glyph}{Enc(rec.Name)}</dt><dd>{Enc(rec.Get("summary") ?? rec.Get("text") ?? "")}</dd></div>\n");
+        }
+        html.Append("</dl>\n</section>\n");
+    }
+
+    // ---- Helpers --------------------------------------------------------------------
+
+    static string Enc(string s) => WebUtility.HtmlEncode(s);
+    static string Attr(string s) => WebUtility.HtmlEncode(s);
+    static string IdAttr(string? id) => id is null ? "" : $" id=\"{Attr(id)}\"";
+}

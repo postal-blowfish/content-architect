@@ -1,0 +1,111 @@
+﻿using Domain.Source;
+using Domain.Source.Checking;
+using Domain.Source.Cli;
+using Domain.Source.Rendering;
+
+const string Usage = """
+    domainsrc — Domain Source command-line tool
+
+    Usage:
+      domainsrc check  [--root DIR] [--no-fix]     check records, IDs, references and styles;
+                                                   adds missing paragraph IDs unless --no-fix
+      domainsrc build  [--root DIR] [--out DIR]    check, then write the HTML page (default out/)
+      domainsrc format [--root DIR] [--port N]     open the format editor for theme.yaml presets
+                       [--no-open]
+
+    The root is found by walking up from the current folder to the one holding theme.yaml.
+    """;
+
+if (args.Length == 0 || args[0] is "-h" or "--help" or "help")
+{
+    Console.WriteLine(Usage);
+    return args.Length == 0 ? 1 : 0;
+}
+
+var command = args[0];
+string? Opt(string name) => Array.IndexOf(args, name) is var i and >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+bool Flag(string name) => args.Contains(name);
+
+var root = Opt("--root") is { } r ? Path.GetFullPath(r) : Paths.FindRoot(Directory.GetCurrentDirectory());
+if (root is null)
+{
+    Console.Error.WriteLine("Couldn't find the source root (a folder with theme.yaml and text/book.yaml). Use --root.");
+    return 2;
+}
+
+switch (command)
+{
+    case "check":
+        return Commands.Check(root, fix: !Flag("--no-fix"));
+    case "build":
+        return Commands.Build(root, Opt("--out") is { } o ? Path.GetFullPath(o) : Path.Combine(root, "out"));
+    case "format":
+        var port = int.TryParse(Opt("--port"), out var p) ? p : 5170;
+        await new FormatServer(root, port).RunAsync(openBrowser: !Flag("--no-open"));
+        return 0;
+    default:
+        Console.Error.WriteLine($"Unknown command '{command}'.\n");
+        Console.WriteLine(Usage);
+        return 1;
+}
+
+namespace Domain.Source.Cli
+{
+    static class Commands
+    {
+        public static int Check(string root, bool fix)
+        {
+            var repo = SourceRepo.Load(root);
+            var result = Checker.Check(repo);
+            Print(result.Diagnostics);
+
+            if (result.MissingIds.Count > 0)
+            {
+                if (fix)
+                {
+                    var added = IdWriter.AddMissing(repo, result.MissingIds);
+                    Console.WriteLine($"Added {added} missing ID(s) to the passage files.");
+                }
+                else
+                {
+                    Console.WriteLine($"{result.MissingIds.Count} block(s) have no ID; run check without --no-fix to add them.");
+                }
+            }
+            return Summary(result.Diagnostics, repo);
+        }
+
+        public static int Build(string root, string outDir)
+        {
+            var repo = SourceRepo.Load(root);
+            var result = Checker.Check(repo);
+            Print(result.Diagnostics);
+            if (result.Diagnostics.HasErrors)
+            {
+                Console.Error.WriteLine("Build stopped: fix the errors above first.");
+                return 1;
+            }
+            if (result.MissingIds.Count > 0)
+                Console.WriteLine($"Note: {result.MissingIds.Count} block(s) have no ID yet; run `domainsrc check` to add them.");
+            var page = SiteBuilder.Build(repo, outDir);
+            Console.WriteLine($"Built {page}");
+            return 0;
+        }
+
+        static void Print(DiagnosticBag diags)
+        {
+            foreach (var d in diags.OrderBy(d => d.Severity).ThenBy(d => d.File).ThenBy(d => d.Line))
+            {
+                var writer = d.Severity == Severity.Error ? Console.Error : Console.Out;
+                writer.WriteLine(d);
+            }
+        }
+
+        static int Summary(DiagnosticBag diags, SourceRepo repo)
+        {
+            var passages = repo.Passages.Count();
+            Console.WriteLine($"{repo.Data.Records.Count} records, {repo.Book.Chapters.Count} chapters, {passages} passages: " +
+                              $"{diags.ErrorCount} error(s), {diags.WarningCount} warning(s).");
+            return diags.HasErrors ? 1 : 0;
+        }
+    }
+}

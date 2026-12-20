@@ -1,0 +1,109 @@
+using System.Text.RegularExpressions;
+using Domain.Source.Checking;
+using Domain.Source.Prose;
+using Domain.Source.Rendering;
+using Domain.Source.Styling;
+
+namespace Domain.Source.Tests;
+
+public class RepoTests
+{
+    [Fact]
+    public void The_real_source_checks_clean()
+    {
+        var result = Checker.Check(SourceRepo.Load(TestRepo.RealRoot));
+        Assert.DoesNotContain(result.Diagnostics, d => d.Severity != Severity.Info);
+    }
+
+    /// <summary>
+    /// The bs3 sample is Matt's text: converting it to the source format may change markup only.
+    /// Every word of the sample (minus its bracketed layout notes) must appear, in order, in the chapters.
+    /// </summary>
+    [Fact]
+    public void Sample_prose_is_unchanged()
+    {
+        var sample = File.ReadAllText(Path.Combine(TestRepo.RealRoot, "docs", "samples", "bs3-source.md")).Replace("\r\n", "\n");
+        var body = sample[(sample.IndexOf("\n---\n", StringComparison.Ordinal) + 5)..];
+        var sampleLines = body.Split('\n')
+            .Select(l => l.Trim())
+            .Where(l => l.Length > 0 && l != "---" && !l.StartsWith("TITLE:") && !Regex.IsMatch(l, @"^Cell \d+:$"))
+            .Select(l => Regex.Replace(l, @"^\[[^\]]+\]\s*", ""))   // [margin note], [table: ...], [key rule callout]
+            .Select(l => Regex.Replace(l, @"^\[[^\]]+\]\s*", ""));  // a second note, like [sketch of ...]
+        var expected = Words(string.Join(" ", sampleLines));
+
+        var repo = SourceRepo.Load(TestRepo.RealRoot);
+        var actualText = new List<string>();
+        foreach (var p in repo.Passages)
+            foreach (var b in p.AllBlocks())
+            {
+                string Plain(IEnumerable<Inline> x) =>
+                    InlineParser.Plain(x, r => repo.Data.TryGet(r.Target, out var rec) ? rec.Name : r.Target);
+                switch (b)
+                {
+                    case Heading h: actualText.Add(Plain(h.Inlines)); break;
+                    case Paragraph para: actualText.Add(Plain(para.Inlines)); break;
+                    case ListBlock l: actualText.AddRange(l.Items.Select(Plain)); break;
+                }
+            }
+        var actual = Words(string.Join(" ", actualText));
+        Assert.Equal(expected, actual);
+    }
+
+    static List<string> Words(string s) =>
+        Regex.Split(s.Replace("**", ""), @"\s+")
+            .Where(w => w.Length > 0)
+            .Where(w => !Regex.IsMatch(w, @"^(\d+\.|-|#+)$"))   // list and heading markers are markup (a spaced dash drops on both sides)
+            .ToList();
+
+    [Fact]
+    public void Check_reports_broken_references_and_unknown_styles()
+    {
+        var root = TestRepo.Copy();
+        var path = Path.Combine(root, "text", "ch02-essence", "skills.passage");
+        File.AppendAllText(path, "\n[shout] Hello @[domain.soul] and {domain.body.nope}.\n\n::: banner\nx\n:::\n");
+        var diags = Checker.Check(SourceRepo.Load(root)).Diagnostics;
+        Assert.Contains(diags, d => d.Message.Contains("[shout]"));
+        Assert.Contains(diags, d => d.Message.Contains("@[domain.soul]"));
+        Assert.Contains(diags, d => d.Message.Contains("has no field nope"));
+        Assert.Contains(diags, d => d.Message.Contains("'banner'"));
+    }
+
+    [Fact]
+    public void Check_adds_missing_ids_to_the_files()
+    {
+        var root = TestRepo.Copy();
+        var path = Path.Combine(root, "text", "ch02-essence", "skills.passage");
+        var baseline = Checker.Check(SourceRepo.Load(root)).MissingIds.Count;
+        File.AppendAllText(path, "\nA new paragraph.\n\n## A New Header\n");
+        var repo = SourceRepo.Load(root);
+        var result = Checker.Check(repo);
+        Assert.Equal(baseline + 2, result.MissingIds.Count);
+        IdWriter.AddMissing(repo, result.MissingIds);
+
+        var text = File.ReadAllText(path);
+        Assert.Matches(@"A new paragraph\. \^p\.[a-z][a-z0-9]{3}\n", text);
+        Assert.Contains("## A New Header ^sec.a-new-header", text);
+        Assert.Empty(Checker.Check(SourceRepo.Load(root)).MissingIds);
+    }
+
+    [Fact]
+    public void Theme_save_keeps_comments_and_changes_only_the_value()
+    {
+        var root = TestRepo.Copy();
+        var themePath = Path.Combine(root, "theme.yaml");
+        var before = File.ReadAllText(themePath);
+        var after = ThemeFile.SetPresetProps(before, "sidebar", new Dictionary<string, string>
+        {
+            ["background"] = "#123456",
+            ["shadow"] = "none",
+        });
+        var changed = before.Split('\n').Zip(after.Split('\n')).Where(p => p.First != p.Second).ToList();
+        Assert.Equal("    background: \"#123456\"", Assert.Single(changed.Take(1)).Second.TrimEnd('\r'));
+        Assert.Contains("# Domain theme.", after);
+        File.WriteAllText(themePath, after);
+        var theme = SourceRepo.Load(root).Theme;
+        Assert.Equal("#123456", theme.Presets["sidebar"].Get("background"));
+        Assert.Equal("none", theme.Presets["sidebar"].Get("shadow"));
+        Assert.Equal("#f4edda", theme.Presets["endnote"].Get("background"));
+    }
+}
