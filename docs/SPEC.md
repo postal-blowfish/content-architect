@@ -73,6 +73,8 @@ Each type has a schema file listing its fields. The validator checks records aga
 | Attribute | `attr.` | Physique, Talent, Logic and the rest, with their short roll names |
 | Skill | `skill.` | Domain, ranks, what each rank unlocks |
 | Species | `species.` | Base values, bonuses, traits |
+| Feature | `feature.` | A species or class feature, weighted minor, moderate or major |
+| Valuation | `valuation.` | The scoring rates that species, features, powers and classes are scored against |
 | Class | `class.` | Domain, role (leader, striker, controller, defender), bonuses, powers |
 | Power | `power.` | Cost, pool, roll, tags, and all of its card text |
 | Card format | `cardformat.` | A card layout: which fields go where, in which type role |
@@ -280,6 +282,8 @@ C# on .NET 10, starting with a command-line tool, not the editor.
 Done when changing Uppercut's cost in one YAML file and rebuilding updates the chapter, and `notes` lists the change.
 
 After that, in order: the print PDF, the editor's data side, then its prose side.
+
+Planned for after the rules data milestone: valuations and record editors (docs/MILESTONE-3.md). One data file holds the scoring rates, every species, feature, power and class is scored against it, and editors generated from each record's schema show the score live.
 
 ## Open questions
 - Character formatting: how bold, italic and underline are written, and where each is allowed.
