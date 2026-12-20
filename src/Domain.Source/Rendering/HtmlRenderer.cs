@@ -42,37 +42,67 @@ public sealed class HtmlRenderer
         var body = new StringBuilder();
         foreach (var chapter in repo.Book.Chapters) RenderChapter(chapter, body);
         RenderGlossary(body);
-
         var title = repo.Book.Title.Length > 0 ? repo.Book.Title : "Domain";
-        return $"""
-            <!DOCTYPE html>
-            <html lang="en">
-            <head>
-            <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>{Enc(title)}</title>
-            <style>
-            {PageAssets.FontFaces(options.FontBase)}
-            </style>
-            <style id="theme-css">
-            {ThemeCss.Generate(theme)}
-            </style>
-            <style>
-            {PageAssets.BaseCss}
-            </style>
-            </head>
-            <body>
-            <main class="page">
-            {body}
-            </main>
-            <script>
-            {PageAssets.Script}
-            </script>
-            {options.ExtraBody}
-            </body>
-            </html>
-            """;
+        return Document(title, "page", body.ToString(), options);
     }
+
+    /// <summary>
+    /// A small page showing one preset on its own, for the format editor, so a preset can be
+    /// styled before any text uses it.
+    /// </summary>
+    public static string RenderSample(SourceRepo repo, string preset, HtmlOptions? options = null)
+    {
+        options ??= new HtmlOptions();
+        var r = new HtmlRenderer(repo, options.Theme);
+        return r.Document($"{preset} sample", "page sample", r.Sample(preset), options);
+    }
+
+    string Sample(string name)
+    {
+        if (!theme.Presets.TryGetValue(name, out var p)) return $"<p class=\"sample-note\">No preset named {Enc(name)}.</p>";
+        var glyphRecord = repo.Data.Records.Values.FirstOrDefault(x => x.Has("glyph"));
+        var reference = glyphRecord is null ? "" : $", next to a {Ref(new RefLink(glyphRecord.Id, null))} reference";
+        var text = $"Sample text in the <b>{Enc(name)}</b> preset. A second sentence shows how lines wrap{reference}.";
+        var cls = $"preset-{Attr(name)}";
+        var note = $"<p class=\"sample-note\">{Enc(name)}: {Enc(p.Kind)}" +
+                   (p.Kind == PresetKinds.Container ? $", placement {Enc(p.Placement)} (shown in place here)" : "") + "</p>";
+        var cell = theme.Presets.ContainsKey("cell") ? "box preset-cell placement-inline" : "box";
+        return note + (p.Kind switch
+        {
+            PresetKinds.Container => $"<aside class=\"box {cls} placement-{Attr(p.Placement)}\"><p class=\"body\">{text}</p></aside>",
+            PresetKinds.Paragraph => $"<p class=\"{cls}\">{text}</p>",
+            PresetKinds.Table => $"<div class=\"box {cls} grid\" style=\"--cols: 2\"><div class=\"{cell}\"><ul class=\"body\"><li><strong>First cell</strong>: {text}</li></ul></div>" +
+                                 $"<div class=\"{cell}\"><ul class=\"body\"><li><strong>Second cell</strong>: a shorter entry.</li></ul></div></div>",
+            _ when name == "dropword" => $"<p class=\"body first\"><span class=\"dropword {cls}\">Sample</span> text opening a chapter. The drop word styles only this first word.</p>",
+            _ => $"<p class=\"body first\">{text}</p>",
+        });
+    }
+
+    string Document(string title, string mainClass, string body, HtmlOptions options) => $"""
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{Enc(title)}</title>
+        <style id="theme-css">
+        {ThemeCss.Generate(theme, options.FontBase)}
+        </style>
+        <style>
+        {PageAssets.BaseCss}
+        </style>
+        </head>
+        <body>
+        <main class="{mainClass}">
+        {body}
+        </main>
+        <script>
+        {PageAssets.Script}
+        </script>
+        {options.ExtraBody}
+        </body>
+        </html>
+        """;
 
     // ---- Chapters and blocks -------------------------------------------------------
 

@@ -1,26 +1,8 @@
-namespace Domain.Source.Rendering;
+﻿namespace Domain.Source.Rendering;
 
-/// <summary>The fixed parts of the screen page: font faces, layout CSS and the small script.</summary>
+/// <summary>The fixed parts of the screen page: layout CSS and the small script. Fonts come from the theme.</summary>
 public static class PageAssets
 {
-    /// <summary>Font files under fonts/ that the page loads, relative to the page.</summary>
-    public static readonly string[] FontFiles =
-    [
-        "Cinzel/Cinzel-VariableFont_wght.ttf",
-        "SourceSerif4/SourceSerif4-VariableFont_opsz,wght.ttf",
-        "SourceSerif4/SourceSerif4-Italic-VariableFont_opsz,wght.ttf",
-        "SourceSans3/SourceSans3-VariableFont_wght.ttf",
-        "SourceSans3/SourceSans3-Italic-VariableFont_wght.ttf",
-    ];
-
-    public static string FontFaces(string baseUrl) => $$"""
-        @font-face { font-family: 'Cinzel'; src: url('{{baseUrl}}Cinzel/Cinzel-VariableFont_wght.ttf') format('truetype'); font-weight: 400 900; font-style: normal; }
-        @font-face { font-family: 'Source Serif 4'; src: url('{{baseUrl}}SourceSerif4/SourceSerif4-VariableFont_opsz,wght.ttf') format('truetype'); font-weight: 200 900; font-style: normal; }
-        @font-face { font-family: 'Source Serif 4'; src: url('{{baseUrl}}SourceSerif4/SourceSerif4-Italic-VariableFont_opsz,wght.ttf') format('truetype'); font-weight: 200 900; font-style: italic; }
-        @font-face { font-family: 'Source Sans 3'; src: url('{{baseUrl}}SourceSans3/SourceSans3-VariableFont_wght.ttf') format('truetype'); font-weight: 200 900; font-style: normal; }
-        @font-face { font-family: 'Source Sans 3'; src: url('{{baseUrl}}SourceSans3/SourceSans3-Italic-VariableFont_wght.ttf') format('truetype'); font-weight: 200 900; font-style: italic; }
-        """;
-
     public const string BaseCss = """
         * { box-sizing: border-box; }
         html { background: #e9e1cc; }
@@ -73,6 +55,9 @@ public static class PageAssets
         .glossary-entry dt { font-family: var(--role-header-font); font-weight: 700; color: var(--domain-color, inherit); }
         .glossary-entry dt .glyph { font-family: system-ui, sans-serif; font-size: 0.8em; margin-right: 0.3em; }
         .glossary-entry dd { margin: 0.2rem 0 0; }
+        .page.sample { margin: 0; padding: 1.2rem 1.6rem; min-height: 100vh; box-shadow: none; }
+        .sample .box.box { float: none; margin: 0.4rem 0 0; }
+        .sample .sample-note { font-family: system-ui, sans-serif; font-size: 0.78rem; color: #7a6a48; margin: 0 0 0.4rem; }
         .flash { outline: 3px solid #e0a526; outline-offset: 3px; transition: outline-color 1.2s; }
         """;
 

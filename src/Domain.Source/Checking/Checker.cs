@@ -36,7 +36,7 @@ public static partial class Checker
         d.AddRange(repo.LoadDiagnostics);
 
         CheckRecords(repo, d);
-        CheckTheme(repo.Theme, d);
+        CheckTheme(repo, d);
 
         var index = new SourceIndex(repo);
         foreach (var (id, file, line, other) in index.Duplicates)
@@ -92,13 +92,54 @@ public static partial class Checker
         }
     }
 
-    static void CheckTheme(Theme theme, DiagnosticBag d)
+    static void CheckTheme(SourceRepo repo, DiagnosticBag d)
     {
-        foreach (var role in new[] { "title", "headline", "header", "body", "table" })
-            if (!theme.Roles.ContainsKey(role)) d.Error("theme.yaml", 0, $"Role {role} is missing.");
+        var theme = repo.Theme;
+        const string T = "theme.yaml";
+        if (theme.Fonts.Count == 0)
+            d.Error(T, 0, "No fonts: section, so no role has a font to use.");
+
+        foreach (var f in theme.Fonts.Values)
+        {
+            if (f.Get("regular") is null) d.Error(T, 0, $"Font {f.Name} needs a regular file.");
+            foreach (var key in new[] { "regular", "italic", "bold", "bold_italic" })
+            {
+                if (f.Get(key) is not { Length: > 0 } file) continue;
+                var full = Path.GetFullPath(Path.Combine(repo.Root, "fonts", file));
+                if (!full.StartsWith(Path.GetFullPath(Path.Combine(repo.Root, "fonts"))) || !File.Exists(full))
+                    d.Error(T, 0, $"Font {f.Name} {key}: fonts/{file} doesn't exist.");
+                else if (!StyleCatalog.FontExtensions.Contains(Path.GetExtension(full).ToLowerInvariant()))
+                    d.Error(T, 0, $"Font {f.Name} {key}: fonts/{file} isn't a .ttf, .otf, .woff or .woff2 file.");
+            }
+            if (!StyleCatalog.Fallbacks.Contains(f.Fallback))
+                d.Error(T, 0, $"Font {f.Name} fallback should be one of {string.Join(", ", StyleCatalog.Fallbacks)}.");
+            WarnUnknown(f.Props.Keys, StyleCatalog.Font, $"Font {f.Name}", d);
+        }
+
+        foreach (var role in Theme.RoleNames)
+            if (!theme.Roles.ContainsKey(role)) d.Error(T, 0, $"Role {role} is missing.");
+        foreach (var r in theme.Roles.Values)
+        {
+            if (!Theme.RoleNames.Contains(r.Name))
+                d.Warn(T, 0, $"Role {r.Name} isn't one of the five roles ({string.Join(", ", Theme.RoleNames)}); only presets can use it.");
+            if (r.Get("font") is not { } font) d.Error(T, 0, $"Role {r.Name} has no font.");
+            else if (theme.Fonts.Count > 0 && !theme.Fonts.ContainsKey(font))
+                d.Error(T, 0, $"Role {r.Name} uses font {font}, which isn't in fonts.");
+            WarnUnknown(r.Props.Keys, StyleCatalog.Role, $"Role {r.Name}", d);
+            foreach (var (k, v) in r.Props)
+                if (!Theme.IsSafeValue(v))
+                    d.Error(T, 0, $"Role {r.Name}.{k} holds a character CSS can't take (; {{ }} < > or a quote).");
+        }
 
         foreach (var p in theme.Presets.Values)
         {
+            if (!Theme.PresetName().IsMatch(p.Name))
+                d.Error(T, 0, $"Preset name {p.Name} should be lowercase letters, digits and hyphens.");
+            if (p.Kind == PresetKinds.Inline && !Theme.BuiltInPresets.ContainsKey(p.Name))
+                d.Warn(T, 0, $"Preset {p.Name} is inline, but only the built-in inline presets (dropword, domain) are drawn.");
+            if (p.Get("font") is { } pf && !theme.Fonts.ContainsKey(pf))
+                d.Error(T, 0, $"Preset {p.Name} uses font {pf}, which isn't in fonts.");
+            WarnUnknown(p.Props.Keys.Where(k => k != "kind"), StyleCatalog.Preset, $"Preset {p.Name}", d);
             if (!PresetKinds.All.Contains(p.Kind))
                 d.Error("theme.yaml", 0, $"Preset {p.Name} needs kind: one of {string.Join(", ", PresetKinds.All)}.");
             if (p.Get("role") is { } role && !theme.Roles.ContainsKey(role))
@@ -112,6 +153,13 @@ public static partial class Checker
         foreach (var needed in new[] { "dropword", "domain" })
             if (!theme.Presets.ContainsKey(needed))
                 d.Warn("theme.yaml", 0, $"No {needed} preset; the renderer falls back to plain text for it.");
+    }
+
+    static void WarnUnknown(IEnumerable<string> keys, PropertySpec[] catalog, string what, DiagnosticBag d)
+    {
+        foreach (var key in keys)
+            if (catalog.All(s => s.Key != key))
+                d.Warn("theme.yaml", 0, $"{what} has property {key}, which the renderer doesn't use.");
     }
 
     static void CheckBlocks(SourceRepo repo, SourceIndex index, Passage passage, List<Block> blocks, Container? parent, CheckResult result)

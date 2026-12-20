@@ -9,14 +9,16 @@ using Domain.Source.Styling;
 namespace Domain.Source.Cli;
 
 /// <summary>
-/// The format editor: a local web page that edits theme.yaml presets with a live preview of the real chapter.
-/// Unsaved edits live here as drafts; Save writes them into theme.yaml in place.
+/// The format editor: a local web page that defines the theme (presets, roles, fonts) with a live
+/// preview of the real chapter. Property edits are drafts until Save; creating, renaming and deleting
+/// presets and fonts write theme.yaml at once (a rename also updates the text that uses the preset).
 /// </summary>
 sealed class FormatServer(string root, int port)
 {
-    Dictionary<string, Dictionary<string, string>> drafts = new();
+    ThemeDrafts drafts = new();
     readonly object gate = new();
-    static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+    readonly ThemeEditor editor = new(root);
+    static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, PropertyNameCaseInsensitive = true };
 
     public async Task RunAsync(bool openBrowser)
     {
@@ -58,27 +60,78 @@ sealed class FormatServer(string root, int port)
                     Send(res, EditorPage.Html, "text/html");
                     break;
                 case ("GET", "/preview"):
-                    Send(res, Preview(), "text/html");
+                    Send(res, HtmlRenderer.RenderPage(Repo(), Options()), "text/html");
+                    break;
+                case ("GET", "/sample"):
+                    Send(res, HtmlRenderer.RenderSample(Repo(), req.QueryString["preset"] ?? "", Options()), "text/html");
                     break;
                 case ("GET", "/api/theme"):
                     SendJson(res, ThemeInfo());
                     break;
                 case ("POST", "/api/draft"):
                 {
-                    var body = ReadPresets(req);
-                    if (body is null) { Fail(res, 400, "Values may not hold ; { } < > quotes or backslashes."); break; }
+                    var body = Read<ThemeDrafts>(req);
+                    var bad = body.All().SelectMany(x => x.Props.Values).FirstOrDefault(v => v is not null && !Theme.IsSafeValue(v));
+                    if (bad is not null) { Fail(res, 400, "Values may not hold ; { } < > quotes or backslashes."); break; }
                     lock (gate) drafts = body;
-                    var repo = SourceRepo.Load(root);
-                    Send(res, ThemeCss.Generate(repo.Theme.With(body)), "text/css");
+                    Send(res, ThemeCss.Generate(Repo().Theme.With(body), "/fonts/"), "text/css");
                     break;
                 }
                 case ("POST", "/api/save"):
-                {
-                    var body = ReadPresets(req);
-                    if (body is null) { Fail(res, 400, "Values may not hold ; { } < > quotes or backslashes."); break; }
-                    SendJson(res, Save(body));
+                    Write(res, () =>
+                    {
+                        var body = Read<ThemeDrafts>(req);
+                        editor.Save(body);
+                        lock (gate) drafts = new();
+                        return $"Saved {string.Join(", ", body.All().Where(x => x.Props.Count > 0).Select(x => x.Item).Distinct())}";
+                    });
                     break;
-                }
+                case ("POST", "/api/preset/create"):
+                    Write(res, () =>
+                    {
+                        var b = Read<Dictionary<string, string?>>(req);
+                        editor.CreatePreset(b.GetValueOrDefault("name") ?? "", b.GetValueOrDefault("kind") ?? "", b.GetValueOrDefault("copyFrom"));
+                        return $"Created preset {b["name"]}";
+                    });
+                    break;
+                case ("POST", "/api/preset/rename"):
+                    Write(res, () =>
+                    {
+                        var b = Read<Dictionary<string, string?>>(req);
+                        string from = b.GetValueOrDefault("from") ?? "", to = b.GetValueOrDefault("to") ?? "";
+                        var changed = editor.RenamePreset(from, to);
+                        lock (gate)
+                            if (drafts.Presets.Remove(from, out var d)) drafts.Presets[to] = d;
+                        return $"Renamed preset {from} to {to}" + (changed > 0 ? $" and updated {changed} place(s) in the text" : "");
+                    });
+                    break;
+                case ("POST", "/api/preset/delete"):
+                    Write(res, () =>
+                    {
+                        var name = Read<Dictionary<string, string?>>(req).GetValueOrDefault("name") ?? "";
+                        editor.DeletePreset(name);
+                        lock (gate) drafts.Presets.Remove(name);
+                        return $"Deleted preset {name}";
+                    });
+                    break;
+                case ("POST", "/api/font/create"):
+                    Write(res, () =>
+                    {
+                        var b = Read<Dictionary<string, string?>>(req);
+                        var name = b.GetValueOrDefault("name") ?? "";
+                        editor.CreateFont(name, b.Where(kv => kv.Key != "name" && kv.Value is not null).ToDictionary(kv => kv.Key, kv => kv.Value!));
+                        return $"Added font family {name.Trim()}";
+                    });
+                    break;
+                case ("POST", "/api/font/delete"):
+                    Write(res, () =>
+                    {
+                        var name = Read<Dictionary<string, string?>>(req).GetValueOrDefault("name") ?? "";
+                        editor.DeleteFont(name);
+                        lock (gate) drafts.Fonts.Remove(name);
+                        return $"Deleted font family {name}";
+                    });
+                    break;
                 case ("GET", _) when path.StartsWith("/fonts/"):
                     SendFont(res, path["/fonts/".Length..]);
                     break;
@@ -93,63 +146,83 @@ sealed class FormatServer(string root, int port)
         }
     }
 
-    string Preview()
+    SourceRepo Repo() => SourceRepo.Load(root);
+
+    HtmlOptions Options()
     {
-        var repo = SourceRepo.Load(root);
-        Dictionary<string, Dictionary<string, string>> d;
+        ThemeDrafts d;
         lock (gate) d = drafts;
-        return HtmlRenderer.RenderPage(repo, new HtmlOptions { FontBase = "/fonts/", Theme = repo.Theme.With(d) });
+        var repo = Repo();
+        return new HtmlOptions { FontBase = "/fonts/", Theme = repo.Theme.With(d) };
+    }
+
+    /// <summary>Runs a change to the files, then rechecks and rebuilds, and reports the outcome.</summary>
+    void Write(HttpListenerResponse res, Func<string> change)
+    {
+        string message;
+        try
+        {
+            lock (editor) message = change();
+        }
+        catch (Exception ex) when (ex is ThemeEditException or InvalidOperationException or JsonException)
+        {
+            Fail(res, 400, ex.Message);
+            return;
+        }
+        var repo = Repo();
+        var check = Checker.Check(repo);
+        var problems = check.Diagnostics.Where(x => x.Severity != Severity.Info).Select(x => x.ToString()).ToList();
+        string? built = null;
+        if (!check.Diagnostics.HasErrors) built = SiteBuilder.Build(repo, Path.Combine(root, "out"));
+        Console.WriteLine(message + (built is null ? " (build skipped: check has errors)" : "; rebuilt out/index.html"));
+        SendJson(res, new { ok = true, message, problems, built = built is not null });
     }
 
     object ThemeInfo()
     {
-        var repo = SourceRepo.Load(root);
-        Dictionary<string, Dictionary<string, string>> d;
+        var repo = Repo();
+        var theme = repo.Theme;
+        var counts = PresetUsage.CountAll(repo);
+        ThemeDrafts d;
         lock (gate) d = drafts;
         return new
         {
-            roles = repo.Theme.Roles.Keys,
-            placements = PresetKinds.Placements,
-            presets = repo.Theme.Presets.Values.Select(p => new { name = p.Name, kind = p.Kind, props = p.Props }),
+            fonts = theme.Fonts.Values.Select(f => new { name = f.Name, props = f.Props, usedBy = ThemeEditor.FontUsers(theme, f.Name) }),
+            roles = theme.Roles.Values.Select(r => new { name = r.Name, props = r.Props }),
+            presets = theme.Presets.Values.Select(p => new
+            {
+                name = p.Name,
+                kind = p.Kind,
+                props = p.Props,
+                uses = counts.GetValueOrDefault(p.Name),
+                usedAt = PresetUsage.Find(repo, p.Name).Take(12).Select(u => u.ToString()),
+                builtIn = Theme.BuiltInPresets.GetValueOrDefault(p.Name),
+            }),
+            catalog = new { presets = StyleCatalog.Preset, roles = StyleCatalog.Role, fonts = StyleCatalog.Font },
+            kinds = PresetKinds.Creatable,
+            fontFiles = editor.FontFiles(),
             drafts = d,
         };
     }
 
-    object Save(Dictionary<string, Dictionary<string, string>> changes)
-    {
-        var themePath = Path.Combine(root, "theme.yaml");
-        var text = File.ReadAllText(themePath);
-        foreach (var (preset, props) in changes)
-            text = ThemeFile.SetPresetProps(text, preset, props.Where(kv => kv.Key != "kind").ToDictionary());
-        File.WriteAllText(themePath, text, new UTF8Encoding(false));
-        lock (gate) drafts = new();
-
-        var repo = SourceRepo.Load(root);
-        var check = Checker.Check(repo);
-        var themeProblems = check.Diagnostics.Where(x => x.File == "theme.yaml").Select(x => x.ToString()).ToList();
-        string? built = null;
-        if (!check.Diagnostics.HasErrors) built = SiteBuilder.Build(repo, Path.Combine(root, "out"));
-        Console.WriteLine($"Saved {string.Join(", ", changes.Keys)} to theme.yaml" + (built is null ? " (build skipped: check has errors)" : $"; rebuilt {built}"));
-        return new { ok = true, saved = changes.Keys, problems = themeProblems, built };
-    }
-
-    static Dictionary<string, Dictionary<string, string>>? ReadPresets(HttpListenerRequest req)
+    static T Read<T>(HttpListenerRequest req) where T : new()
     {
         using var reader = new StreamReader(req.InputStream, Encoding.UTF8);
-        var body = JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string>>>(reader.ReadToEnd()) ?? new();
-        return body.Values.SelectMany(p => p.Values).All(Theme.IsSafeValue) ? body : null;
+        var text = reader.ReadToEnd();
+        return text.Length == 0 ? new T() : JsonSerializer.Deserialize<T>(text, Json) ?? new T();
     }
 
     void SendFont(HttpListenerResponse res, string relative)
     {
         var fontsDir = Path.GetFullPath(Path.Combine(root, "fonts"));
         var full = Path.GetFullPath(Path.Combine(fontsDir, Uri.UnescapeDataString(relative)));
-        if (!full.StartsWith(fontsDir + Path.DirectorySeparatorChar) || !File.Exists(full) || Path.GetExtension(full) != ".ttf")
+        var ext = Path.GetExtension(full).ToLowerInvariant();
+        if (!full.StartsWith(fontsDir + Path.DirectorySeparatorChar) || !File.Exists(full) || !StyleCatalog.FontExtensions.Contains(ext))
         {
             Fail(res, 404, "Not found");
             return;
         }
-        res.ContentType = "font/ttf";
+        res.ContentType = ext switch { ".otf" => "font/otf", ".woff" => "font/woff", ".woff2" => "font/woff2", _ => "font/ttf" };
         var bytes = File.ReadAllBytes(full);
         res.ContentLength64 = bytes.Length;
         res.OutputStream.Write(bytes);

@@ -4,21 +4,29 @@ using Domain.Source.Styling;
 namespace Domain.Source.Rendering;
 
 /// <summary>
-/// Turns theme.yaml into CSS for screen: one rule per role and one per preset (.preset-name).
-/// Every value comes from the theme, so a preset edit reaches every element that uses it.
+/// Turns theme.yaml into CSS for screen: @font-face rules from the fonts section, one rule per role,
+/// and one per preset (.preset-name). Every value comes from the theme, so an edit there reaches
+/// every element that uses it, and no font is named in code.
 /// </summary>
 public static class ThemeCss
 {
-    public static string FontStack(string font) =>
-        font.Contains("Sans", StringComparison.OrdinalIgnoreCase) ? $"'{font}', system-ui, sans-serif" : $"'{font}', Georgia, serif";
+    public static string FontStack(Theme theme, string family)
+    {
+        var fallback = theme.Fonts.TryGetValue(family, out var f) ? f.Fallback
+            : family.Contains("Sans", StringComparison.OrdinalIgnoreCase) ? "sans-serif" : "serif";
+        return $"'{Safe(family)}', {Safe(fallback)}";
+    }
 
-    public static string Generate(Theme theme)
+    /// <param name="fontBase">Where the page finds the fonts/ folder ("fonts/" in a build, "/fonts/" in the editor).</param>
+    public static string Generate(Theme theme, string fontBase = "fonts/")
     {
         var css = new StringBuilder();
+        css.Append(FontFaces(theme, fontBase));
+
         css.AppendLine(":root {");
         foreach (var role in theme.Roles.Values)
         {
-            css.AppendLine($"  --role-{role.Name}-font: {FontStack(role.Font)};");
+            css.AppendLine($"  --role-{role.Name}-font: {FontStack(theme, role.Font)};");
             css.AppendLine($"  --role-{role.Name}-weight: {Safe(role.Get("weight") ?? "400")};");
             if (role.Get("screen") is { } size) css.AppendLine($"  --role-{role.Name}-size: {Safe(size)};");
         }
@@ -44,6 +52,35 @@ public static class ThemeCss
         return css.ToString();
     }
 
+    /// <summary>@font-face rules for every family in the theme's fonts section.</summary>
+    public static string FontFaces(Theme theme, string fontBase)
+    {
+        var css = new StringBuilder();
+        foreach (var family in theme.Fonts.Values)
+        {
+            var weights = family.Get("weights") ?? "400";
+            void Face(string? file, string style, string weight)
+            {
+                if (string.IsNullOrWhiteSpace(file) || !Theme.IsSafeValue(file)) return;
+                var url = fontBase + string.Join('/', file.Split('/').Select(Uri.EscapeDataString));
+                var format = Path.GetExtension(file).ToLowerInvariant() switch
+                {
+                    ".otf" => "opentype",
+                    ".woff" => "woff",
+                    ".woff2" => "woff2",
+                    _ => "truetype",
+                };
+                css.AppendLine($"@font-face {{ font-family: '{Safe(family.Name)}'; src: url('{url}') format('{format}'); " +
+                               $"font-weight: {Safe(weight)}; font-style: {style}; font-display: swap; }}");
+            }
+            Face(family.Get("regular"), "normal", weights);
+            Face(family.Get("italic"), "italic", weights);
+            Face(family.Get("bold"), "normal", "700");
+            Face(family.Get("bold_italic"), "italic", "700");
+        }
+        return css.ToString();
+    }
+
     static string PresetRule(Theme theme, Preset p)
     {
         var css = new StringBuilder();
@@ -56,6 +93,8 @@ public static class ThemeCss
             if (p.Kind != PresetKinds.Inline && r.Get("screen") is not null) decl.Add($"font-size: var(--role-{r.Name}-size)");
             decl.Add($"font-weight: var(--role-{r.Name}-weight)");
         }
+        if (p.Get("font") is { Length: > 0 } font) decl.Add($"font-family: {FontStack(theme, font)}");
+
         void Map(string key, string property)
         {
             if (p.Get(key) is { Length: > 0 } v) decl.Add($"{property}: {Safe(v)}");
@@ -63,7 +102,10 @@ public static class ThemeCss
         Map("size", "font-size");
         Map("font_weight", "font-weight");
         Map("font_style", "font-style");
+        Map("font_variant", "font-variant");
+        Map("text_transform", "text-transform");
         Map("letter_spacing", "letter-spacing");
+        Map("line_height", "line-height");
         Map("text_align", "text-align");
         Map("color", "color");
         Map("background", "background");

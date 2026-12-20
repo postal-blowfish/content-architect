@@ -1,6 +1,6 @@
 namespace Domain.Source.Rendering;
 
-/// <summary>Writes the screen build: index.html plus the fonts and their licenses.</summary>
+/// <summary>Writes the screen build: index.html plus the font files the theme names and their licenses.</summary>
 public static class SiteBuilder
 {
     public static string Build(SourceRepo repo, string outDir)
@@ -12,16 +12,36 @@ public static class SiteBuilder
 
         var fontsIn = Path.Combine(repo.Root, "fonts");
         var fontsOut = Path.Combine(outDir, "fonts");
-        foreach (var rel in PageAssets.FontFiles
-                     .Concat(["FONTS.md", "Cinzel/OFL.txt", "SourceSerif4/OFL.txt", "SourceSans3/OFL.txt"]))
+        var files = new HashSet<string>();
+        foreach (var family in repo.Theme.Fonts.Values)
+            foreach (var key in new[] { "regular", "italic", "bold", "bold_italic" })
+                if (family.Get(key) is { Length: > 0 } file)
+                {
+                    files.Add(file);
+                    // The license and notices that sit beside each font file travel with it.
+                    var folder = Path.GetDirectoryName(file) ?? "";
+                    var dir = Path.Combine(fontsIn, folder);
+                    if (Directory.Exists(dir))
+                        foreach (var extra in Directory.GetFiles(dir).Where(IsNotice))
+                            files.Add(Path.Combine(folder, Path.GetFileName(extra)).Replace('\\', '/'));
+                }
+        if (File.Exists(Path.Combine(fontsIn, "FONTS.md"))) files.Add("FONTS.md");
+
+        foreach (var rel in files)
         {
-            var from = Path.Combine(fontsIn, rel);
-            if (!File.Exists(from)) continue;
+            var from = Path.GetFullPath(Path.Combine(fontsIn, rel));
+            if (!from.StartsWith(Path.GetFullPath(fontsIn)) || !File.Exists(from)) continue;
             var to = Path.Combine(fontsOut, rel);
             Directory.CreateDirectory(Path.GetDirectoryName(to)!);
             if (!File.Exists(to) || File.GetLastWriteTimeUtc(to) < File.GetLastWriteTimeUtc(from))
                 File.Copy(from, to, overwrite: true);
         }
         return pagePath;
+    }
+
+    static bool IsNotice(string path)
+    {
+        var name = Path.GetFileName(path).ToUpperInvariant();
+        return name.EndsWith(".TXT") || name.EndsWith(".MD") || name.StartsWith("LICENSE") || name.StartsWith("OFL");
     }
 }

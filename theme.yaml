@@ -1,7 +1,27 @@
 # Domain theme.
-# Text never names a font: it names a role, and this file maps each role to a font.
+# Text never names a font: it names a role or a preset, and this file maps those to fonts.
 # Presets are the named styles text can use: [callout], ::: sidebar and so on.
-# The format editor (`domainsrc format`) edits the presets in place and keeps these comments.
+# The format editor (`domainsrc format`) edits all three sections in place and keeps these comments.
+
+# Font families and the files under fonts/ that draw them. To swap a font, drop its files into
+# fonts/, add a family here (or in the editor's Fonts tab), and point a role at it.
+#   regular / italic: the upright and italic files   bold / bold_italic: only for static families
+#   weights: what the files cover ("400 900" for a variable font)   fallback: generic family
+fonts:
+  Cinzel:
+    regular: "Cinzel/Cinzel-VariableFont_wght.ttf"
+    weights: 400 900
+    fallback: serif
+  Source Serif 4:
+    regular: "SourceSerif4/SourceSerif4-VariableFont_opsz,wght.ttf"
+    italic: "SourceSerif4/SourceSerif4-Italic-VariableFont_opsz,wght.ttf"
+    weights: 200 900
+    fallback: serif
+  Source Sans 3:
+    regular: "SourceSans3/SourceSans3-VariableFont_wght.ttf"
+    italic: "SourceSans3/SourceSans3-Italic-VariableFont_wght.ttf"
+    weights: 200 900
+    fallback: sans-serif
 
 roles:
   title:
