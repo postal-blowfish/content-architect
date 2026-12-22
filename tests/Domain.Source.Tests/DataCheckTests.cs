@@ -77,4 +77,43 @@ public class DataCheckTests
         var diags = CheckAfter(r => Replace(r, "schemas/species.yaml", "type: int\n    required: true\n    note: Cells per move.", "type: number\n    required: true\n    note: Cells per move."));
         Assert.Contains(diags, d => d.Severity == Severity.Error && d.Message.Contains("has type number"));
     }
+
+    static void AddFeature(string root, string slug, string size, string owner) =>
+        File.WriteAllText(Path.Combine(root, "data", "features", slug + ".yaml"),
+            $"id: feature.{slug}\nname: Test {slug}\nsize: {size}\nbelongs_to: {owner}\ntext: Test text.\n");
+
+    [Fact]
+    public void Features_listed_in_the_species_and_its_subspecies_check_clean()
+    {
+        var diags = CheckAfter(r =>
+        {
+            AddFeature(r, "breath", "large", "species.drakeborn");
+            AddFeature(r, "scales", "mid", "subspecies.drakeborn");
+            File.AppendAllText(Path.Combine(r, "data/species/drakeborn.yaml"), "\nfeatures: [feature.breath]\n");
+            File.AppendAllText(Path.Combine(r, "data/subspecies/drakeborn.yaml"), "\nfeatures: [feature.scales]\n");
+        });
+        Assert.DoesNotContain(diags, d => d.Severity != Severity.Info);
+    }
+
+    [Fact]
+    public void A_species_keeps_at_least_one_feature_in_itself()
+    {
+        var diags = CheckAfter(r =>
+        {
+            AddFeature(r, "scales", "mid", "subspecies.drakeborn");
+            File.AppendAllText(Path.Combine(r, "data/subspecies/drakeborn.yaml"), "\nfeatures: [feature.scales]\n");
+        });
+        Assert.Contains(diags, d => d.Severity == Severity.Error && d.Message.Contains("species.drakeborn has features only in its subspecies"));
+    }
+
+    [Fact]
+    public void A_feature_and_the_record_listing_it_must_agree()
+    {
+        var diags = CheckAfter(r =>
+        {
+            AddFeature(r, "breath", "large", "species.stoneborn");
+            File.AppendAllText(Path.Combine(r, "data/species/drakeborn.yaml"), "\nfeatures: [feature.breath]\n");
+        });
+        Assert.Contains(diags, d => d.Message.Contains("feature.breath.belongs_to is species.stoneborn"));
+    }
 }

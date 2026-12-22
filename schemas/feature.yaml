@@ -1,0 +1,29 @@
+# Schema for feature records: a species, subspecies or class feature, sized small,
+# mid or large. The points each size is worth live in the valuation record
+# (Milestone 3), not here. No features are written yet; every species' features
+# are placeholders (docs/MILESTONE-2.md).
+type: feature
+prefix: feature.
+folder: data/features
+fields:
+  id:
+    type: id
+    required: true
+  name:
+    type: string
+    required: true
+  size:
+    type: choice
+    values: [small, mid, large]
+    required: true
+  belongs_to:
+    type: ref
+    to: [species., subspecies., class.]
+    required: true
+    note: The record that lists this feature in its features field.
+  summary:
+    type: text
+  text:
+    type: markup
+    required: true
+    note: The feature's rules text, in the inline markup.

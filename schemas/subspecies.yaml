@@ -60,3 +60,9 @@ fields:
     type: int
     required: true
     note: Size of the skill list; becomes a list of skill IDs once skill records exist.
+  features:
+    type: refs
+    to: feature.
+    note: >
+      The subspecies's features by ID, once feature records exist. Each feature names this
+      record in its belongs_to.

@@ -37,6 +37,7 @@ public static partial class Checker
 
         var index = new SourceIndex(repo);
         CheckRecords(repo, index, d);
+        CheckFeatures(repo, d);
         CheckDerived(repo, d);
         CheckTheme(repo, d);
 
@@ -77,6 +78,37 @@ public static partial class Checker
                     else if (def.Get(f.Name) != target.Id)
                         d.Error(def.File, 0, $"{expected} is {target.Id}'s default {schema.Type}, so its {f.Name} should be {target.Id}.");
                 }
+    }
+
+    /// <summary>
+    /// Features and the records that list them agree, and a species with features keeps at least
+    /// one in the species itself. The budget's sum waits for the valuation rates (Milestone 3).
+    /// </summary>
+    static void CheckFeatures(SourceRepo repo, DiagnosticBag d)
+    {
+        var data = repo.Data;
+        var listed = new Dictionary<string, Record>();
+        foreach (var owner in data.Records.Values.Where(r => r.Has("features")))
+            foreach (var id in owner.Fields.StrList("features"))
+            {
+                if (!data.TryGet(id, out var feature) || feature.Schema.Type != "feature") continue;
+                if (listed.TryGetValue(id, out var other))
+                    d.Error(owner.File, 0, $"{owner.Id} lists {id}, which {other.Id} lists too; a feature belongs to one record.");
+                listed[id] = owner;
+                if (feature.Get("belongs_to") != owner.Id)
+                    d.Error(owner.File, 0, $"{owner.Id} lists {id}, but {id}.belongs_to is {feature.Get("belongs_to") ?? "empty"}.");
+            }
+        foreach (var feature in data.OfType("feature"))
+            if (!listed.ContainsKey(feature.Id))
+                d.Warn(feature.File, 0, $"{feature.Id} belongs to {feature.Get("belongs_to")}, which doesn't list it in features.");
+
+        foreach (var species in data.OfType("species"))
+        {
+            var subs = data.OfType("subspecies").Where(s => s.Get("species") == species.Id);
+            bool any = species.Fields.StrList("features").Count > 0 || subs.Any(s => s.Fields.StrList("features").Count > 0);
+            if (any && species.Fields.StrList("features").Count == 0)
+                d.Error(species.File, 0, $"{species.Id} has features only in its subspecies; at least one belongs in the species itself.");
+        }
     }
 
     /// <summary>What the derived values (resilience and restoration focus) still wait on.</summary>
