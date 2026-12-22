@@ -1,7 +1,8 @@
 # content-architect
 
 Domain Source: the whole Domain RPG, rules data and prose, in one repository. See
-[docs/SPEC.md](docs/SPEC.md) for the format and [docs/MILESTONE-1.md](docs/MILESTONE-1.md) for the current milestone.
+[docs/SPEC.md](docs/SPEC.md) for the format. [docs/MILESTONE-1.md](docs/MILESTONE-1.md) (the bs3 test chapter) is built;
+[docs/MILESTONE-2.md](docs/MILESTONE-2.md) (rules data) is next, then [docs/MILESTONE-3.md](docs/MILESTONE-3.md) (valuations and record editors).
 
 ## Layout
 
