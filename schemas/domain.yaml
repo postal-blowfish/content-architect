@@ -11,13 +11,20 @@ fields:
   name:
     type: string
     required: true
+  symbol:
+    type: symbol
+    note: >
+      The SVG file under symbols/ drawn before the name wherever the domain is referenced.
+      It draws in the domain's color, so changing color recolors the symbol too.
   glyph:
     type: string
-    required: true
-    note: Placeholder symbol drawn before the name wherever the domain is referenced.
+    note: >
+      A text character drawn in place of the symbol when the record has no symbol file
+      (and kept as a plain-text stand-in for products that can't draw SVG).
   color:
     type: color
     required: true
+    note: The color of the domain's word and symbol everywhere. Change it here, any time.
   summary:
     type: text
     required: true

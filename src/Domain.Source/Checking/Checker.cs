@@ -155,7 +155,7 @@ public static partial class Checker
                 case "int" when !int.TryParse(value.ToString(), out _):
                     d.Error(rec.File, 0, $"{at} should be a whole number, not {value}.");
                     break;
-                case "string" or "text" or "markup" or "color" or "id" or "roll" or "ref" or "choice" when text is null:
+                case "string" or "text" or "markup" or "color" or "id" or "roll" or "ref" or "choice" or "symbol" when text is null:
                     d.Error(rec.File, 0, $"{at} should be text.");
                     break;
                 case "color" when !HexColor().IsMatch(text!):
@@ -177,6 +177,9 @@ public static partial class Checker
                     break;
                 case "markup":
                     CheckInlines(index, rec.File, 0, InlineParser.Parse(text!), d, $"{at}: ");
+                    break;
+                case "symbol" when Symbols.TryLoad(repo.Root, text!, out var problem) is null:
+                    d.Error(rec.File, 0, $"{at} is {text}, but {problem}.");
                     break;
             }
         }

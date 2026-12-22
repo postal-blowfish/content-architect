@@ -150,4 +150,27 @@ public class DataCheckTests
         });
         Assert.Contains(diags, d => d.Message.Contains("feature.breath.belongs_to is species.stoneborn"));
     }
+
+    [Fact]
+    public void A_symbol_must_be_a_drawable_svg_in_the_symbols_folder()
+    {
+        var missing = CheckAfter(r => Replace(r, "data/domains/body.yaml", "symbol: body.svg", "symbol: heart.svg"));
+        Assert.Contains(missing, d => d.Severity == Severity.Error && d.Message.Contains("domain.body.symbol is heart.svg, but symbols/heart.svg doesn't exist"));
+
+        var outside = CheckAfter(r => Replace(r, "data/domains/body.yaml", "symbol: body.svg", "symbol: ../theme.svg"));
+        Assert.Contains(outside, d => d.Message.Contains("should be a file inside symbols/"));
+
+        var broken = CheckAfter(r => File.WriteAllText(Path.Combine(r, "symbols", "body.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"><path"));
+        Assert.Contains(broken, d => d.Message.Contains("isn't readable SVG"));
+
+        var noViewBox = CheckAfter(r => File.WriteAllText(Path.Combine(r, "symbols", "body.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M0 0\"/></svg>"));
+        Assert.Contains(noViewBox, d => d.Message.Contains("needs a viewBox"));
+    }
+
+    [Fact]
+    public void The_real_symbols_pass_the_check()
+    {
+        var diags = Checker.Check(SourceRepo.Load(TestRepo.RealRoot)).Diagnostics;
+        Assert.DoesNotContain(diags, d => d.Severity == Severity.Error);
+    }
 }

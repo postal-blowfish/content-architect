@@ -12,6 +12,7 @@ data/         one YAML record per file, a folder per type (data/domains/body.yam
 schemas/      one schema per record type (schemas/domain.yaml)
 text/         book.yaml gives chapter order; each chapter is a folder of .passage files
 theme.yaml    type roles (fonts, sizes) and the named style presets
+symbols/      SVG symbols records point at (the BODY, MIND and EGO symbols)
 fonts/        the three typefaces and their licenses
 src/          Domain.Source (library) and Domain.Source.Cli (the domainsrc tool)
 tests/        xUnit tests
@@ -45,6 +46,7 @@ Each schema under `schemas/` lists its fields. A new record type is a new schema
 | `list` | A list of plain values, like tags |
 | `ref`, `refs` | One record ID, or a list; `to:` gives the prefix (or prefixes) it must point at |
 | `choice` | One of `values:` |
+| `symbol` | An SVG file in `symbols/`, like `body.svg`; check confirms it exists and can be drawn |
 | `object` | Fields of its own, under `fields:` |
 
 `required: true` makes a field required. A `ref` with `default_per_target: true` means every
@@ -84,7 +86,21 @@ SPEC.md left these open; this is what the test chapter uses. Easy to change whil
 | chapter.yaml `number: 1` | Numbered title, "1: Branching Into New Domains" |
 
 The drop word is automatic: the first word of each chapter's first body paragraph. A reference
-to a record with a `glyph` (like `@[domain.body]`) draws as symbol + colored word, shows the
-record's summary on hover, and links to its glossary entry at the end of the page.
+to a record with a `symbol` or `glyph` (like `@[domain.body]`) draws as symbol + colored word,
+shows the record's summary on hover, and links to its glossary entry at the end of the page.
+
+## Domain symbols and colors
+
+BODY, MIND and EGO draw with the SVG symbols in `symbols/` (a blood drop, a diamond, an eye).
+The symbol files have no color of their own; each draws in its domain's color, so one line in
+the record recolors the word and the symbol everywhere:
+
+```yaml
+# data/domains/ego.yaml
+color: "#3a8a4c"
+```
+
+A record with no `symbol` falls back to its text `glyph`. The build's JSON bundle carries the
+SVG files too (under `symbols`), for the game and helper.
 
 Every style or container named in the text must be a preset in theme.yaml; `check` reports any that aren't.

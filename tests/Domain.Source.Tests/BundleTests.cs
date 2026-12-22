@@ -47,4 +47,14 @@ public class BundleTests
         Assert.Contains(para, n => (string?)n!["roll"] == "power.uppercut");
         Assert.Contains(para, n => n!["strong"] is JsonArray s && (string?)s[0]!["value"] == "power.uppercut.cost");
     }
+
+    [Fact]
+    public void The_bundle_carries_the_symbol_files_records_name()
+    {
+        var b = Bundle();
+        Assert.Equal("body.svg", (string)b["records"]!["domain.body"]!["symbol"]!);
+        var symbols = b["symbols"]!.AsObject();
+        Assert.Equal(["body.svg", "ego.svg", "mind.svg"], symbols.Select(p => p.Key));
+        Assert.Contains("fill=\"currentColor\"", (string)symbols["body.svg"]!);
+    }
 }

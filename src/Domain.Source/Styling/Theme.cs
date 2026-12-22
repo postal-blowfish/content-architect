@@ -74,7 +74,7 @@ public sealed partial class Theme
     public static readonly IReadOnlyDictionary<string, string> BuiltInPresets = new Dictionary<string, string>
     {
         ["dropword"] = "The renderer draws each chapter's opening word with it.",
-        ["domain"] = "The renderer draws references to records with a glyph (BODY, MIND, EGO) with it.",
+        ["domain"] = "The renderer draws references to records with a symbol or glyph (BODY, MIND, EGO) with it.",
         ["cell"] = "Tables hold ::: cell blocks, so the name is part of the table markup.",
     };
 

@@ -35,6 +35,9 @@ public static class PageAssets
         a.ref { color: inherit; text-decoration: underline; text-decoration-color: rgba(120, 90, 40, .5); text-underline-offset: 0.15em; }
         .domain-ref { color: var(--domain-color); text-decoration: none; white-space: nowrap; position: relative; font-style: normal; }
         .domain-ref .glyph { font-family: system-ui, sans-serif; font-size: 0.75em; margin-right: 0.18em; vertical-align: 0.08em; }
+        .domain-ref { --symbol-height: 0.8em; }
+        svg.glyph.symbol { display: inline-block; height: var(--symbol-height); font-size: 1em; fill: currentColor; overflow: visible;
+                           margin-right: 0.22em; vertical-align: -0.06em; }
         .domain-ref:hover .word, .domain-ref:focus .word { text-decoration: underline; text-underline-offset: 0.15em; }
         .domain-ref .tip { display: none; position: absolute; left: 0; top: calc(100% + 0.3rem); z-index: 20; width: 17rem;
                            padding: 0.55rem 0.75rem; border-radius: 6px; background: #2b2418; color: #fcf9f1;
@@ -66,6 +69,7 @@ public static class PageAssets
         .glossary-entry:target { background: #f4edda; }
         .glossary-entry dt { font-family: var(--role-header-font); font-weight: 700; color: var(--domain-color, inherit); }
         .glossary-entry dt .glyph { font-family: system-ui, sans-serif; font-size: 0.8em; margin-right: 0.3em; }
+        .glossary-entry dt { --symbol-height: 0.85em; }
         .glossary-entry dd { margin: 0.2rem 0 0; }
         .page.sample { margin: 0; padding: 1.2rem 1.6rem; min-height: 100vh; box-shadow: none; }
         .sample .box.box { float: none; margin: 0.4rem 0 0; }

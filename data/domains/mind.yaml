@@ -1,6 +1,8 @@
-# Placeholder glyph and color; summary taken from the bs3 test text.
+# Symbol and color: Matt, 2026-12-22. glyph is the text stand-in (placeholder).
+# Summary taken from the bs3 test text.
 id: domain.mind
 name: MIND
+symbol: mind.svg
 glyph: "◆"
 color: "#2c64a8"
 summary: The cognitive domain, covering intellect, perception, and knowledge.

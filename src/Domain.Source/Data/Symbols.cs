@@ -1,0 +1,121 @@
+using System.Text;
+using System.Xml;
+using System.Xml.Linq;
+
+namespace Domain.Source.Data;
+
+/// <summary>One SVG symbol from symbols/, ready to draw: its viewBox and its drawing.</summary>
+public sealed class SvgSymbol
+{
+    /// <summary>The file name under symbols/, like "body.svg".</summary>
+    public required string Name { get; init; }
+    /// <summary>The name without .svg, used for page IDs: "body".</summary>
+    public required string Slug { get; init; }
+    public required string ViewBox { get; init; }
+    /// <summary>Width over height, from the viewBox, so a symbol keeps its shape at any size.</summary>
+    public required double Aspect { get; init; }
+    /// <summary>
+    /// The drawing elements (paths, shapes, defs), with their internal IDs prefixed so several
+    /// symbols can share one page. Metadata is left in the file and not copied into pages.
+    /// </summary>
+    public required string Inner { get; init; }
+    /// <summary>The whole file as written, for the bundle.</summary>
+    public required string Source { get; init; }
+}
+
+/// <summary>
+/// Reads symbol files from the symbols/ folder. A symbol draws in whatever text color it sits in
+/// (fill="currentColor"), so its color comes from the record that uses it, never from the file.
+/// </summary>
+public static class Symbols
+{
+    public const string Folder = "symbols";
+
+    /// <summary>The full path of a symbol file, or null if the name reaches outside symbols/.</summary>
+    public static string? PathOf(string root, string name)
+    {
+        var dir = Path.GetFullPath(Path.Combine(root, Folder));
+        var full = Path.GetFullPath(Path.Combine(dir, name));
+        return full.StartsWith(dir + Path.DirectorySeparatorChar, StringComparison.Ordinal) ? full : null;
+    }
+
+    /// <summary>Loads a symbol, or explains why it can't be drawn.</summary>
+    public static SvgSymbol? TryLoad(string root, string name, out string? problem)
+    {
+        problem = null;
+        if (!name.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+        {
+            problem = $"{name} isn't an .svg file";
+            return null;
+        }
+        var path = PathOf(root, name);
+        if (path is null)
+        {
+            problem = $"{name} should be a file inside {Folder}/";
+            return null;
+        }
+        if (!File.Exists(path))
+        {
+            problem = $"{Folder}/{name} doesn't exist";
+            return null;
+        }
+        string source;
+        XElement svg;
+        try
+        {
+            source = File.ReadAllText(path);
+            svg = XElement.Parse(source);
+        }
+        catch (XmlException ex)
+        {
+            problem = $"{Folder}/{name} isn't readable SVG ({ex.Message})";
+            return null;
+        }
+        XNamespace ns = "http://www.w3.org/2000/svg";
+        if (svg.Name != ns + "svg")
+        {
+            problem = $"{Folder}/{name} isn't an SVG drawing";
+            return null;
+        }
+        var viewBox = (string?)svg.Attribute("viewBox");
+        var parts = viewBox?.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries)
+                           .Select(p => double.TryParse(p, System.Globalization.NumberStyles.Float,
+                                                        System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : double.NaN)
+                           .ToArray();
+        if (parts is not { Length: 4 } || parts.Any(double.IsNaN) || parts[2] <= 0 || parts[3] <= 0)
+        {
+            problem = $"{Folder}/{name} needs a viewBox (four numbers) so it can be sized";
+            return null;
+        }
+
+        var slug = Path.GetFileNameWithoutExtension(name).ToLowerInvariant();
+        var prefix = $"symbol-{slug}-";
+        var inner = new StringBuilder();
+        foreach (var el in svg.Elements().Where(e => e.Name.LocalName != "metadata"))
+        {
+            var copy = new XElement(el);
+            foreach (var x in copy.DescendantsAndSelf())
+            {
+                foreach (var a in x.Attributes().ToList())
+                {
+                    if (a.Name.LocalName == "id") a.Value = prefix + a.Value;
+                    else if (a.Value.Contains("url(#")) a.Value = a.Value.Replace("url(#", "url(#" + prefix);
+                    else if (a.Name.LocalName == "href" && a.Value.StartsWith('#')) a.Value = "#" + prefix + a.Value[1..];
+                }
+                // Drop the svg namespace from each element so it reads as plain inline SVG in HTML.
+                x.Name = x.Name.LocalName;
+                foreach (var a in x.Attributes().Where(a => a.IsNamespaceDeclaration).ToList()) a.Remove();
+            }
+            inner.Append(copy.ToString(SaveOptions.DisableFormatting));
+        }
+        return new SvgSymbol
+        {
+            Name = name,
+            Slug = slug,
+            ViewBox = string.Join(' ', parts.Select(p => p.ToString(System.Globalization.CultureInfo.InvariantCulture))),
+            Aspect = parts[2] / parts[3],
+            Inner = inner.ToString(),
+            Source = source,
+        };
+    }
+}

@@ -5,7 +5,7 @@ public sealed class FieldSpec
 {
     /// <summary>The field types a schema may use.</summary>
     public static readonly string[] Types =
-        ["id", "string", "text", "markup", "color", "int", "roll", "list", "ref", "refs", "choice", "object"];
+        ["id", "string", "text", "markup", "color", "int", "roll", "list", "ref", "refs", "choice", "object", "symbol"];
 
     public required string Name { get; init; }
     public required string Type { get; init; }

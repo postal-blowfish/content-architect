@@ -56,8 +56,26 @@ public static class BundleWriter
             ["format_version"] = FormatVersion,
             ["book"] = new JsonObject { ["id"] = repo.Book.Id, ["title"] = repo.Book.Title },
             ["records"] = records,
+            ["symbols"] = SymbolFiles(repo),
             ["prose"] = new JsonObject { ["chapters"] = chapters },
         };
+    }
+
+    /// <summary>
+    /// The SVG files that records name in their symbol fields, keyed by file name, so the game and
+    /// helper can draw them. Each one draws in the text color (fill="currentColor"); the record's
+    /// color field says which color that is.
+    /// </summary>
+    static JsonObject SymbolFiles(SourceRepo repo)
+    {
+        var names = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var rec in repo.Data.Records.Values)
+            foreach (var f in rec.Schema.Fields.Where(f => f.Type == "symbol"))
+                if (rec.Get(f.Name) is { } name) names.Add(name);
+        var obj = new JsonObject();
+        foreach (var name in names)
+            if (Symbols.TryLoad(repo.Root, name, out _) is { } sym) obj[name] = sym.Source;
+        return obj;
     }
 
     static IEnumerable<(string, JsonNode?)> Fields(List<FieldSpec> specs, Dictionary<string, object?> values)

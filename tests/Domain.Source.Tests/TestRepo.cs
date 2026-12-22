@@ -12,7 +12,7 @@ static class TestRepo
     public static string Copy()
     {
         var dest = Path.Combine(Path.GetTempPath(), "domainsrc-test-" + Guid.NewGuid().ToString("N")[..8]);
-        foreach (var dir in new[] { "data", "schemas", "text", "fonts" })
+        foreach (var dir in new[] { "data", "schemas", "text", "fonts", "symbols" })
             CopyDir(Path.Combine(RealRoot, dir), Path.Combine(dest, dir));
         File.Copy(Path.Combine(RealRoot, "theme.yaml"), Path.Combine(dest, "theme.yaml"));
         return dest;

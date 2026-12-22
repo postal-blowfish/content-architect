@@ -69,7 +69,7 @@ public class RenderTests
     {
         var root = TestRepo.Copy();
         var body = Path.Combine(root, "data", "domains", "body.yaml");
-        File.WriteAllText(body, File.ReadAllText(body).Replace("glyph: \"▲\"", "glyph: \"♦\"").Replace("#b0442c", "#0a7d3c"));
+        File.WriteAllText(body, File.ReadAllText(body).Replace("#b0442c", "#0a7d3c"));
 
         var html = Render(root);
         var refs = Regex.Matches(Bs3(html), "<a class=\"domain-ref preset-domain\" href=\"#glossary-domain.body\"[^>]*>(.*?)</a>");
@@ -77,9 +77,38 @@ public class RenderTests
         Assert.All(refs, m =>
         {
             Assert.Contains("--domain-color: #0a7d3c", m.Value);
-            Assert.Contains("<span class=\"glyph\" aria-hidden=\"true\">♦</span><span class=\"word\">BODY</span>", m.Value);
+            Assert.Matches("<svg class=\"glyph symbol\" aria-hidden=\"true\" viewBox=\"110 56 80 112\"[^>]*><use href=\"#symbol-body\"/></svg><span class=\"word\">BODY</span>", m.Value);
         });
-        Assert.DoesNotContain("▲", html);
+        Assert.DoesNotContain("#b0442c", html);
+    }
+
+    [Fact]
+    public void Each_symbol_is_defined_once_and_draws_in_its_record_color()
+    {
+        var html = Render(TestRepo.RealRoot);
+        foreach (var slug in new[] { "body", "mind", "ego" })
+            Assert.Single(Regex.Matches(html, $"<symbol id=\"symbol-{slug}\" viewBox="));
+        // The symbol files carry no color: every shape takes the text color.
+        var defs = html[html.IndexOf("<svg class=\"symbol-defs\"", StringComparison.Ordinal)..html.IndexOf("</svg>", StringComparison.Ordinal)];
+        Assert.DoesNotMatch("fill=\"#", defs);
+        Assert.DoesNotContain("metadata", defs);
+        // The eye's clip path is renamed so another symbol's IDs can't clash with it.
+        Assert.Contains("<clipPath id=\"symbol-ego-split\">", defs);
+        Assert.Contains("clip-path=\"url(#symbol-ego-split)\"", defs);
+        Assert.Contains("--domain-color: #3a8a4c", html);   // EGO's green
+    }
+
+    [Fact]
+    public void A_record_without_a_symbol_falls_back_to_its_text_glyph()
+    {
+        var root = TestRepo.Copy();
+        var body = Path.Combine(root, "data", "domains", "body.yaml");
+        File.WriteAllText(body, File.ReadAllText(body).Replace("symbol: body.svg\n", "").Replace("glyph: \"▲\"", "glyph: \"♦\""));
+
+        var html = Render(root);
+        Assert.Contains("<span class=\"glyph\" aria-hidden=\"true\">♦</span><span class=\"word\">BODY</span>", html);
+        Assert.DoesNotContain("symbol-body", html);
+        Assert.Contains("<use href=\"#symbol-mind\"/>", html);
     }
 
     [Fact]

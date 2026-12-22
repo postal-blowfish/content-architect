@@ -23,6 +23,8 @@ public sealed class HtmlRenderer
     readonly Theme theme;
     readonly SourceIndex index;
     readonly HashSet<Record> glossary = new();
+    /// <summary>Symbols drawn so far, written once at the top of the page and reused by every reference.</summary>
+    readonly SortedDictionary<string, SvgSymbol> symbols = new(StringComparer.Ordinal);
 
     public HtmlRenderer(SourceRepo repo, Theme? theme = null)
     {
@@ -43,7 +45,7 @@ public sealed class HtmlRenderer
         foreach (var chapter in repo.Book.Chapters) RenderChapter(chapter, body);
         RenderGlossary(body);
         var title = repo.Book.Title.Length > 0 ? repo.Book.Title : "Domain";
-        return Document(title, "page", body.ToString(), options);
+        return Document(title, "page", SymbolDefs() + body, options);
     }
 
     /// <summary>
@@ -54,13 +56,14 @@ public sealed class HtmlRenderer
     {
         options ??= new HtmlOptions();
         var r = new HtmlRenderer(repo, options.Theme);
-        return r.Document($"{preset} sample", "page sample", r.Sample(preset), options);
+        var sample = r.Sample(preset);
+        return r.Document($"{preset} sample", "page sample", r.SymbolDefs() + sample, options);
     }
 
     string Sample(string name)
     {
         if (!theme.Presets.TryGetValue(name, out var p)) return $"<p class=\"sample-note\">No preset named {Enc(name)}.</p>";
-        var glyphRecord = repo.Data.Records.Values.FirstOrDefault(x => x.Has("glyph"));
+        var glyphRecord = repo.Data.Records.Values.FirstOrDefault(x => x.Has("symbol") || x.Has("glyph"));
         var reference = glyphRecord is null ? "" : $", next to a {Ref(new RefLink(glyphRecord.Id, null))} reference";
         var text = $"Sample text in the <b>{Enc(name)}</b> preset. A second sentence shows how lines wrap{reference}.";
         var cls = $"preset-{Attr(name)}";
@@ -311,7 +314,7 @@ public sealed class HtmlRenderer
         if (target.Record is { } rec)
         {
             glossary.Add(rec);
-            if (rec.Get("glyph") is { } glyph)
+            if (Mark(rec) is { } mark)
             {
                 // A record with a symbol (BODY, MIND, EGO) draws as symbol + styled word, with its summary on hover.
                 var word = r.Label ?? rec.Name;
@@ -320,7 +323,7 @@ public sealed class HtmlRenderer
                     $"<span class=\"tip\" role=\"tooltip\"><b>{Enc(rec.Name)}</b> {Enc(summary)}</span>";
                 return $"<a class=\"domain-ref preset-domain\" href=\"#glossary-{Attr(rec.Id)}\" data-ref=\"{Attr(rec.Id)}\"" +
                        $" style=\"--domain-color: {Attr(rec.Get("color") ?? "inherit")}\">" +
-                       $"<span class=\"glyph\" aria-hidden=\"true\">{Enc(glyph)}</span><span class=\"word\">{Enc(word)}</span>{tip}</a>";
+                       $"{mark}<span class=\"word\">{Enc(word)}</span>{tip}</a>";
             }
             return $"<a class=\"ref\" href=\"#glossary-{Attr(rec.Id)}\" data-ref=\"{Attr(rec.Id)}\">{Enc(r.Label ?? rec.Name)}</a>";
         }
@@ -357,11 +360,43 @@ public sealed class HtmlRenderer
         foreach (var rec in glossary.OrderBy(r => r.Schema.Type).ThenBy(r => r.Id))
         {
             var color = rec.Get("color") is { } c ? $" style=\"--domain-color: {Attr(c)}\"" : "";
-            var glyph = rec.Get("glyph") is { } g ? $"<span class=\"glyph\" aria-hidden=\"true\">{Enc(g)}</span>" : "";
+            var glyph = Mark(rec) ?? "";
             html.Append($"<div class=\"glossary-entry\" id=\"glossary-{Attr(rec.Id)}\"{color}>" +
                         $"<dt>{glyph}{Enc(rec.Name)}</dt><dd>{Enc(rec.Get("summary") ?? rec.Get("text") ?? "")}</dd></div>\n");
         }
         html.Append("</dl>\n</section>\n");
+    }
+
+    // ---- Symbols --------------------------------------------------------------------
+
+    /// <summary>
+    /// The symbol drawn before a record's name: its SVG symbol if it has one (drawn in the text
+    /// color, which the reference sets from the record's color), else its text glyph, else nothing.
+    /// </summary>
+    string? Mark(Record rec)
+    {
+        if (rec.Get("symbol") is { } name && Load(name) is { } sym)
+        {
+            symbols[sym.Slug] = sym;
+            var width = (sym.Aspect).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+            return $"<svg class=\"glyph symbol\" aria-hidden=\"true\" viewBox=\"{Attr(sym.ViewBox)}\" style=\"width: calc(var(--symbol-height) * {width})\">" +
+                   $"<use href=\"#symbol-{Attr(sym.Slug)}\"/></svg>";
+        }
+        return rec.Get("glyph") is { } g ? $"<span class=\"glyph\" aria-hidden=\"true\">{Enc(g)}</span>" : null;
+    }
+
+    readonly Dictionary<string, SvgSymbol?> loaded = new();
+    SvgSymbol? Load(string name) =>
+        loaded.TryGetValue(name, out var s) ? s : loaded[name] = Symbols.TryLoad(repo.Root, name, out _);
+
+    /// <summary>Every symbol the page used, defined once in a hidden block at the top.</summary>
+    string SymbolDefs()
+    {
+        if (symbols.Count == 0) return "";
+        var sb = new StringBuilder("<svg class=\"symbol-defs\" aria-hidden=\"true\" width=\"0\" height=\"0\" style=\"position: absolute\">\n");
+        foreach (var s in symbols.Values)
+            sb.Append($"<symbol id=\"symbol-{Attr(s.Slug)}\" viewBox=\"{Attr(s.ViewBox)}\">{s.Inner}</symbol>\n");
+        return sb.Append("</svg>\n").ToString();
     }
 
     // ---- Helpers --------------------------------------------------------------------
