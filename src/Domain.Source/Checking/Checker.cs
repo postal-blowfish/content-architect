@@ -82,7 +82,7 @@ public static partial class Checker
 
     /// <summary>
     /// Features and powers agree with the records that list them, and a species with features keeps at least
-    /// one in the species itself. The budget's sum waits for the valuation rates (Milestone 3).
+    /// one in the species itself. The budget's sum waits for the valuation rates (Milestone 4).
     /// </summary>
     static void CheckFeatures(SourceRepo repo, DiagnosticBag d)
     {

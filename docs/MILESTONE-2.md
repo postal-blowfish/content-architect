@@ -1,9 +1,10 @@
 # Milestone 2 (planned 2026-12-21, built 2026-12-22): rules data
 
-Comes after Milestone 1 (the bs3 test chapter, built) and before Milestone 3
-(valuations and record editors, docs/MILESTONE-3.md). This is SPEC.md's
+Comes after Milestone 1 (the bs3 test chapter, built) and before Milestone 4
+(valuations and record editors, docs/MILESTONE-4.md; it was Milestone 3 until the
+content editor took that place on 2026-12-22). This is SPEC.md's
 original first milestone, moved here when Milestone 1 was revised, plus the
-species and feature records that Milestone 3 scores. Built 2026-12-22; see
+species and feature records that Milestone 4 scores. Built 2026-12-22; see
 Status below for what's in and what waits.
 
 ## Status (2026-12-22)
@@ -31,7 +32,7 @@ Built, with the "done when" checks below passing as tests:
 
 Waiting:
 - The feature budget's sum (small 2, mid 4, large 6) needs the rates in the
-  valuation record, so it comes with Milestone 3.
+  valuation record, so it comes with Milestone 4.
 - `@@table` needs table records; card format records (`cardformat.`) would replace
   the generic card layout.
 - Skill records (skill lists are still counts) and condition records.
@@ -126,7 +127,7 @@ skills: 6
 
 ### The eight core species
 All eight species stubs and their default subspecies are in the repo with these
-values. Milestone 3's scorer must total each pair at 28.
+values. Milestone 4's scorer must total each pair at 28.
 
 | Species | Size | Speed | Skill pts / skills | Vision | Stamina / Mana / Faith | Attribute | Feature budget |
 |---|---|---|---|---|---|---|---|
