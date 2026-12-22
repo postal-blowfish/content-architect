@@ -7,7 +7,7 @@ groundwork listed under "What exists already".
 
 Everything under "Goals" is Matt's, in his words. Everything under "Proposals"
 is Claude's, for Matt to accept, change or drop; the open questions at the end
-are the decisions that wait on him.
+are the decisions that wait on him. Settled so far: the app (P1).
 
 ## Goals (Matt, 2026-12-22)
 
@@ -66,9 +66,10 @@ Matt pictured an app like InDesign or Word. Three ways to get there:
 | Web editor in its own window | Opens from a shortcut like any program, its own window and menus, no browser tab or visible server | A small C# host around the same web UI (Photino.NET, which uses WebView2 on Windows) |
 | Native desktop app (Avalonia or WPF) | Native controls | The preview is HTML already, and a good word-processor editing surface (ProseMirror or TipTap) only exists on the web, so this rebuilds both |
 
-**Proposal:** the web editor in its own window. The UI is web tech (as SPEC.md
-already expected), the library stays C#, and the files stay the only storage.
-Early slices can run in the browser while the window host is built.
+**Decided (Matt, 2026-12-22): "I prefer the window."** The web editor in its own
+window: the UI is web tech (as SPEC.md already expected), the library stays C#,
+and the files stay the only storage. Early slices can run in the browser while
+the window host is built.
 
 ### P2. The symbol glossary (first slice)
 A glossary of symbols, each one a record in `data/symbols/`:
@@ -89,11 +90,11 @@ record: domain.body   # optional: hover text and glossary entry come from this r
 - **One place for the look:** BODY, MIND and EGO's icon, word and color move
   from the domain records into their symbol records, and each domain record
   points at its symbol (`symbol: symbol.body`). The domain record keeps the rules
-  (summary, pools). See open question 2.
+  (summary, pools). See open question 1.
 - **Color:** each symbol's color is one field, changed any time. In the editor it
   gets a color picker, and the preview recolors every use as you drag, before
   you save. A theme-wide switch could also draw every symbol in the plain text
-  color instead (white on a dark box, for example); see open question 4.
+  color instead (white on a dark box, for example); see open question 3.
 - **Glossary panel:** list, add and edit symbols (code, word, icon, color, linked
   record), pick an icon from `symbols/` or drop in a new SVG, with a sample line
   and the real chapter previewed live. Until the app shell exists, this is a new
@@ -122,14 +123,14 @@ text/
 - **Paragraphs and tables stay inside section files** as blocks with IDs, rather
   than one file each. The editor still treats each one as its own object. One
   file per paragraph would mean hundreds of tiny files, and a moved paragraph
-  would show up in git as a delete plus a new file (open question 6). Rules
+  would show up in git as a delete plus a new file (open question 5). Rules
   tables can also be records, drawn with `@@table[...]`.
 - **Opening any level:** the editor opens a publication, a chapter, a layout or a
   single section, and draws everything it references.
 - **Changes from SPEC.md:** a passage becomes a section file; layouts move from a
   print-only top-level `layouts/` folder into each chapter and become the middle
   tier for every output. On screen a layout gives order and grouping; in print it
-  also places things on the page (open question 7). `book.yaml` becomes
+  also places things on the page (open question 6). `book.yaml` becomes
   `publication.yaml`. A one-time `domainsrc migrate` command moves today's text
   over, keeping every ID.
 
@@ -138,7 +139,7 @@ When the cursor leaves a paragraph (Enter, or a click elsewhere), the editor
 saves it as its own object and gives it an ID right away. The stored ID stays a
 short random code, so it never changes when paragraphs are inserted, moved or
 deleted around it, and the editor shows a running number (¶ 12) in the margin
-for reading. Open question 5 asks whether Matt wants the number stored instead.
+for reading. Open question 4 asks whether Matt wants the number stored instead.
 
 ### P5. Sections by drag box (goal 4)
 In the preview's inspect mode (P9), drag a box over the paragraphs a section
@@ -162,7 +163,7 @@ Builds on the format editor's Presets tab. An element is a container preset
 plus its parts: an optional title bar with its own role and background, inner
 padding, columns, an optional symbol in a corner, and what it may hold. The tab
 gets a box diagram like the browser's F12 view (margin, border, padding) that
-you can drag as well as type into. Open question 9 asks what sidebars lack today.
+you can drag as well as type into. Open question 8 asks what sidebars lack today.
 
 ### P8. The text editor (goal 8)
 One editing surface with a switch:
@@ -211,19 +212,17 @@ Placing and flowing text on print pages, record forms (Milestone 4), the
 change set and publish buttons, spelling checks, and editing with other people.
 
 ## Open questions for Matt
-1. **App:** its own window built on web tech (proposed), a native desktop app,
-   or keep it in the browser?
-2. **Symbols:** should BODY, MIND and EGO's icon, word and color move into the
+1. **Symbols:** should BODY, MIND and EGO's icon, word and color move into the
    glossary, with each domain record pointing at its symbol (proposed)?
-3. **Codes:** is `@[body]` the form you want, with full IDs like
+2. **Codes:** is `@[body]` the form you want, with full IDs like
    `@[domain.body]` still allowed?
-4. **Symbol color:** is a color per symbol with a picker enough, or do you also
+3. **Symbol color:** is a color per symbol with a picker enough, or do you also
    want a switch that draws every symbol in the plain text color?
-5. **Paragraph numbers:** a stable random ID with a running number shown
+4. **Paragraph numbers:** a stable random ID with a running number shown
    (proposed), or a stored sequential number that changes when paragraphs move?
-6. **Paragraph files:** paragraphs inside section files (proposed), or one file each?
-7. **Layouts on screen:** should layouts shape the screen and app versions too
+5. **Paragraph files:** paragraphs inside section files (proposed), or one file each?
+6. **Layouts on screen:** should layouts shape the screen and app versions too
    (order and grouping), or stay print-only as SPEC.md had it?
-8. **Sections:** can a section hold other sections?
-9. **Sidebars:** what do they need beyond today's background, border, padding,
+7. **Sections:** can a section hold other sections?
+8. **Sidebars:** what do they need beyond today's background, border, padding,
    width and placement?
