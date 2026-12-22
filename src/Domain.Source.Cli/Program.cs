@@ -9,7 +9,8 @@ const string Usage = """
     Usage:
       domainsrc check  [--root DIR] [--no-fix]     check records, IDs, references and styles;
                                                    adds missing paragraph IDs unless --no-fix
-      domainsrc build  [--root DIR] [--out DIR]    check, then write the HTML page (default out/)
+      domainsrc build  [--root DIR] [--out DIR]    check, then write the HTML page and the JSON bundle
+                                                   (default out/)
       domainsrc format [--root DIR] [--port N]     open the format editor for theme.yaml presets
                        [--no-open]
 
@@ -88,6 +89,7 @@ namespace Domain.Source.Cli
                 Console.WriteLine($"Note: {result.MissingIds.Count} block(s) have no ID yet; run `domainsrc check` to add them.");
             var page = SiteBuilder.Build(repo, outDir);
             Console.WriteLine($"Built {page}");
+            Console.WriteLine($"Built {BundleWriter.Write(repo, outDir)}");
             return 0;
         }
 
