@@ -23,11 +23,12 @@ records (below). Creatures and the rest still need more:
   large; vision type; movement mode), so a typo is an error rather than a new value.
 - **Nested fields:** a field of type `object` with its own `fields`, if a
   creature's stat block needs it.
-- **Rolls:** the check calls Domain.Dice in place of the provisional roll pattern
-  in Checker.cs. Domain.Dice lives in the game repo (postal-blowfish/domain-lib,
-  `engine/Domain.Dice/`); how this repo references it is open (see below).
-
 Each new type keeps the rule that a schema change, not a code change, adds a record type.
+
+Dice are not part of this milestone. Matt isn't sure Domain Source needs to
+involve dice at all (2026-12-22), so linking the game's dice engine (Domain.Dice)
+isn't planned. Roll fields stay text, checked by the provisional roll pattern
+already in Checker.cs.
 
 ## Species and subspecies records (stubs in place)
 Matt's template (step review Doc, 2026-12-21) splits a species into an immutable
@@ -55,10 +56,16 @@ which is 8 (large and small, no mid). Features will be designed with this in
 mind; until then the species stub carries only `feature_points`.
 
 Resilience and restoration focus are derived and unscored, so they aren't
-stored. The step review Doc's roster ties each species' survivability +1 to its
-attribute bonus's domain (Body: Vitality, Mind: Clarity, Ego: Sanity), and a Grit
-or Alacrity pick follows the attribute the player picks; resilience focus likely
-works the same way.
+stored. Both point at resource pools of one domain (Matt, 2026-12-22): take the
+parent domain of the subspecies' attribute focus; resilience focus is that
+domain's life resource pool, and restoration focus is its energy resource pool.
+A Grit or Alacrity pick follows the attribute the player picks.
+
+The data can't work this out yet: the domain records (`data/domains/`) hold
+only a name, glyph, color and summary, and there are no attribute records. This
+milestone adds attribute records (`attr.`) that name their domain, and gives each
+domain record a life pool and an energy pool, so the tool can follow attribute
+focus → domain → pools.
 
 ```yaml
 # data/species/drakeborn.yaml
@@ -135,8 +142,8 @@ SPEC.md's original first milestone, unchanged in scope:
 
 ## Output
 - `check`: schemas (with the new field types), IDs, references in data and
-  prose, roll expressions through Domain.Dice, and every species having a
-  default subspecies.
+  prose, roll expressions against the provisional pattern, and every species
+  having a default subspecies.
 - `build`: the HTML page with links, cards and roll buttons, plus the JSON bundle
   of every record and the prose tree.
 - `notes`: patch notes between two releases, field by field, as SPEC.md shows.
@@ -147,7 +154,5 @@ Uppercut's cost in one YAML file and rebuilding updates the Marshall chapter; an
 `notes` lists the change.
 
 ## Open questions
-- How restoration focus is derived, and whether resilience focus is the roster's survivability track.
-- How this repo references Domain.Dice: a project reference to a sibling checkout
-  of domain-lib, a git submodule, or a package. Ask Matt for the path rather than
-  copying the code in.
+- Which pool is each domain's life pool and which its energy pool (the domain
+  records don't say yet).

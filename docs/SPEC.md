@@ -9,6 +9,7 @@ Milestone 1 is now the bs3 test chapter (docs/MILESTONE-1.md), and it's built. T
 Notes decided after the Doc was written:
 - **Platform:** core library and CLI in C#/.NET, so the game and helper can reference it. The editor UI will likely be web tech later (TipTap, hosted by Blazor or similar), not Godot. Not needed for Milestone 1.
 - **Domain.Dice** is the game's dice engine and lives in the Godot game repo (postal-blowfish/domain-lib, under F:\godot_projects). Ask Matt for the path rather than copying the code in blind.
+- **Dice (2026-12-22):** Matt isn't sure Domain Source needs to involve dice. Linking Domain.Dice isn't planned for now; the check keeps its provisional roll pattern. The Domain.Dice lines below are the original Doc's plan.
 - **Pushing:** when Matt asks for a "manifest", list each unpushed commit and what it holds, then ask yes or no to push them all. Don't push before that.
 - Another Claude session works in the Godot game folder, so leave that folder's files alone.
 
