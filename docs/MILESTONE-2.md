@@ -45,6 +45,9 @@ part and a replaceable part. The data keeps that split as two records (Matt,
 - **The subspecies list** (section C in the template) is every subspecies record
   that names the species.
 
+Every subspecies, the default included, is scored on its species stub and its
+subspecies stub together (Matt, 2026-12-22).
+
 Features follow a budget, not a placement rule: a species has so many points for
 features (small 2, mid 4, large 6), and at least one feature sits in the species
 stub. The rest go in the subspecies. Every species' budget is 12 but Human's,
@@ -99,9 +102,16 @@ values. Milestone 3's scorer must total each pair at 28.
 | Orsalin | Large | 6 | 8 / 5 | 9, scent | 24 / 12 / 18 | +1 Grit | 12 |
 | Human | Medium | 6 | 10 / 7 | 12 | 21 / 18 / 21 | +1 Alacrity | 8 |
 
-Known subspecies still to add:
-- **Drakeborn, winged:** trades a mid feature's 4 points for full-speed limited flight.
-- **Oculon, swindler:** Mana 15 / Faith 21, a swindler rather than a trickster.
+Subspecies ideas (a to-do list, not stubs yet):
+- [ ] **Drakeborn, winged:** keeps walking movement and gets full-speed limited
+  flight from one of its features, worth 4 (see movement below).
+- [ ] **Oculon, swindler:** Mana 15 / Faith 21, a swindler rather than a trickster.
+
+A movement mode can come two ways (Matt, 2026-12-22). A subspecies that selects
+a mode directly pays the movement rate for it. A mode a feature grants costs
+nothing as movement; the feature carries the cost. Winged Drakeborn is walk (0)
+plus a feature granting full-speed limited flight (4), the same total as
+charging movement 4 with no feature.
 
 Names and summaries are placeholders, and so are all features. Skill lists stay
 counts until skill records exist. Oculon is still a draft (Matt may give it
@@ -137,8 +147,6 @@ Uppercut's cost in one YAML file and rebuilding updates the Marshall chapter; an
 `notes` lists the change.
 
 ## Open questions
-- How a subspecies that trades feature points for something else (winged
-  Drakeborn) records it: a lower feature spend in the subspecies, or a field of its own.
 - How restoration focus is derived, and whether resilience focus is the roster's survivability track.
 - How this repo references Domain.Dice: a project reference to a sibling checkout
   of domain-lib, a git submodule, or a package. Ask Matt for the path rather than

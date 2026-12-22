@@ -35,7 +35,7 @@ Species rates (Matt, 2026-12-21; the step review Doc's scorecard is the written 
 | Vision type | normal 0; darkvision or scent 3; ultravision or thermal 6 |
 | Pools | each pool at least 12; 1 per 3 above a total of 36 |
 | Attribute bonus | +1 to a set attribute 1; a Grit or Alacrity pick 2 |
-| Movement | walking (with half-speed swim and climb) 0; full-speed swim or climb, or gliding 2; limited flight 3 at half speed, 4 at full; burrowing or full flight 6 |
+| Movement | walking (with half-speed swim and climb) 0; full-speed swim or climb, or gliding 2; limited flight 3 at half speed, 4 at full; burrowing or full flight 6. Charged only for a mode the subspecies selects directly; a mode a feature grants costs nothing here, because the feature carries the cost |
 | Features | small 2, mid 4, large 6 |
 | Size, resilience, restoration, keywords, subspecies | 0 (size is a neutral basket of tradeoffs; resilience and restoration are derived) |
 
@@ -94,8 +94,11 @@ All eight use walking movement (0).
 Features are scored from the species' feature budget (`feature_points`): 12 for
 every species but Human, whose 8 is a large and a small feature with no mid. Size (Small, Medium, Large) scores 0.
 
-Subspecies the scorer should also total correctly:
-- **Drakeborn, winged:** spends 4 of its feature points on full-speed limited flight (4). Still 28.
+Subspecies ideas the scorer should also total correctly once they're written
+(both are on Milestone 2's to-do list):
+- **Drakeborn, winged:** walking movement (0), with a feature granting full-speed
+  limited flight (4) inside its 12 feature points. Still 28, and the same total
+  as charging movement 4 directly.
 - **Oculon, swindler:** Mana 15 / Faith 21 in place of Mana 21 / Faith 15. Still 28.
 
 None of the eight lines exercises rounding (every pool total divides by 3 and
@@ -104,8 +107,8 @@ scores 1, a pool total of 55 scores 7, and a pool of 11 is an error.
 
 ## Records that get scored
 - **Species** (`species.`) and **subspecies** (`subspecies.`): from Milestone 2.
-  A species' score is its species stub plus one subspecies; the listing scores
-  every subspecies, the default one included.
+  Every subspecies, the default included, is scored on its species stub and
+  its subspecies stub together, and the listing scores each one.
 - **Feature** (`feature.`): from Milestone 2, with a size of small, mid or large.
   A species or class lists its features by ID.
 - **Power** (`power.`) and **Class** (`class.`): from Milestone 2. Their rates
