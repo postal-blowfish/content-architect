@@ -1,7 +1,9 @@
 # The document: chapter order. Each entry is a folder under text/.
-# Test content: Matt's old bs3 intro draft (docs/samples/bs3-source.md).
+# Test content: chapters 1 and 2 are Matt's old bs3 intro draft (docs/samples/bs3-source.md);
+# chapter 3 is the Milestone 2 test chapter (placeholder text).
 id: book.domain
 title: Domain
 chapters:
   - ch01-branching
   - ch02-essence
+  - ch03-marshall

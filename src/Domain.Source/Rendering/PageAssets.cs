@@ -46,6 +46,18 @@ public static class PageAssets
         .value { border-bottom: 1px dotted rgba(120, 90, 40, .6); }
         button.roll { font: inherit; font-family: var(--role-table-font); font-size: 0.92em; padding: 0 0.4em; border-radius: 4px;
                       border: 1px solid #bfa877; background: #f4edda; color: inherit; cursor: pointer; }
+        .card { margin: 1.2rem 0; padding: 0.8rem 1rem 0.9rem; border: 1px solid #bfa877; border-radius: 6px; background: #f8f2e2;
+                font-family: var(--role-table-font); line-height: 1.4; break-inside: avoid; clear: both; }
+        .card.nested { margin: 0.7rem 0 0; background: #fcf9f1; }
+        .card-title { font-family: var(--role-header-font); font-weight: 700; font-size: 1.15em; margin-bottom: 0.4rem; }
+        .card-summary { font-style: italic; margin-bottom: 0.5rem; }
+        .card-rows { display: grid; grid-template-columns: max-content 1fr; gap: 0.15rem 0.8rem; margin: 0 0 0.5rem; }
+        .card-row { display: contents; }
+        .card-row dt { font-weight: 600; }
+        .card-row dd { margin: 0; }
+        .card-row .cell { white-space: nowrap; margin-right: 0.8em; }
+        .card-row .cell .label { color: #7a6a48; }
+        .card-text { margin: 0.3rem 0 0; font-family: var(--role-body-font); }
         .embed-placeholder { margin: 1rem 0; padding: 0.8rem; border: 1px dashed #bfa877; font-family: var(--role-table-font); }
 
         .glossary { margin-top: 6rem; clear: both; }

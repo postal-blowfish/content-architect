@@ -72,10 +72,10 @@ public class ThemeEditingTests
     {
         var root = TestRepo.Copy();
         var changed = new ThemeEditor(root).RenamePreset("sidebar", "margin-note");
-        Assert.Equal(5, changed);
+        Assert.Equal(6, changed);   // 5 in the bs3 chapters, 1 in the Marshall chapter
         var repo = SourceRepo.Load(root);
         Assert.DoesNotContain(Checker.Check(repo).Diagnostics, d => d.Severity != Severity.Info);
-        Assert.Equal(5, Regex.Matches(HtmlRenderer.RenderPage(repo), "class=\"box preset-margin-note ").Count);
+        Assert.Equal(6, Regex.Matches(HtmlRenderer.RenderPage(repo), "class=\"box preset-margin-note ").Count);
         Assert.Contains("::: margin-note ^p.", File.ReadAllText(Path.Combine(root, "text", "ch02-essence", "tides.passage")));
 
         new ThemeEditor(root).RenamePreset("callout", "key-rule");
@@ -87,11 +87,12 @@ public class ThemeEditingTests
     public void Deleting_a_used_preset_leaves_check_errors_where_text_used_it()
     {
         var root = TestRepo.Copy();
-        Assert.Single(PresetUsage.Find(SourceRepo.Load(root), "callout"));
+        Assert.Equal(2, PresetUsage.Find(SourceRepo.Load(root), "callout").Count());   // bs3 and the Marshall chapter
         new ThemeEditor(root).DeletePreset("callout");
         var diags = Checker.Check(SourceRepo.Load(root)).Diagnostics;
-        var error = Assert.Single(diags, d => d.Severity == Severity.Error);
-        Assert.Contains("[callout]", error.Message);
+        var errors = diags.Where(d => d.Severity == Severity.Error).ToList();
+        Assert.Equal(2, errors.Count);
+        Assert.All(errors, e => Assert.Contains("[callout]", e.Message));
         Assert.Throws<ThemeEditException>(() => new ThemeEditor(root).DeletePreset("cell"));
     }
 

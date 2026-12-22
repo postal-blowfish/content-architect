@@ -1,0 +1,10 @@
+# Test chapter for Milestone 2: uses every markup form against the sample class,
+# powers and creature. The prose is placeholder text drawn from Matt's Marshall
+# notes (Dec 2026), not book text.
+id: chapter.marshall
+number: 3
+title: The Marshall
+passages:
+  - marshall
+  - powers
+  - foes

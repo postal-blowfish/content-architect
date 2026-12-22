@@ -300,8 +300,8 @@ public static partial class Checker
                         d.Error(passage.File, e.Line, $"@@{e.Kind} isn't a block embed (card, statblock, table).");
                     if (index.Resolve(e.Target)?.Record is null)
                         d.Error(passage.File, e.Line, $"@@{e.Kind}[{e.Target}] doesn't name a record.");
-                    else
-                        d.Warn(passage.File, e.Line, $"@@{e.Kind} embeds are drawn from Milestone 2 on; shown as a placeholder for now.");
+                    else if (e.Kind == "table")
+                        d.Warn(passage.File, e.Line, "@@table embeds aren't drawn yet (there are no table records); shown as a placeholder.");
                     break;
                 case Container c:
                     if (!theme.Presets.TryGetValue(c.Name, out var cp))

@@ -173,7 +173,10 @@ public sealed class HtmlRenderer
 
                 case Embed e:
                     var rec = index.Resolve(e.Target)?.Record;
-                    html.Append($"<div class=\"embed-placeholder\"{IdAttr(e.Id)}>@@{Enc(e.Kind)}: {Enc(rec?.Name ?? e.Target)} (drawn from Milestone 2)</div>\n");
+                    if (rec is not null && e.Kind is "card" or "statblock")
+                        html.Append(Card(rec, e.Kind, e.Id));
+                    else
+                        html.Append($"<div class=\"embed-placeholder\"{IdAttr(e.Id)}>@@{Enc(e.Kind)}: {Enc(rec?.Name ?? e.Target)} (not drawn yet)</div>\n");
                     break;
 
                 case Container c:
@@ -212,6 +215,72 @@ public sealed class HtmlRenderer
         if (end == 0) return Inlines(inlines);
         return $"<span class=\"dropword preset-dropword\">{Enc(text[..end])}</span>{Enc(text[end..])}{Inlines(inlines.Skip(1))}";
     }
+
+    // ---- Cards and stat blocks --------------------------------------------------------
+
+    /// <summary>
+    /// A record drawn whole: its name as the title, its mechanics as labelled rows, and its markup
+    /// fields as card text. The layout follows the schema's field order until card format records
+    /// (cardformat.) say otherwise. A stat block also draws the powers it lists, as small cards.
+    /// </summary>
+    string Card(Record rec, string kind, string? id, bool nested = false)
+    {
+        var html = new StringBuilder();
+        html.Append($"<div class=\"card{(kind == "statblock" ? " statblock" : "")} card-{Attr(rec.Schema.Type)}{(nested ? " nested" : "")}\"{IdAttr(id)} data-record=\"{Attr(rec.Id)}\">\n");
+        html.Append($"<div class=\"card-title\">{Enc(rec.Name)}</div>\n");
+        if (rec.Get("summary") is { } summary && kind == "statblock")
+            html.Append($"<div class=\"card-summary\">{Enc(summary)}</div>\n");
+
+        var rows = new StringBuilder();
+        var text = new StringBuilder();
+        var nestedCards = new StringBuilder();
+        foreach (var f in rec.Schema.Fields)
+        {
+            if (f.Name is "id" or "name" or "summary" || !rec.Fields.TryGetValue(f.Name, out var value) || value is null) continue;
+            switch (f.Type)
+            {
+                case "markup":
+                    text.Append($"<p class=\"card-text\">{Inlines(InlineParser.Parse(value.ToString()!))}</p>\n");
+                    break;
+                case "object" when value is Dictionary<string, object?> map:
+                    var cells = f.Fields.Where(sub => map.ContainsKey(sub.Name))
+                        .Select(sub => $"<span class=\"cell\"><span class=\"label\">{Enc(Label(sub.Name))}</span> {Enc(map[sub.Name]?.ToString() ?? "")}</span>");
+                    rows.Append(Row(f.Name, string.Join(" ", cells)));
+                    break;
+                case "refs" when kind == "statblock" && value is List<object?> ids
+                                 && ids.All(x => x is string s && index.Resolve(s)?.Record?.Schema.Type == "power"):
+                    foreach (var pid in ids.Cast<string>())
+                        nestedCards.Append(Card(index.Resolve(pid)!.Record!, "card", null, nested: true));
+                    break;
+                case "refs" when value is List<object?> ids:
+                    rows.Append(Row(f.Name, string.Join(", ", ids.OfType<string>().Select(x => Ref(new RefLink(x, null))))));
+                    break;
+                case "ref":
+                    rows.Append(Row(f.Name, Ref(new RefLink(value.ToString()!, null))));
+                    break;
+                case "roll":
+                    rows.Append(Row(f.Name, Roll(new RollRef(value.ToString()!))));
+                    break;
+                case "list" when value is List<object?> items:
+                    rows.Append(Row(f.Name, Enc(string.Join(", ", items))));
+                    break;
+                case "int" or "choice" or "string":
+                    rows.Append(Row(f.Name, Enc(value.ToString()!)));
+                    break;
+            }
+        }
+        if (rows.Length > 0) html.Append($"<dl class=\"card-rows\">\n{rows}</dl>\n");
+        html.Append(text);
+        if (nestedCards.Length > 0) html.Append($"<div class=\"card-powers\">\n{nestedCards}</div>\n");
+        html.Append("</div>\n");
+        return html.ToString();
+    }
+
+    static string Row(string field, string valueHtml) =>
+        $"<div class=\"card-row\"><dt>{Enc(Label(field))}</dt><dd>{valueHtml}</dd></div>\n";
+
+    static string Label(string field) =>
+        field.Length == 0 ? field : char.ToUpperInvariant(field[0]) + field[1..].Replace('_', ' ');
 
     // ---- Inlines --------------------------------------------------------------------
 

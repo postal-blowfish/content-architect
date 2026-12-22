@@ -9,10 +9,15 @@ public class RenderTests
 {
     static string Render(string root) => HtmlRenderer.RenderPage(SourceRepo.Load(root));
 
+    /// <summary>Chapters 1 and 2 only: the bs3 test chapters, whose counts these tests pin.</summary>
+    static string Bs3(string html) => html[..html.IndexOf("id=\"chapter.marshall\"", StringComparison.Ordinal)];
+
     [Fact]
     public void Page_has_every_element_the_test_chapter_needs()
     {
-        var html = Render(TestRepo.RealRoot);
+        var page = Render(TestRepo.RealRoot);
+        Assert.Contains("id=\"glossary-domain.body\"", page);
+        var html = Bs3(page);
         Assert.Contains("<span class=\"title-fit\">1: Branching Into New Domains</span>", html);
         Assert.Contains("<span class=\"title-fit\">2: The Essence of Domain</span>", html);
         Assert.Contains("<h2 class=\"headline\" id=\"h.roleplaying\">What is roleplaying?</h2>", html);
@@ -24,7 +29,6 @@ public class RenderTests
         Assert.Single(Regex.Matches(html, "class=\"box preset-endnote placement-chapter-end\""));
         Assert.Matches("class=\"box preset-table grid\" style=\"--cols: 4\"", html);
         Assert.Equal(4, Regex.Matches(html, "class=\"box preset-cell placement-inline\"").Count);
-        Assert.Contains("id=\"glossary-domain.body\"", html);
     }
 
     [Fact]
@@ -32,7 +36,7 @@ public class RenderTests
     {
         var html = Render(TestRepo.RealRoot);
         var drops = Regex.Matches(html, "<span class=\"dropword preset-dropword\">([^<]+)</span>").Select(m => m.Groups[1].Value);
-        Assert.Equal(["Imagine", "Welcome"], drops);
+        Assert.Equal(["Imagine", "Welcome", "Placeholder"], drops);
     }
 
     [Fact]
@@ -56,7 +60,7 @@ public class RenderTests
         // One rule styles every margin note; no margin note carries its own background.
         Assert.Matches(@"\.preset-sidebar \{[^}]*background: #123456", html);
         Assert.DoesNotContain("#f4edda; /* sidebar", html);
-        Assert.Equal(5, Regex.Matches(html, "class=\"box preset-sidebar ").Count);
+        Assert.Equal(6, Regex.Matches(html, "class=\"box preset-sidebar ").Count);   // 5 in the bs3 chapters, 1 in the Marshall chapter
         Assert.DoesNotMatch("class=\"box preset-sidebar[^\"]*\"[^>]*style=", html);
     }
 
@@ -68,7 +72,7 @@ public class RenderTests
         File.WriteAllText(body, File.ReadAllText(body).Replace("glyph: \"▲\"", "glyph: \"♦\"").Replace("#b0442c", "#0a7d3c"));
 
         var html = Render(root);
-        var refs = Regex.Matches(html, "<a class=\"domain-ref preset-domain\" href=\"#glossary-domain.body\"[^>]*>(.*?)</a>");
+        var refs = Regex.Matches(Bs3(html), "<a class=\"domain-ref preset-domain\" href=\"#glossary-domain.body\"[^>]*>(.*?)</a>");
         Assert.Equal(8, refs.Count);   // every BODY in the sample: 6 in chapter 1, 2 in chapter 2
         Assert.All(refs, m =>
         {
@@ -76,5 +80,36 @@ public class RenderTests
             Assert.Contains("<span class=\"glyph\" aria-hidden=\"true\">♦</span><span class=\"word\">BODY</span>", m.Value);
         });
         Assert.DoesNotContain("▲", html);
+    }
+
+    [Fact]
+    public void The_Marshall_chapter_draws_cards_stat_blocks_values_and_rolls()
+    {
+        var html = Render(TestRepo.RealRoot);
+        var ch3 = html[html.IndexOf("id=\"chapter.marshall\"", StringComparison.Ordinal)..];
+        Assert.Contains("<span class=\"title-fit\">3: The Marshall</span>", ch3);
+        Assert.Equal(2, Regex.Matches(ch3, "<div class=\"card card-power\"").Count);
+        Assert.Single(Regex.Matches(ch3, "<div class=\"card statblock card-creature\""));
+        Assert.Single(Regex.Matches(ch3, "<div class=\"card card-power nested\" data-record=\"power.ash-wolf-bite\""));
+        Assert.Contains("<button type=\"button\" class=\"roll\" data-roll=\"2d20 + PHY | DEF\">", ch3);
+        Assert.Contains("<button type=\"button\" class=\"roll\" data-roll=\"2d20 + TAL\">", ch3);
+        Assert.Contains("<a class=\"ref\" href=\"#sec.marshall.powers\">Powers</a>", ch3);
+        Assert.Contains("<a class=\"ref\" href=\"#glossary-power.uppercut\" data-ref=\"power.uppercut\">the uppercut</a>", ch3);
+        Assert.DoesNotContain("embed-placeholder", ch3);
+    }
+
+    /// <summary>Milestone 2's "done when": one YAML edit changes the chapter on rebuild.</summary>
+    [Fact]
+    public void Changing_Uppercuts_cost_updates_the_Marshall_chapter()
+    {
+        string Costs(string html) => string.Join(",", Regex.Matches(html, "title=\"From power.uppercut.cost\">(\\d+)<").Select(m => m.Groups[1].Value));
+        Assert.Equal("3,3", Costs(Render(TestRepo.RealRoot)));
+
+        var root = TestRepo.Copy();
+        var path = Path.Combine(root, "data", "powers", "uppercut.yaml");
+        File.WriteAllText(path, File.ReadAllText(path).Replace("cost: 3", "cost: 4"));
+        var html = Render(root);
+        Assert.Equal("4,4", Costs(html));
+        Assert.Matches("data-record=\"power.uppercut\">[\\s\\S]*?<dt>Cost</dt><dd>4</dd>", html);
     }
 }

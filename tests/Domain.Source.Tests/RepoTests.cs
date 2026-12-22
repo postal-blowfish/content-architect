@@ -33,7 +33,7 @@ public class RepoTests
 
         var repo = SourceRepo.Load(TestRepo.RealRoot);
         var actualText = new List<string>();
-        foreach (var p in repo.Passages)
+        foreach (var p in repo.Passages.Where(p => p.Chapter?.Id is "chapter.branching" or "chapter.essence"))
             foreach (var b in p.AllBlocks())
             {
                 string Plain(IEnumerable<Inline> x) =>
