@@ -1,6 +1,7 @@
 ﻿using Domain.Source;
 using Domain.Source.Checking;
 using Domain.Source.Cli;
+using Domain.Source.Releases;
 using Domain.Source.Rendering;
 
 const string Usage = """
@@ -11,6 +12,8 @@ const string Usage = """
                                                    adds missing paragraph IDs unless --no-fix
       domainsrc build  [--root DIR] [--out DIR]    check, then write the HTML page and the JSON bundle
                                                    (default out/)
+      domainsrc notes  FROM [TO] [--root DIR]      patch notes between two releases: git revisions such as
+                       [--title TEXT]              tags; TO defaults to the files as they are now
       domainsrc format [--root DIR] [--port N]     open the format editor for theme.yaml presets
                        [--no-open]
 
@@ -40,6 +43,14 @@ switch (command)
         return Commands.Check(root, fix: !Flag("--no-fix"));
     case "build":
         return Commands.Build(root, Opt("--out") is { } o ? Path.GetFullPath(o) : Path.Combine(root, "out"));
+    case "notes":
+        var revs = args.Skip(1).TakeWhile(a => !a.StartsWith("--")).ToArray();
+        if (revs.Length is < 1 or > 2)
+        {
+            Console.Error.WriteLine("notes needs a release to compare from, like `domainsrc notes v0.7`, and optionally one to compare to.");
+            return 1;
+        }
+        return Commands.Notes(root, revs[0], revs.ElementAtOrDefault(1), Opt("--title"));
     case "format":
         var port = int.TryParse(Opt("--port"), out var p) ? p : 5170;
         await new FormatServer(root, port).RunAsync(openBrowser: !Flag("--no-open"));
@@ -91,6 +102,37 @@ namespace Domain.Source.Cli
             Console.WriteLine($"Built {page}");
             Console.WriteLine($"Built {BundleWriter.Write(repo, outDir)}");
             return 0;
+        }
+
+        public static int Notes(string root, string from, string? to, string? title)
+        {
+            var temps = new List<string>();
+            try
+            {
+                SourceRepo Load(string? rev)
+                {
+                    if (rev is null) return SourceRepo.Load(root);
+                    var dir = GitSnapshot.Export(root, rev);
+                    temps.Add(dir);
+                    return SourceRepo.Load(dir);
+                }
+                var before = Load(from);
+                var after = Load(to);
+                var notes = PatchNotes.Compare(before, after);
+                var heading = title ?? $"Changes from {from} to {to ?? "now"}";
+                Console.Write(notes.Format($"{heading} ({DateTime.Now:yyyy-MM-dd})"));
+                return 0;
+            }
+            catch (InvalidOperationException ex)
+            {
+                Console.Error.WriteLine(ex.Message);
+                return 1;
+            }
+            finally
+            {
+                foreach (var dir in temps)
+                    try { Directory.Delete(dir, recursive: true); } catch (IOException) { }
+            }
         }
 
         static void Print(DiagnosticBag diags)

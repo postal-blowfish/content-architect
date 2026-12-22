@@ -1,0 +1,73 @@
+using System.Diagnostics;
+using Domain.Source.Releases;
+
+namespace Domain.Source.Tests;
+
+public class PatchNotesTests
+{
+    static void Edit(string root, string rel, string from, string to)
+    {
+        var path = Path.Combine(root, rel);
+        var text = File.ReadAllText(path);
+        Assert.Contains(from, text);
+        File.WriteAllText(path, text.Replace(from, to));
+    }
+
+    /// <summary>Milestone 2's "done when": notes lists Uppercut's new cost.</summary>
+    [Fact]
+    public void Notes_list_changed_fields_added_and_removed_records_and_edited_text()
+    {
+        var before = SourceRepo.Load(TestRepo.RealRoot);
+        var root = TestRepo.Copy();
+        Edit(root, "data/powers/uppercut.yaml", "cost: 3", "cost: 4");
+        Edit(root, "data/powers/uppercut.yaml", "tags: [melee, strike]", "tags: [melee, strike, stun]");
+        Edit(root, "data/creatures/ash-wolf.yaml", "stamina: 18", "stamina: 20");
+        Edit(root, "text/ch03-marshall/foes.passage", "A sample creature", "A test creature");
+        File.Delete(Path.Combine(root, "data/powers/psion-two.yaml"));
+        Edit(root, "data/classes/psion.yaml", ", power.psion-two]", "]");
+        File.WriteAllText(Path.Combine(root, "data/dispositions/test.yaml"), "id: disposition.test\nname: Test\nsummary: Test.\n");
+
+        var notes = PatchNotes.Compare(before, SourceRepo.Load(root));
+        var text = notes.Format("Domain Rules 0.8 (2026-12-19)");
+        Assert.Contains("- Uppercut (power.uppercut) cost: 3 -> 4\n", text);
+        Assert.Contains("- Uppercut (power.uppercut) tags: melee, strike -> melee, strike, stun\n", text);
+        Assert.Contains("- Ash Wolf (creature.ash-wolf) pools.stamina: 18 -> 20\n", text);
+        Assert.Contains("- Psion (class.psion) powers: power.psion-one, power.psion-two -> power.psion-one\n", text);
+        Assert.Contains("Added\n- Test (disposition.test)\n", text);
+        Assert.Contains("Removed\n- Psion Power Two (power.psion-two)\n", text);
+        Assert.Contains("Text\n- The Marshall: 1 paragraph edited\n", text);
+        Assert.StartsWith("Domain Rules 0.8 (2026-12-19)\n\nChanged\n", text);
+    }
+
+    [Fact]
+    public void Identical_sources_have_no_changes()
+    {
+        var notes = PatchNotes.Compare(SourceRepo.Load(TestRepo.RealRoot), SourceRepo.Load(TestRepo.Copy()));
+        Assert.True(notes.IsEmpty);
+    }
+
+    [Fact]
+    public void A_git_revision_can_be_read_back_as_a_source()
+    {
+        var root = TestRepo.Copy();
+        void Git(params string[] args)
+        {
+            var psi = new ProcessStartInfo("git") { RedirectStandardOutput = true, RedirectStandardError = true };
+            psi.ArgumentList.Add("-C"); psi.ArgumentList.Add(root);
+            foreach (var a in args) psi.ArgumentList.Add(a);
+            using var p = Process.Start(psi)!;
+            p.WaitForExit();
+            Assert.Equal(0, p.ExitCode);
+        }
+        Git("init", "-q");
+        Git("add", "-A");
+        Git("-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "release");
+        Git("tag", "v0.1");
+        Edit(root, "data/powers/uppercut.yaml", "cost: 3", "cost: 4");
+
+        var snapshot = GitSnapshot.Export(root, "v0.1");
+        var notes = PatchNotes.Compare(SourceRepo.Load(snapshot), SourceRepo.Load(root));
+        Assert.Equal("power.uppercut cost 3 4", string.Join(" | ", notes.Changed.Select(c => $"{c.RecordId} {c.Field} {c.Before} {c.After}")));
+        Directory.Delete(snapshot, recursive: true);
+    }
+}
