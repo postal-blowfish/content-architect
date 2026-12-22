@@ -1,7 +1,7 @@
-# Milestone 3 (planned 2026-12-20): valuations and record editors
+# Milestone 3 (planned 2026-12-20, rates updated 2026-12-21): valuations and record editors
 
-Comes after Milestone 2, the rules data milestone (powers, classes, creatures,
-rolls, patch notes). Planned only; nothing here is built yet.
+Comes after Milestone 2, the rules data milestone (docs/MILESTONE-2.md). Planned
+only; nothing here is built yet.
 
 ## Goal
 Score every species, feature, power and class against one set of rates kept in
@@ -9,60 +9,107 @@ data, and edit those records in forms that show the score live. Balancing a
 species becomes a data edit like any other: change a rate and everything is
 rescored at once, the same way changing a preset restyles every sidebar.
 
+Scores are a guideline for DMs, not a rule. Every core species scores 28. A
+drift of 1 either way is fine; a drift of 2 needs testing.
+
 ## The valuation file
 One record, `valuation.core`, in `data/valuations/core.yaml`, holds every scoring
 rate. Nothing about scoring lives in code.
 
 - **Counting up from zero:** every score starts at 0 and only adds, so every
-  total is positive and two species can be lined up side by side. There is no
-  zero baseline with negative values.
+  total is positive and two species can be lined up side by side. A value at or
+  below its threshold scores 0, never less.
 - **One place:** a species, feature, power or class never stores its own score.
   The tool works it out from the record's fields and the rates.
+- **Rounding up:** a part-step is paid in full ("pay for the portion"). Vision 10
+  scores 1, the same as vision 12.
 
-Draft rates for species (provisional, from the 2026-12-20 scorecard):
+Species rates (Matt, 2026-12-21; the step review Doc's scorecard is the written source):
 
 | What | Rate |
 |---|---|
-| Speed | 1 point per 2 cells (speed 6 scores 3) |
-| Skill points | 1 point per 3 (9 skill points score 3) |
-| Pool total | 1 point per 6 (54 scores 9) |
-| Attribute bonus | fixed +1 scores 1; a Grit or Alacrity pick scores 2 |
-| Survivability +1 | 1 |
-| Features | minor 1, moderate 2, major 3 |
-| Size | scored by what it brings, so every size can come out equal |
+| Speed | 1 per cell above 4 |
+| Skill points | 1 per point above 6 |
+| Skill list | 1 per skill above 4 |
+| Vision range | 1 per 3 cells above 9 |
+| Vision type | normal 0; darkvision or scent 3; ultravision or thermal 6 |
+| Pools | each pool at least 12; 1 per 3 above a total of 36 |
+| Attribute bonus | +1 to a set attribute 1; a Grit or Alacrity pick 2 |
+| Movement | walking (with half-speed swim and climb) 0; full-speed swim or climb, or gliding 2; limited flight 3 at half speed, 4 at full; burrowing or full flight 6 |
+| Features | small 2, mid 4, large 6 |
+| Size, resilience, restoration, keywords, subspecies | 0 (size is a neutral basket of tradeoffs; resilience and restoration are derived) |
 
-A species with all defaults scores 17; the working target is about 21.
+"Each pool at least 12" is a check, not a score: a pool under 12 is reported as
+an error, and scores nothing either way.
 
 ```yaml
 # data/valuations/core.yaml (shape only; field names not final)
 id: valuation.core
+target: 28
+tolerance: 1            # a drift of 1 is fine; 2 or more is flagged for testing
 species:
-  speed:          { points: 1, per: 2 }
-  skill_points:   { points: 1, per: 3 }
-  pool_total:     { points: 1, per: 6 }
-  attribute_bonus:
-    fixed: 1
-    grit_or_alacrity: 2
-  survivability:  { points: 1, per: 1 }
-  size: by-what-it-brings
+  speed:          { points: 1, per: 1, above: 4 }
+  skill_points:   { points: 1, per: 1, above: 6 }
+  skill_list:     { points: 1, per: 1, above: 4 }
+  vision_range:   { points: 1, per: 3, above: 9 }
+  vision_type:    { normal: 0, darkvision: 3, scent: 3, ultravision: 6, thermal: 6 }
+  pools:          { points: 1, per: 3, above: 36, minimum_each: 12 }
+  attribute_bonus: { fixed: 1, grit_or_alacrity: 2 }
+  movement:
+    walk: 0
+    swim: 2           # full speed
+    climb: 2          # full speed
+    glide: 2
+    flight_limited_half: 3
+    flight_limited: 4
+    burrow: 6
+    flight: 6
 feature:
-  minor: 1
-  moderate: 2
-  major: 3
+  small: 2
+  mid: 4
+  large: 6
+rounding: up
 ```
 
 Scores are a design-time balancing aid worked out by the tool, not a rules
-formula the game rolls or calculates in play, so "1 per 2" here doesn't break
+formula the game rolls or calculates in play, so "1 per 3" here doesn't break
 the additive-math rule for rules formulas.
 
+## Test data: the eight core species
+The scorer must reproduce these totals and breakdowns from the species records in
+`data/species/` (Milestone 2). All eight use walking movement (0).
+
+| Species | Speed | Skill pts | Skills | Vision | Pools (S/M/F) | Attribute | Features | Total |
+|---|---|---|---|---|---|---|---|---|
+| Stoneborn | 5 → 1 | 9 → 3 | 6 → 2 | 9 darkvision → 0 + 3 | 24/12/18 = 54 → 6 | +1 Physique → 1 | 12 | 28 |
+| Oculon | 6 → 2 | 9 → 3 | 6 → 2 | 12 normal → 1 + 0 | 21/21/15 = 57 → 7 | +1 Talent → 1 | 12 | 28 |
+| Drakeborn | 6 → 2 | 9 → 3 | 6 → 2 | 12 normal → 1 + 0 | 21/24/12 = 57 → 7 | +1 Logic → 1 | 12 | 28 |
+| Spiritborn | 6 → 2 | 7 → 1 | 5 → 1 | 12 darkvision → 1 + 3 | 15/24/18 = 57 → 7 | +1 Attention → 1 | 12 | 28 |
+| Sylvan | 5 → 1 | 8 → 2 | 5 → 1 | 12 scent → 1 + 3 | 18/15/24 = 57 → 7 | +1 Empathy → 1 | 12 | 28 |
+| Furfoot | 7 → 3 | 7 → 1 | 6 → 2 | 12 normal → 1 + 0 | 18/18/24 = 60 → 8 | +1 Cunning → 1 | 12 | 28 |
+| Orsalin | 6 → 2 | 8 → 2 | 5 → 1 | 9 scent → 0 + 3 | 24/12/18 = 54 → 6 | +1 Grit → 2 | 12 | 28 |
+| Human | 6 → 2 | 10 → 4 | 7 → 3 | 12 normal → 1 + 0 | 21/18/21 = 60 → 8 | +1 Alacrity → 2 | 8 | 28 |
+
+Features are small 2 + mid 4 + large 6 = 12 for every species but Human, which
+has large 6 + small 2 = 8 and no mid feature. Size (Small, Medium, Large) scores 0.
+
+Subspecies the scorer should also total correctly:
+- **Drakeborn, winged:** swaps the mid feature (4) for full-speed limited flight (4). Still 28.
+- **Oculon, swindler:** Mana 15 / Faith 21 in place of Mana 21 / Faith 15. Still 28.
+
+None of the eight lines exercises rounding (every pool total divides by 3 and
+every vision range is 9 or 12), so the tests also need made-up cases: vision 10
+scores 1, a pool total of 55 scores 7, and a pool of 11 is an error.
+
 ## Records that get scored
-- **Species** (`species.`): already in SPEC.md's record types.
-- **Feature** (`feature.`): a new record type, with a weight of minor, moderate
-  or major. A species or class lists its features by ID.
+- **Species** (`species.`): from Milestone 2. A subspecies is scored as its
+  species with the subspecies' section B fields swapped in.
+- **Feature** (`feature.`): from Milestone 2, with a size of small, mid or large.
+  A species or class lists its features by ID.
 - **Power** (`power.`) and **Class** (`class.`): from Milestone 2. Their rates
   still need to be set (see open questions).
 
-Each score shows how it was reached, line by line (speed 6 → 3, skill points 9 → 3, …),
+Each score shows how it was reached, line by line (speed 6 → 2, skill points 9 → 3, …),
 so a total is never a mystery number.
 
 ## Editors
@@ -71,7 +118,9 @@ format editor is: a form generated from the record type's schema, saved back to
 that record's YAML file, changing only the lines involved.
 
 - **Live score:** the record's total and its line-by-line breakdown update as you
-  type, next to the target where one is set.
+  type, next to the target of 28.
+- **Species layout:** the form follows the template: section A, section B shaded
+  (a subspecies replaces it), then section C, the subspecies list.
 - **Links:** fields that point at other records (a species' features, a class's
   powers) are dropdowns of existing IDs.
 - **Checks as you type:** the same check the command line runs.
@@ -83,18 +132,24 @@ be written to grow into it rather than be thrown away.
 
 ## Output
 - A `score` command: lists every scored record with its total and breakdown, and
-  flags any that miss their target.
+  flags any more than the tolerance away from the target.
 - The editors above, as local web pages like the format editor.
 - The check also confirms every scored record can be scored (no field the rates
   don't cover, no rate pointing at a missing field).
 
 ## Done when
-Changing the speed rate in the valuation file (in its editor or by hand) changes
-every species' total in the `score` listing, and editing a species' speed in its
-editor updates its total live before saving.
+`score` lists all eight core species at 28 with the breakdowns above. Changing the
+speed rate in the valuation file (in its editor or by hand) changes every
+species' total in the listing, and editing a species' speed in its editor
+updates its total live before saving.
+
+## Settled since 2026-12-20
+- Rounding: always up.
+- Size: unscored, a neutral basket of tradeoffs (for example a damage bonus against a dodge penalty).
+- Feature weights: small 2, mid 4, large 6 (in place of minor 1, moderate 2, major 3).
+- Target: 28 (in place of about 21).
 
 ## Open questions
-- Rounding when a value doesn't divide evenly (speed 5 at 1 per 2).
 - Rates for powers and classes.
-- How size is scored: a fixed value per size, or the sum of what each size grants.
 - Whether a class's score includes its powers' scores or is tracked beside them.
+- Feature costs may still change (Matt, 2026-12-21).
