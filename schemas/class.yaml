@@ -1,0 +1,36 @@
+# Schema for class records. Twelve core classes, one per role in each domain
+# (Matt, Dec 2026); only the Marshall and the Psion are written, as samples.
+type: class
+prefix: class.
+folder: data/classes
+fields:
+  id:
+    type: id
+    required: true
+  name:
+    type: string
+    required: true
+  domain:
+    type: ref
+    to: domain.
+    required: true
+  secondary_domain:
+    type: ref
+    to: domain.
+    note: Usually set by the subclass; leader classes almost always take Ego.
+  role:
+    type: choice
+    values: [leader, striker, controller, defender]
+    required: true
+  summary:
+    type: text
+    required: true
+  bonuses:
+    type: markup
+    note: What the class adds (to pool size, recharge and so on). Placeholder text until the numbers are designed.
+  powers:
+    type: refs
+    to: power.
+  features:
+    type: refs
+    to: feature.

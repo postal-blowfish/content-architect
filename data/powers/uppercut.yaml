@@ -1,0 +1,11 @@
+# Sample power from SPEC.md. Every number is a placeholder.
+id: power.uppercut
+name: Uppercut
+class: class.marshall
+domain: domain.body
+pool: pool.stamina
+cost: 3
+roll: 2d20 + PHY | DEF
+tags: [melee, strike]
+text: >
+  Strike one adjacent foe. Roll {roll:power.uppercut}.

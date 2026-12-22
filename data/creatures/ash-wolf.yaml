@@ -1,0 +1,20 @@
+# Sample creature (the ID SPEC.md uses). Every number is a placeholder.
+id: creature.ash-wolf
+name: Ash Wolf
+summary: A soot-grey wolf. Placeholder creature for testing stat blocks.
+size: medium
+speed: 7
+pools:
+  stamina: 18
+  mana: 6
+  faith: 9
+attributes:
+  physique: 3
+  talent: 2
+  logic: 0
+  attention: 2
+  empathy: 0
+  cunning: 1
+powers: [power.ash-wolf-bite]
+text: >
+  Hunts in packs. Its bite spends @[pool.stamina].

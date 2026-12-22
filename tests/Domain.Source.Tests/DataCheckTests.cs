@@ -72,6 +72,40 @@ public class DataCheckTests
     }
 
     [Fact]
+    public void Object_fields_are_checked_inside()
+    {
+        var diags = CheckAfter(r =>
+        {
+            Replace(r, "data/creatures/ash-wolf.yaml", "stamina: ", "stamina: lots #");
+            File.AppendAllText(Path.Combine(r, "data/creatures/ash-wolf.yaml"), "\nextra: 1\n");
+        });
+        Assert.Contains(diags, d => d.Message.Contains("creature.ash-wolf.pools.stamina should be a whole number"));
+        Assert.Contains(diags, d => d.Severity == Severity.Warning && d.Message.Contains("field extra"));
+    }
+
+    [Fact]
+    public void Markup_fields_are_checked_like_prose()
+    {
+        var diags = CheckAfter(r => Replace(r, "data/powers/uppercut.yaml", "text: >", "text: >\n  See @[condition.nowhere]."));
+        Assert.Contains(diags, d => d.Message.Contains("power.uppercut.text: @[condition.nowhere] doesn't resolve"));
+    }
+
+    [Fact]
+    public void A_roll_field_must_be_a_roll_expression()
+    {
+        var diags = CheckAfter(r => Replace(r, "data/powers/uppercut.yaml", "roll: 2d20 + PHY | DEF", "roll: two dice"));
+        Assert.Contains(diags, d => d.Message.Contains("power.uppercut.roll 'two dice' isn't a roll expression"));
+    }
+
+    [Fact]
+    public void A_power_and_its_class_must_agree()
+    {
+        var diags = CheckAfter(r => Replace(r, "data/powers/psion-two.yaml", "class: class.psion", "class: class.marshall"));
+        Assert.Contains(diags, d => d.Message.Contains("class.marshall.powers doesn't list it"));
+        Assert.Contains(diags, d => d.Message.Contains("power.psion-two.class is class.marshall"));
+    }
+
+    [Fact]
     public void An_unknown_field_type_in_a_schema_is_an_error()
     {
         var diags = CheckAfter(r => Replace(r, "schemas/species.yaml", "type: int\n    required: true\n    note: Cells per move.", "type: number\n    required: true\n    note: Cells per move."));

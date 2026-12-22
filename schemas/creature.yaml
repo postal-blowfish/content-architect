@@ -1,0 +1,62 @@
+# Schema for creature records: a full stat block.
+type: creature
+prefix: creature.
+folder: data/creatures
+fields:
+  id:
+    type: id
+    required: true
+  name:
+    type: string
+    required: true
+  summary:
+    type: text
+    required: true
+  size:
+    type: choice
+    values: [small, medium, large]
+    required: true
+  speed:
+    type: int
+    required: true
+  pools:
+    type: object
+    required: true
+    fields:
+      stamina:
+        type: int
+        required: true
+      mana:
+        type: int
+        required: true
+      faith:
+        type: int
+        required: true
+  attributes:
+    type: object
+    required: true
+    fields:
+      physique:
+        type: int
+        required: true
+      talent:
+        type: int
+        required: true
+      logic:
+        type: int
+        required: true
+      attention:
+        type: int
+        required: true
+      empathy:
+        type: int
+        required: true
+      cunning:
+        type: int
+        required: true
+  powers:
+    type: refs
+    to: power.
+  text:
+    type: markup
+    note: Tactics and lore shown under the stat block.

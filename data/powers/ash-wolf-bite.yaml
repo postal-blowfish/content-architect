@@ -1,0 +1,10 @@
+# Sample creature power. Every number is a placeholder.
+id: power.ash-wolf-bite
+name: Ash Bite
+domain: domain.body
+pool: pool.stamina
+cost: 1
+roll: 2d20 + PHY | DEF
+tags: [melee, creature]
+text: >
+  Bite one adjacent foe. Roll {roll:power.ash-wolf-bite}.

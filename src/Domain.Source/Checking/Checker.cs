@@ -81,7 +81,7 @@ public static partial class Checker
     }
 
     /// <summary>
-    /// Features and the records that list them agree, and a species with features keeps at least
+    /// Features and powers agree with the records that list them, and a species with features keeps at least
     /// one in the species itself. The budget's sum waits for the valuation rates (Milestone 3).
     /// </summary>
     static void CheckFeatures(SourceRepo repo, DiagnosticBag d)
@@ -101,6 +101,14 @@ public static partial class Checker
         foreach (var feature in data.OfType("feature"))
             if (!listed.ContainsKey(feature.Id))
                 d.Warn(feature.File, 0, $"{feature.Id} belongs to {feature.Get("belongs_to")}, which doesn't list it in features.");
+
+        foreach (var power in data.OfType("power"))
+            if (power.Get("class") is { } cls && data.TryGet(cls, out var c) && !c.Fields.StrList("powers").Contains(power.Id))
+                d.Error(power.File, 0, $"{power.Id} names {cls} as its class, but {cls}.powers doesn't list it.");
+        foreach (var c in data.OfType("class"))
+            foreach (var id in c.Fields.StrList("powers"))
+                if (data.TryGet(id, out var power) && power.Get("class") != c.Id)
+                    d.Error(c.File, 0, $"{c.Id} lists {id}, but {id}.class is {power.Get("class") ?? "empty"}.");
 
         foreach (var species in data.OfType("species"))
         {

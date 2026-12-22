@@ -1,0 +1,9 @@
+# Sample class. Domain and role from Matt's class grid (Dec 2026); summary, bonuses
+# and both powers are placeholders.
+id: class.psion
+name: Psion
+domain: domain.mind
+role: striker
+summary: The Mind striker. Placeholder summary.
+bonuses: Placeholder. The Psion's bonuses to @[pool.mana] and recharge aren't designed yet.
+powers: [power.psion-one, power.psion-two]

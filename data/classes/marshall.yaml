@@ -1,0 +1,10 @@
+# Sample class. Domain, role and the Ego lean from Matt's Marshall notes (Dec 2026);
+# bonuses are a placeholder and the two powers are samples.
+id: class.marshall
+name: Marshall
+domain: domain.body
+secondary_domain: domain.ego
+role: leader
+summary: You are not the greatest warrior in the field, but without you they don't reach their full potential.
+bonuses: Placeholder. The Marshall's bonuses to @[pool.stamina] and recharge aren't designed yet.
+powers: [power.uppercut, power.rallying-call]

@@ -1,0 +1,11 @@
+# Placeholder power so the Psion has two; nothing about it is designed.
+id: power.psion-one
+name: Psion Power One
+class: class.psion
+domain: domain.mind
+pool: pool.mana
+cost: 2
+roll: 2d20 + LOG | DEF
+tags: [placeholder]
+text: >
+  Placeholder effect. Roll {roll:power.psion-one}.

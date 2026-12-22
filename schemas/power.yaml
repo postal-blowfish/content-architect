@@ -1,0 +1,34 @@
+# Schema for power records: a class's or creature's power, with everything its card shows.
+type: power
+prefix: power.
+folder: data/powers
+fields:
+  id:
+    type: id
+    required: true
+  name:
+    type: string
+    required: true
+  class:
+    type: ref
+    to: class.
+    note: Empty for a creature's own power.
+  domain:
+    type: ref
+    to: domain.
+    required: true
+  pool:
+    type: ref
+    to: pool.
+    note: The pool the cost comes out of. Empty for a power with no cost.
+  cost:
+    type: int
+  roll:
+    type: roll
+    note: Provisional roll pattern; dice and attribute short names joined by + or -, then | and the opposing value.
+  tags:
+    type: list
+  text:
+    type: markup
+    required: true
+    note: The card's effect text.

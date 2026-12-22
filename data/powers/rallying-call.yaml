@@ -1,0 +1,12 @@
+# Sample power from Matt's Marshall notes (a burst of Stamina restoration within
+# 3 hexes, Dec 2026). Cost and amounts are placeholders.
+id: power.rallying-call
+name: Rallying Call
+class: class.marshall
+domain: domain.body
+pool: pool.stamina
+cost: 2
+tags: [command, restoration]
+text: >
+  Every ally within 3 hexes recharges @[pool.stamina] early. An ally already at
+  full may gain temporary Stamina instead. Placeholder: the amounts aren't designed.
