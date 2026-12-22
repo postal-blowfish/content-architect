@@ -76,8 +76,9 @@ formula the game rolls or calculates in play, so "1 per 3" here doesn't break
 the additive-math rule for rules formulas.
 
 ## Test data: the eight core species
-The scorer must reproduce these totals and breakdowns from the species records in
-`data/species/` (Milestone 2). All eight use walking movement (0).
+The scorer must reproduce these totals and breakdowns from each species stub in
+`data/species/` plus its default subspecies in `data/subspecies/` (Milestone 2).
+All eight use walking movement (0).
 
 | Species | Speed | Skill pts | Skills | Vision | Pools (S/M/F) | Attribute | Features | Total |
 |---|---|---|---|---|---|---|---|---|
@@ -90,11 +91,11 @@ The scorer must reproduce these totals and breakdowns from the species records i
 | Orsalin | 6 → 2 | 8 → 2 | 5 → 1 | 9 scent → 0 + 3 | 24/12/18 = 54 → 6 | +1 Grit → 2 | 12 | 28 |
 | Human | 6 → 2 | 10 → 4 | 7 → 3 | 12 normal → 1 + 0 | 21/18/21 = 60 → 8 | +1 Alacrity → 2 | 8 | 28 |
 
-Features are small 2 + mid 4 + large 6 = 12 for every species but Human, which
-has large 6 + small 2 = 8 and no mid feature. Size (Small, Medium, Large) scores 0.
+Features are scored from the species' feature budget (`feature_points`): 12 for
+every species but Human, whose 8 is a large and a small feature with no mid. Size (Small, Medium, Large) scores 0.
 
 Subspecies the scorer should also total correctly:
-- **Drakeborn, winged:** swaps the mid feature (4) for full-speed limited flight (4). Still 28.
+- **Drakeborn, winged:** spends 4 of its feature points on full-speed limited flight (4). Still 28.
 - **Oculon, swindler:** Mana 15 / Faith 21 in place of Mana 21 / Faith 15. Still 28.
 
 None of the eight lines exercises rounding (every pool total divides by 3 and
@@ -102,8 +103,9 @@ every vision range is 9 or 12), so the tests also need made-up cases: vision 10
 scores 1, a pool total of 55 scores 7, and a pool of 11 is an error.
 
 ## Records that get scored
-- **Species** (`species.`): from Milestone 2. A subspecies is scored as its
-  species with the subspecies' section B fields swapped in.
+- **Species** (`species.`) and **subspecies** (`subspecies.`): from Milestone 2.
+  A species' score is its species stub plus one subspecies; the listing scores
+  every subspecies, the default one included.
 - **Feature** (`feature.`): from Milestone 2, with a size of small, mid or large.
   A species or class lists its features by ID.
 - **Power** (`power.`) and **Class** (`class.`): from Milestone 2. Their rates
@@ -119,8 +121,9 @@ that record's YAML file, changing only the lines involved.
 
 - **Live score:** the record's total and its line-by-line breakdown update as you
   type, next to the target of 28.
-- **Species layout:** the form follows the template: section A, section B shaded
-  (a subspecies replaces it), then section C, the subspecies list.
+- **Species layout:** the form follows the template: the species stub, then its
+  default subspecies shaded (another subspecies replaces it), then the list of
+  its subspecies.
 - **Links:** fields that point at other records (a species' features, a class's
   powers) are dropdowns of existing IDs.
 - **Checks as you type:** the same check the command line runs.

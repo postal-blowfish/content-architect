@@ -3,8 +3,8 @@
 Comes after Milestone 1 (the bs3 test chapter, built) and before Milestone 3
 (valuations and record editors, docs/MILESTONE-3.md). This is SPEC.md's
 original first milestone, moved here when Milestone 1 was revised, plus the
-species and feature records that Milestone 3 scores. Planned only; nothing here
-is built yet.
+species and feature records that Milestone 3 scores. The species and
+subspecies stubs are in the repo (2026-12-22); the rest is planned.
 
 ## Goal
 Put real rules into the data layer: records for species, features, powers,
@@ -13,68 +13,43 @@ roll resolved, and compiled into the JSON bundle the game and helper read.
 
 ## What the tool needs first
 The schema loader takes flat fields only (id, string, text, color, int, list),
-and the check doesn't follow IDs inside data fields. Species and creatures need more:
+and the check doesn't follow IDs inside data fields. Species fit that as two flat
+records (below). Creatures and the rest still need more:
 
-- **Nested fields:** a field of type `object` with its own `fields`, so a species
-  can hold section A and section B as blocks, and a pool set or vision can be one field.
 - **References in data:** a `ref` type (and a list of refs) naming the prefix it
   must point at, like `ref: feature.`. The check reports any that don't resolve.
+  A subspecies' `species` field is the first user.
 - **Choices:** a `choice` type with its allowed values (size small, medium or
   large; vision type; movement mode), so a typo is an error rather than a new value.
+- **Nested fields:** a field of type `object` with its own `fields`, if a
+  creature's stat block needs it.
 - **Rolls:** the check calls Domain.Dice in place of the provisional roll pattern
   in Checker.cs. Domain.Dice lives in the game repo (postal-blowfish/domain-lib,
   `engine/Domain.Dice/`); how this repo references it is open (see below).
 
 Each new type keeps the rule that a schema change, not a code change, adds a record type.
 
-## Species records
-One file per species in `data/species/`, following the template in the step
-review Doc (Matt, 2026-12-21). Identity first, then three sections:
+## Species and subspecies records (stubs in place)
+Matt's template (step review Doc, 2026-12-21) splits a species into an immutable
+part and a replaceable part. The data keeps that split as two records (Matt,
+2026-12-22), so no record needs sections inside it:
 
-- **Identity:** name, headline and hype, description prose.
-- **Section A, fixed for the species:** size, speed, skill points and the
-  defining feature (one feature, of any size).
-- **Section B, shaded; a subspecies replaces it:** attribute focus, resilience
-  focus, pools, restoration focus, vision range and type, movement mode, skill
-  list and two supporting features.
-- **Section C:** the subspecies list, one line each. The species defaults count as
-  the first subspecies.
+- **Species stub** (`species.`, `data/species/`, schema `schemas/species.yaml`):
+  the immutable part. Name, summary, size, speed, skill points and the feature budget.
+- **Subspecies stub** (`subspecies.`, `data/subspecies/`, schema
+  `schemas/subspecies.yaml`): the replaceable part. Attribute focus, pools,
+  vision range and type, movement mode and the skill list. Every species has a
+  default subspecies holding its standard values, with the species' own slug
+  (`subspecies.stoneborn` for `species.stoneborn`). Each subspecies stub holds its
+  full set of values, so nothing is merged.
+- **The subspecies list** (section C in the template) is every subspecies record
+  that names the species.
 
-Every species has three features, small, mid and large. Whichever size sits in A,
-the other two fill B, so every subspecies of a species fills the same two slots.
-Human is the exception: a large feature in A, a small one in B, and no mid feature.
-
-```yaml
-# data/species/drakeborn.yaml (shape only; field names not final)
-id: species.drakeborn
-name: Drakeborn
-headline: ...
-description: >
-  ...
-a:
-  size: medium
-  speed: 6
-  skill_points: 9
-  defining_feature: feature.drakeborn-breath      # large
-b:
-  attribute: attr.logic          # +1; Orsalin and Human name grit or alacrity instead
-  pools: { stamina: 21, mana: 24, faith: 12 }
-  vision: { range: 12, type: normal }
-  movement: walk
-  skills: [skill..., skill...]   # six skill IDs once skill records exist
-  features: [feature.drakeborn-..., feature.drakeborn-...]   # small and mid
-```
-
-```yaml
-# data/subspecies/drakeborn-winged.yaml (shape only)
-id: subspecies.drakeborn-winged
-name: Winged Drakeborn
-species: species.drakeborn
-summary: Trades the mid feature for full-speed limited flight.
-b:
-  movement: flight_limited
-  features: [feature.drakeborn-...]   # the small feature only
-```
+Features follow a budget, not a placement rule: a species has so many points for
+features (small 2, mid 4, large 6), and at least one feature sits in the species
+stub. The rest go in the subspecies. Every species' budget is 12 but Human's,
+which is 8 (large and small, no mid). Features will be designed with this in
+mind; until then the species stub carries only `feature_points`.
 
 Resilience and restoration focus are derived and unscored, so they aren't
 stored. The step review Doc's roster ties each species' survivability +1 to its
@@ -82,10 +57,38 @@ attribute bonus's domain (Body: Vitality, Mind: Clarity, Ego: Sanity), and a Gri
 or Alacrity pick follows the attribute the player picks; resilience focus likely
 works the same way.
 
-### The eight core species
-These are the values the files start with. Milestone 3's scorer must total each at 28.
+```yaml
+# data/species/drakeborn.yaml
+id: species.drakeborn
+name: Drakeborn
+summary: Dragon-blooded folk, wingless by default, with a breath attack. Placeholder summary.
+size: medium
+speed: 6
+skill_points: 9
+feature_points: 12
+```
 
-| Species | Size | Speed | Skill pts / skills | Vision | Stamina / Mana / Faith | Attribute | Features |
+```yaml
+# data/subspecies/drakeborn.yaml (the default subspecies)
+id: subspecies.drakeborn
+name: Drakeborn
+species: species.drakeborn
+summary: The standard Drakeborn.
+attribute: logic
+stamina: 21
+mana: 24
+faith: 12
+vision_range: 12
+vision_type: normal
+movement: walk
+skills: 6
+```
+
+### The eight core species
+All eight species stubs and their default subspecies are in the repo with these
+values. Milestone 3's scorer must total each pair at 28.
+
+| Species | Size | Speed | Skill pts / skills | Vision | Stamina / Mana / Faith | Attribute | Feature budget |
 |---|---|---|---|---|---|---|---|
 | Stoneborn | Medium | 5 | 9 / 6 | 9, darkvision | 24 / 12 / 18 | +1 Physique | 12 |
 | Oculon | Small | 6 | 9 / 6 | 12 | 21 / 21 / 15 | +1 Talent | 12 |
@@ -94,22 +97,22 @@ These are the values the files start with. Milestone 3's scorer must total each 
 | Sylvan | Medium | 5 | 8 / 5 | 12, scent | 18 / 15 / 24 | +1 Empathy | 12 |
 | Furfoot | Small | 7 | 7 / 6 | 12 | 18 / 18 / 24 | +1 Cunning | 12 |
 | Orsalin | Large | 6 | 8 / 5 | 9, scent | 24 / 12 / 18 | +1 Grit | 12 |
-| Human | Medium | 6 | 10 / 7 | 12 | 21 / 18 / 21 | +1 Alacrity | 8 (large and small) |
+| Human | Medium | 6 | 10 / 7 | 12 | 21 / 18 / 21 | +1 Alacrity | 8 |
 
-Known subspecies so far:
-- **Drakeborn, winged:** swaps the mid feature for full-speed limited flight.
-  Drakeborn are wingless by default; breath is the large feature in A.
+Known subspecies still to add:
+- **Drakeborn, winged:** trades a mid feature's 4 points for full-speed limited flight.
 - **Oculon, swindler:** Mana 15 / Faith 21, a swindler rather than a trickster.
 
-Names are placeholders, and so are all features. Skill lists stay counts until
-skill records exist. Oculon is still a draft (Matt may give it native-spell
-features that use Mana).
+Names and summaries are placeholders, and so are all features. Skill lists stay
+counts until skill records exist. Oculon is still a draft (Matt may give it
+native-spell features that use Mana).
 
 ## Feature records
 One file per feature in `data/features/`: name, size (small, mid or large), the
-species or class it belongs to, and its rules text in the inline markup. Features
-start as placeholders with a size and a one-line summary, enough for the
-species files to point at and for Milestone 3 to score.
+species, subspecies or class it belongs to, and its rules text in the inline
+markup. When they exist, the species and subspecies stubs list their features by
+ID, and the check confirms each species spends its budget with at least one
+feature in the species stub.
 
 ## Powers, classes and creatures
 SPEC.md's original first milestone, unchanged in scope:
@@ -122,23 +125,21 @@ SPEC.md's original first milestone, unchanged in scope:
 
 ## Output
 - `check`: schemas (with the new field types), IDs, references in data and
-  prose, and roll expressions through Domain.Dice.
+  prose, roll expressions through Domain.Dice, and every species having a
+  default subspecies.
 - `build`: the HTML page with links, cards and roll buttons, plus the JSON bundle
   of every record and the prose tree.
 - `notes`: patch notes between two releases, field by field, as SPEC.md shows.
 
 ## Done when
-All eight species files and their placeholder features check clean; changing
+The species and subspecies stubs check clean, with every subspecies' species resolving; changing
 Uppercut's cost in one YAML file and rebuilding updates the Marshall chapter; and
 `notes` lists the change.
 
 ## Open questions
-- Which feature size sits in section A for Stoneborn, Oculon, Spiritborn, Sylvan,
-  Furfoot and Orsalin (Drakeborn and Human are settled: large).
-- Whether a subspecies replaces section B whole or field by field. Both known
-  subspecies change only part of it, so field by field is the likely answer.
+- How a subspecies that trades feature points for something else (winged
+  Drakeborn) records it: a lower feature spend in the subspecies, or a field of its own.
 - How restoration focus is derived, and whether resilience focus is the roster's survivability track.
-- Whether a subspecies is its own record (as above) or a list inside its species.
 - How this repo references Domain.Dice: a project reference to a sibling checkout
   of domain-lib, a git submodule, or a package. Ask Matt for the path rather than
   copying the code in.

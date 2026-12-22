@@ -72,8 +72,8 @@ Each type has a schema file listing its fields. The validator checks records aga
 | Pool | `pool.` | Stamina, Mana, Faith: what they pay for, how they recharge |
 | Attribute | `attr.` | Physique, Talent, Logic and the rest, with their short roll names |
 | Skill | `skill.` | Domain, ranks, what each rank unlocks |
-| Species | `species.` | Sections A (fixed) and B (subspecies-replaceable), and the subspecies list |
-| Subspecies | `subspecies.` | A species' replacement section B values |
+| Species | `species.` | The immutable part: size, speed, skill points, feature budget |
+| Subspecies | `subspecies.` | The replaceable part: attribute, pools, vision, movement, skills; every species has a default one |
 | Feature | `feature.` | A species or class feature, sized small, mid or large |
 | Valuation | `valuation.` | The scoring rates that species, features, powers and classes are scored against |
 | Class | `class.` | Domain, role (leader, striker, controller, defender), bonuses, powers |
