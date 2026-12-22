@@ -13,9 +13,13 @@ fields:
     type: string
     required: true
   species:
-    type: id
+    type: ref
+    to: species.
     required: true
-    note: The species record this subspecies belongs to.
+    default_per_target: true
+    note: >
+      The species record this subspecies belongs to. Every species needs a default
+      subspecies with its own slug (subspecies.stoneborn for species.stoneborn).
   summary:
     type: text
     required: true
@@ -38,13 +42,16 @@ fields:
     required: true
     note: Cells.
   vision_type:
-    type: string
+    type: choice
+    values: [normal, darkvision, scent, ultravision, thermal]
     required: true
-    note: normal, darkvision, scent, ultravision or thermal.
   movement:
-    type: string
+    type: choice
+    values: [walk, swim, climb, glide, flight_limited_half, flight_limited, burrow, flight]
     required: true
-    note: walk, swim, climb, glide, flight_limited_half, flight_limited, burrow or flight.
+    note: >
+      A mode the subspecies selects directly (and pays the movement rate for). A mode
+      a feature grants isn't listed here; the feature carries its cost.
   skills:
     type: int
     required: true

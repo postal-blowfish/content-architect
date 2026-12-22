@@ -35,10 +35,10 @@ public static partial class Checker
         var d = result.Diagnostics;
         d.AddRange(repo.LoadDiagnostics);
 
-        CheckRecords(repo, d);
+        var index = new SourceIndex(repo);
+        CheckRecords(repo, index, d);
         CheckTheme(repo, d);
 
-        var index = new SourceIndex(repo);
         foreach (var (id, file, line, other) in index.Duplicates)
             d.Error(file, line, $"ID {id} is already used at {other}.");
 
@@ -52,7 +52,7 @@ public static partial class Checker
         return result;
     }
 
-    static void CheckRecords(SourceRepo repo, DiagnosticBag d)
+    static void CheckRecords(SourceRepo repo, SourceIndex index, DiagnosticBag d)
     {
         foreach (var rec in repo.Data.Records.Values)
         {
@@ -61,35 +61,87 @@ public static partial class Checker
                 d.Error(rec.File, 0, $"ID {rec.Id} isn't of the form type.slug in lowercase.");
             if (!rec.Id.StartsWith(s.Prefix))
                 d.Error(rec.File, 0, $"ID {rec.Id} should start with {s.Prefix} (schema {s.File}).");
-
-            foreach (var f in s.Fields)
-            {
-                if (!rec.Fields.TryGetValue(f.Name, out var value) || value is null || value.ToString() == "")
-                {
-                    if (f.Required) d.Error(rec.File, 0, $"{rec.Id} is missing required field {f.Name}.");
-                    continue;
-                }
-                var text = value.ToString()!;
-                switch (f.Type)
-                {
-                    case "color" when !HexColor().IsMatch(text):
-                        d.Error(rec.File, 0, $"{rec.Id}.{f.Name} should be a color like \"#b0442c\", not {text}.");
-                        break;
-                    case "int" when !int.TryParse(text, out _):
-                        d.Error(rec.File, 0, $"{rec.Id}.{f.Name} should be a whole number, not {text}.");
-                        break;
-                    case "list" when value is not List<object?>:
-                        d.Error(rec.File, 0, $"{rec.Id}.{f.Name} should be a list.");
-                        break;
-                    case "string" or "text" or "color" or "id" when value is not string:
-                        d.Error(rec.File, 0, $"{rec.Id}.{f.Name} should be text.");
-                        break;
-                }
-            }
-            foreach (var key in rec.Fields.Keys)
-                if (s.Fields.All(f => f.Name != key))
-                    d.Warn(rec.File, 0, $"{rec.Id} has field {key}, which schema {s.File} doesn't list.");
+            CheckFields(repo, index, rec, s.Fields, rec.Fields, $"{rec.Id}.", s.File, d);
         }
+
+        // default_per_target: every record a field can point at has one record here with its slug,
+        // pointing back (every species has its default subspecies).
+        foreach (var schema in repo.Data.Schemas.Values)
+            foreach (var f in schema.Fields.Where(f => f.DefaultPerTarget))
+                foreach (var target in repo.Data.Records.Values.Where(r => f.To.Any(p => r.Id.StartsWith(p))))
+                {
+                    var expected = schema.Prefix + target.Slug;
+                    if (!repo.Data.TryGet(expected, out var def))
+                        d.Error(target.File, 0, $"{target.Id} has no default {schema.Type}: add {expected} to {schema.Folder}/.");
+                    else if (def.Get(f.Name) != target.Id)
+                        d.Error(def.File, 0, $"{expected} is {target.Id}'s default {schema.Type}, so its {f.Name} should be {target.Id}.");
+                }
+    }
+
+    /// <summary>Checks one level of a record (the record itself, or an object field inside it).</summary>
+    static void CheckFields(SourceRepo repo, SourceIndex index, Record rec, List<FieldSpec> specs,
+                            Dictionary<string, object?> values, string path, string schemaFile, DiagnosticBag d)
+    {
+        foreach (var f in specs)
+        {
+            var at = path + f.Name;
+            if (!values.TryGetValue(f.Name, out var value) || value is null || value.ToString() == "")
+            {
+                if (f.Required) d.Error(rec.File, 0, $"{rec.Id} is missing required field {at[(rec.Id.Length + 1)..]}.");
+                continue;
+            }
+            var text = value as string;
+            switch (f.Type)
+            {
+                case "list" or "refs" when value is not List<object?>:
+                    d.Error(rec.File, 0, $"{at} should be a list.");
+                    break;
+                case "object" when value is not Dictionary<string, object?>:
+                    d.Error(rec.File, 0, $"{at} should hold fields of its own ({string.Join(", ", f.Fields.Select(x => x.Name))}).");
+                    break;
+                case "object":
+                    CheckFields(repo, index, rec, f.Fields, (Dictionary<string, object?>)value, at + ".", schemaFile, d);
+                    break;
+                case "int" when !int.TryParse(value.ToString(), out _):
+                    d.Error(rec.File, 0, $"{at} should be a whole number, not {value}.");
+                    break;
+                case "string" or "text" or "markup" or "color" or "id" or "roll" or "ref" or "choice" when text is null:
+                    d.Error(rec.File, 0, $"{at} should be text.");
+                    break;
+                case "color" when !HexColor().IsMatch(text!):
+                    d.Error(rec.File, 0, $"{at} should be a color like \"#b0442c\", not {text}.");
+                    break;
+                case "roll" when !RollShape().IsMatch(text!):
+                    d.Error(rec.File, 0, $"{at} '{text}' isn't a roll expression.");
+                    break;
+                case "choice" when !f.Values.Contains(text!):
+                    d.Error(rec.File, 0, $"{at} is {text}, which isn't one of {string.Join(", ", f.Values)}.");
+                    break;
+                case "ref":
+                    CheckRef(repo, rec, at, f, text!, d);
+                    break;
+                case "refs":
+                    foreach (var item in (List<object?>)value)
+                        if (item is string one) CheckRef(repo, rec, at, f, one, d);
+                        else d.Error(rec.File, 0, $"{at} should list record IDs.");
+                    break;
+                case "markup":
+                    CheckInlines(index, rec.File, 0, InlineParser.Parse(text!), d, $"{at}: ");
+                    break;
+            }
+        }
+        foreach (var key in values.Keys)
+            if (specs.All(f => f.Name != key))
+                d.Warn(rec.File, 0, $"{rec.Id} has field {(path + key)[(rec.Id.Length + 1)..]}, which schema {schemaFile} doesn't list.");
+    }
+
+    static void CheckRef(SourceRepo repo, Record rec, string at, FieldSpec f, string id, DiagnosticBag d)
+    {
+        var prefixes = string.Join(" or ", f.To);
+        if (!f.To.Any(id.StartsWith))
+            d.Error(rec.File, 0, $"{at} is {id}, but it should name a {prefixes} record.");
+        else if (!repo.Data.Records.ContainsKey(id))
+            d.Error(rec.File, 0, $"{at} is {id}, which doesn't exist.");
     }
 
     static void CheckTheme(SourceRepo repo, DiagnosticBag d)
@@ -216,33 +268,37 @@ public static partial class Checker
         }
     }
 
-    static void CheckInlines(SourceIndex index, Passage passage, int line, IEnumerable<Inline> inlines, DiagnosticBag d)
+    static void CheckInlines(SourceIndex index, Passage passage, int line, IEnumerable<Inline> inlines, DiagnosticBag d) =>
+        CheckInlines(index, passage.File, line, inlines, d, "");
+
+    /// <summary>References, values and rolls in inline markup, in a passage or in a record's markup field.</summary>
+    static void CheckInlines(SourceIndex index, string file, int line, IEnumerable<Inline> inlines, DiagnosticBag d, string where)
     {
         foreach (var x in InlineParser.Descendants(inlines))
         {
             switch (x)
             {
                 case RefLink r when index.Resolve(r.Target) is null:
-                    d.Error(passage.File, line, $"@[{r.Target}] doesn't resolve to a record, chapter, passage or heading.");
+                    d.Error(file, line, where + $"@[{r.Target}] doesn't resolve to a record, chapter, passage or heading.");
                     break;
                 case ValueRef v:
                     var (rec, field) = index.ResolveValue(v.Path);
                     if (rec is null)
-                        d.Error(passage.File, line, $"{{{v.Path}}} doesn't start with a record ID.");
+                        d.Error(file, line, where + $"{{{v.Path}}} doesn't start with a record ID.");
                     else if (!rec.Has(field!))
-                        d.Error(passage.File, line, $"{{{v.Path}}}: {rec.Id} has no field {field}.");
+                        d.Error(file, line, where + $"{{{v.Path}}}: {rec.Id} has no field {field}.");
                     break;
                 case RollRef roll:
                     if (index.Resolve(roll.Source)?.Record is { } rr)
                     {
                         if (rr.Get("roll") is not { } expr)
-                            d.Error(passage.File, line, $"{{roll:{roll.Source}}}: {rr.Id} has no roll field.");
+                            d.Error(file, line, where + $"{{roll:{roll.Source}}}: {rr.Id} has no roll field.");
                         else if (!RollShape().IsMatch(expr))
-                            d.Error(passage.File, line, $"{rr.Id}.roll '{expr}' isn't a roll expression.");
+                            d.Error(file, line, where + $"{rr.Id}.roll '{expr}' isn't a roll expression.");
                     }
                     else if (!RollShape().IsMatch(roll.Source))
                     {
-                        d.Error(passage.File, line, $"{{roll:{roll.Source}}} is neither a record with a roll nor a roll expression.");
+                        d.Error(file, line, where + $"{{roll:{roll.Source}}} is neither a record with a roll nor a roll expression.");
                     }
                     break;
             }

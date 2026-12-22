@@ -17,9 +17,10 @@ fields:
     required: true
     note: Short glossary summary.
   size:
-    type: string
+    type: choice
+    values: [small, medium, large]
     required: true
-    note: small, medium or large. Unscored.
+    note: Unscored.
   speed:
     type: int
     required: true

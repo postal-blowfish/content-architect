@@ -1,10 +1,64 @@
 namespace Domain.Source.Data;
 
+/// <summary>One field in a schema. Objects carry their own fields, so specs nest.</summary>
 public sealed class FieldSpec
 {
+    /// <summary>The field types a schema may use.</summary>
+    public static readonly string[] Types =
+        ["id", "string", "text", "markup", "color", "int", "roll", "list", "ref", "refs", "choice", "object"];
+
     public required string Name { get; init; }
-    public required string Type { get; init; }   // id, string, text, color, int, list
+    public required string Type { get; init; }
     public bool Required { get; init; }
+    /// <summary>ref and refs: the ID prefixes a reference may point at, like "feature.".</summary>
+    public List<string> To { get; } = new();
+    /// <summary>choice: the allowed values.</summary>
+    public List<string> Values { get; } = new();
+    /// <summary>object: the fields inside it.</summary>
+    public List<FieldSpec> Fields { get; } = new();
+    /// <summary>
+    /// ref only: every record the field can point at needs one record of this type pointing back
+    /// with the same slug (subspecies.stoneborn for species.stoneborn).
+    /// </summary>
+    public bool DefaultPerTarget { get; init; }
+    public string? Note { get; init; }
+
+    internal static List<FieldSpec> ParseAll(Dictionary<string, object?>? fields, string file, string path, DiagnosticBag diags)
+    {
+        var list = new List<FieldSpec>();
+        foreach (var (name, spec) in fields ?? new())
+        {
+            var s = spec as Dictionary<string, object?> ?? new();
+            var type = s.Str("type") ?? "string";
+            if (!Types.Contains(type))
+                diags.Error(file, 0, $"Field {path}{name} has type {type}, which isn't one of {string.Join(", ", Types)}.");
+            var f = new FieldSpec
+            {
+                Name = name,
+                Type = type,
+                Required = IsTrue(s.Str("required")),
+                DefaultPerTarget = IsTrue(s.Str("default_per_target")),
+                Note = s.Str("note"),
+            };
+            if (s.Str("to") is { } one) f.To.Add(one);
+            else f.To.AddRange(s.StrList("to"));
+            f.Values.AddRange(s.StrList("values"));
+            f.Fields.AddRange(ParseAll(s.Map("fields"), file, $"{path}{name}.", diags));
+
+            if (type is "ref" or "refs" && f.To.Count == 0)
+                diags.Error(file, 0, $"Field {path}{name} is a {type}, so it needs to: with the ID prefix it points at.");
+            if (type == "choice" && f.Values.Count == 0)
+                diags.Error(file, 0, $"Field {path}{name} is a choice, so it needs values: with the allowed values.");
+            if (type == "object" && f.Fields.Count == 0)
+                diags.Error(file, 0, $"Field {path}{name} is an object, so it needs fields: of its own.");
+            if (f.DefaultPerTarget && type != "ref")
+                diags.Error(file, 0, $"Field {path}{name}: default_per_target only works on a ref.");
+            list.Add(f);
+        }
+        return list;
+    }
+
+    static bool IsTrue(string? s) => string.Equals(s, "true", StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>A record type's schema, from schemas/&lt;type&gt;.yaml.</summary>
@@ -26,6 +80,8 @@ public sealed class Record
     public required Dictionary<string, object?> Fields { get; init; }
 
     public string Name => Fields.Str("name") ?? Id;
+    /// <summary>The part of the ID after the type prefix: "stoneborn" in species.stoneborn.</summary>
+    public string Slug => Id[(Id.IndexOf('.') + 1)..];
     public string? Get(string field) => Fields.TryGetValue(field, out var v) ? v?.ToString() : null;
     public bool Has(string field) => Fields.ContainsKey(field);
 }
@@ -37,6 +93,10 @@ public sealed class DataStore
     public Dictionary<string, Record> Records { get; } = new();
 
     public bool TryGet(string id, out Record record) => Records.TryGetValue(id, out record!);
+
+    /// <summary>Every record of one type, in ID order.</summary>
+    public IEnumerable<Record> OfType(string type) =>
+        Records.Values.Where(r => r.Schema.Type == type).OrderBy(r => r.Id, StringComparer.Ordinal);
 
     public static DataStore Load(string root, DiagnosticBag diags)
     {
@@ -62,16 +122,7 @@ public sealed class DataStore
                 continue;
             }
             var schema = new Schema { Type = type, Prefix = prefix, Folder = folder, File = rel };
-            foreach (var (name, spec) in map.Map("fields") ?? new())
-            {
-                var s = spec as Dictionary<string, object?> ?? new();
-                schema.Fields.Add(new FieldSpec
-                {
-                    Name = name,
-                    Type = s.Str("type") ?? "string",
-                    Required = string.Equals(s.Str("required"), "true", StringComparison.OrdinalIgnoreCase),
-                });
-            }
+            schema.Fields.AddRange(FieldSpec.ParseAll(map.Map("fields"), rel, "", diags));
             store.Schemas[type] = schema;
         }
 
