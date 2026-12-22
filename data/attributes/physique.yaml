@@ -1,0 +1,6 @@
+# Domain and disposition from Matt's attribute grid (Dec 2026). Short name is a placeholder (PHY is the one SPEC.md's sample roll uses).
+id: attr.physique
+name: Physique
+short: PHY
+domain: domain.body
+disposition: disposition.grit

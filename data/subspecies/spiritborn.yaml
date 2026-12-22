@@ -3,7 +3,7 @@ id: subspecies.spiritborn
 name: Spiritborn
 species: species.spiritborn
 summary: The standard Spiritborn.
-attribute: attention
+attribute: attr.attention
 stamina: 15
 mana: 24
 faith: 18

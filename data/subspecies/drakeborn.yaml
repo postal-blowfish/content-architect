@@ -3,7 +3,7 @@ id: subspecies.drakeborn
 name: Drakeborn
 species: species.drakeborn
 summary: The standard Drakeborn.
-attribute: logic
+attribute: attr.logic
 stamina: 21
 mana: 24
 faith: 12

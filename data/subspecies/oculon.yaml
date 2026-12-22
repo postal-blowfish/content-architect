@@ -3,7 +3,7 @@ id: subspecies.oculon
 name: Oculon
 species: species.oculon
 summary: The standard Oculon.
-attribute: talent
+attribute: attr.talent
 stamina: 21
 mana: 21
 faith: 15

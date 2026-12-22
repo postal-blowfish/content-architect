@@ -4,3 +4,6 @@ name: MIND
 glyph: "◆"
 color: "#2c64a8"
 summary: The cognitive domain, covering intellect, perception, and knowledge.
+# life_pool and energy_pool are left empty until Matt says which pool is which
+# (docs/MILESTONE-2.md, open questions). Resilience and restoration focus can't be
+# worked out until they're set.

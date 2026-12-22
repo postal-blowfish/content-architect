@@ -1,0 +1,26 @@
+# Schema for attribute records: the six attributes, two per domain, each at a
+# domain and disposition crossing (Physique is Body and Grit).
+type: attribute
+prefix: attr.
+folder: data/attributes
+fields:
+  id:
+    type: id
+    required: true
+  name:
+    type: string
+    required: true
+  short:
+    type: string
+    required: true
+    note: The short name rolls use, like PHY in 2d20 + PHY.
+  domain:
+    type: ref
+    to: domain.
+    required: true
+  disposition:
+    type: ref
+    to: disposition.
+    required: true
+  summary:
+    type: text

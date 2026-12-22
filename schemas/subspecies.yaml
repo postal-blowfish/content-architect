@@ -25,9 +25,13 @@ fields:
     required: true
     note: One line for the species' subspecies list.
   attribute:
-    type: string
+    type: ref
+    to: [attr., disposition.]
     required: true
-    note: The +1 attribute (physique, talent, logic, attention, empathy, cunning), or grit or alacrity for a player's pick.
+    note: >
+      The +1 attribute focus. A disposition (Grit or Alacrity) means the player picks one
+      of that disposition's attributes. Resilience and restoration focus are worked out
+      from it (the attribute's domain's life and energy pools), so they aren't stored.
   stamina:
     type: int
     required: true

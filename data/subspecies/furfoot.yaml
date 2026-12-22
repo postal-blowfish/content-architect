@@ -3,7 +3,7 @@ id: subspecies.furfoot
 name: Furfoot
 species: species.furfoot
 summary: The standard Furfoot.
-attribute: cunning
+attribute: attr.cunning
 stamina: 18
 mana: 18
 faith: 24

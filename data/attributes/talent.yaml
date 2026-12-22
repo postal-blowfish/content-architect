@@ -1,0 +1,6 @@
+# Domain and disposition from Matt's attribute grid (Dec 2026). Short name is a placeholder (TAL is the one the game's dice tests use).
+id: attr.talent
+name: Talent
+short: TAL
+domain: domain.body
+disposition: disposition.alacrity

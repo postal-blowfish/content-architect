@@ -1,0 +1,5 @@
+# Placeholder summary, from Matt's health-system notes (Dec 2026).
+id: pool.mana
+name: Mana
+domain: domain.mind
+summary: Mind's pool. Drained mostly by casting spells, and also by mental damage.

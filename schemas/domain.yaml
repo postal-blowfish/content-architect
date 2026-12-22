@@ -22,3 +22,14 @@ fields:
     type: text
     required: true
     note: Short glossary summary, shown as a tooltip on screen.
+  life_pool:
+    type: ref
+    to: pool.
+    note: >
+      The domain's life resource pool. Resilience focus points here: a subspecies whose
+      attribute focus sits in this domain has this pool as its resilience focus.
+  energy_pool:
+    type: ref
+    to: pool.
+    note: >
+      The domain's energy resource pool. Restoration focus points here, the same way.

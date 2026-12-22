@@ -3,7 +3,7 @@ id: subspecies.orsalin
 name: Orsalin
 species: species.orsalin
 summary: The standard Orsalin.
-attribute: grit
+attribute: disposition.grit
 stamina: 24
 mana: 12
 faith: 18

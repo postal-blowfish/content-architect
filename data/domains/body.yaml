@@ -4,3 +4,6 @@ name: BODY
 glyph: "▲"
 color: "#b0442c"
 summary: The physical realm, encompassing strength, agility, and endurance.
+# life_pool and energy_pool are left empty until Matt says which pool is which
+# (docs/MILESTONE-2.md, open questions). Resilience and restoration focus can't be
+# worked out until they're set.

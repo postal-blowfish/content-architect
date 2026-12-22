@@ -3,7 +3,7 @@ id: subspecies.stoneborn
 name: Stoneborn
 species: species.stoneborn
 summary: The standard Stoneborn.
-attribute: physique
+attribute: attr.physique
 stamina: 24
 mana: 12
 faith: 18

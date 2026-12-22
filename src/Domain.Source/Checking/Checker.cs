@@ -37,6 +37,7 @@ public static partial class Checker
 
         var index = new SourceIndex(repo);
         CheckRecords(repo, index, d);
+        CheckDerived(repo, d);
         CheckTheme(repo, d);
 
         foreach (var (id, file, line, other) in index.Duplicates)
@@ -76,6 +77,15 @@ public static partial class Checker
                     else if (def.Get(f.Name) != target.Id)
                         d.Error(def.File, 0, $"{expected} is {target.Id}'s default {schema.Type}, so its {f.Name} should be {target.Id}.");
                 }
+    }
+
+    /// <summary>What the derived values (resilience and restoration focus) still wait on.</summary>
+    static void CheckDerived(SourceRepo repo, DiagnosticBag d)
+    {
+        foreach (var dom in repo.Data.OfType("domain"))
+            foreach (var (field, focus) in new[] { ("life_pool", "resilience"), ("energy_pool", "restoration") })
+                if (dom.Get(field) is null)
+                    d.Info(dom.File, 0, $"{dom.Id} has no {field} yet, so {focus} focus can't be worked out for its attributes.");
     }
 
     /// <summary>Checks one level of a record (the record itself, or an object field inside it).</summary>

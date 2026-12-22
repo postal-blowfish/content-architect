@@ -1,0 +1,19 @@
+# Schema for resource pool records (Stamina, Mana, Faith).
+type: pool
+prefix: pool.
+folder: data/pools
+fields:
+  id:
+    type: id
+    required: true
+  name:
+    type: string
+    required: true
+  domain:
+    type: ref
+    to: domain.
+    required: true
+  summary:
+    type: text
+    required: true
+    note: What the pool pays for and what drains it.

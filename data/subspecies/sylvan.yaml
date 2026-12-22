@@ -3,7 +3,7 @@ id: subspecies.sylvan
 name: Sylvan
 species: species.sylvan
 summary: The standard Sylvan.
-attribute: empathy
+attribute: attr.empathy
 stamina: 18
 mana: 15
 faith: 24

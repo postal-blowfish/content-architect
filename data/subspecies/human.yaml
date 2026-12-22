@@ -3,7 +3,7 @@ id: subspecies.human
 name: Human
 species: species.human
 summary: The standard Human.
-attribute: alacrity
+attribute: disposition.alacrity
 stamina: 21
 mana: 18
 faith: 21

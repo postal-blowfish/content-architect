@@ -1,0 +1,16 @@
+# Schema for disposition records (Grit, Alacrity). Dispositions are labels with no
+# mechanics of their own (Matt, Dec 2026): a species that grants +1 Grit lets the
+# player pick one of the attributes that name that disposition.
+type: disposition
+prefix: disposition.
+folder: data/dispositions
+fields:
+  id:
+    type: id
+    required: true
+  name:
+    type: string
+    required: true
+  summary:
+    type: text
+    required: true
