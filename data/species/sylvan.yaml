@@ -1,0 +1,8 @@
+# Placeholder name and summary; values from the 2026-12-21 species balance (scores 28).
+id: species.sylvan
+name: Sylvan
+summary: An Ego species with a keen nose. Placeholder summary.
+size: medium
+speed: 5
+skill_points: 8
+feature_points: 12

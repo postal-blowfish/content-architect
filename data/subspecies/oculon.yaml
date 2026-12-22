@@ -1,0 +1,13 @@
+# The default subspecies: Oculon's standard values.
+id: subspecies.oculon
+name: Oculon
+species: species.oculon
+summary: The standard Oculon.
+attribute: talent
+stamina: 21
+mana: 21
+faith: 15
+vision_range: 12
+vision_type: normal
+movement: walk
+skills: 6

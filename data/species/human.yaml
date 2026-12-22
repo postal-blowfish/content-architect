@@ -1,0 +1,8 @@
+# Placeholder name and summary; values from the 2026-12-21 species balance (scores 28).
+id: species.human
+name: Human
+summary: Lean generalists. Placeholder summary.
+size: medium
+speed: 6
+skill_points: 10
+feature_points: 8

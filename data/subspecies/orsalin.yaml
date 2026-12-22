@@ -1,0 +1,13 @@
+# The default subspecies: Orsalin's standard values.
+id: subspecies.orsalin
+name: Orsalin
+species: species.orsalin
+summary: The standard Orsalin.
+attribute: grit
+stamina: 24
+mana: 12
+faith: 18
+vision_range: 9
+vision_type: scent
+movement: walk
+skills: 5

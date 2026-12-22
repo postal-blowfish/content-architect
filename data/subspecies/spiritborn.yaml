@@ -1,0 +1,13 @@
+# The default subspecies: Spiritborn's standard values.
+id: subspecies.spiritborn
+name: Spiritborn
+species: species.spiritborn
+summary: The standard Spiritborn.
+attribute: attention
+stamina: 15
+mana: 24
+faith: 18
+vision_range: 12
+vision_type: darkvision
+movement: walk
+skills: 5

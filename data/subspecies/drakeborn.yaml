@@ -1,0 +1,13 @@
+# The default subspecies: Drakeborn's standard values.
+id: subspecies.drakeborn
+name: Drakeborn
+species: species.drakeborn
+summary: The standard Drakeborn.
+attribute: logic
+stamina: 21
+mana: 24
+faith: 12
+vision_range: 12
+vision_type: normal
+movement: walk
+skills: 6

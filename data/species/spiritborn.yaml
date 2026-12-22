@@ -1,0 +1,8 @@
+# Placeholder name and summary; values from the 2026-12-21 species balance (scores 28).
+id: species.spiritborn
+name: Spiritborn
+summary: Elf-like folk. Placeholder summary.
+size: medium
+speed: 6
+skill_points: 7
+feature_points: 12

@@ -1,0 +1,8 @@
+# Placeholder name and summary; values from the 2026-12-21 species balance (scores 28).
+id: species.furfoot
+name: Furfoot
+summary: Halfling-like folk. Placeholder summary.
+size: small
+speed: 7
+skill_points: 7
+feature_points: 12

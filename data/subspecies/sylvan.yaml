@@ -1,0 +1,13 @@
+# The default subspecies: Sylvan's standard values.
+id: subspecies.sylvan
+name: Sylvan
+species: species.sylvan
+summary: The standard Sylvan.
+attribute: empathy
+stamina: 18
+mana: 15
+faith: 24
+vision_range: 12
+vision_type: scent
+movement: walk
+skills: 5

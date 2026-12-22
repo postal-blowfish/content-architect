@@ -1,0 +1,36 @@
+# Schema for species records: the immutable part of a species (section A in
+# Matt's template). The replaceable part lives in subspecies records; every
+# species has a default subspecies holding its standard values.
+# Placeholder values throughout; see docs/MILESTONE-2.md.
+type: species
+prefix: species.
+folder: data/species
+fields:
+  id:
+    type: id
+    required: true
+  name:
+    type: string
+    required: true
+  summary:
+    type: text
+    required: true
+    note: Short glossary summary.
+  size:
+    type: string
+    required: true
+    note: small, medium or large. Unscored.
+  speed:
+    type: int
+    required: true
+    note: Cells per move.
+  skill_points:
+    type: int
+    required: true
+  feature_points:
+    type: int
+    required: true
+    note: >
+      The species' feature budget across both parts (small 2, mid 4, large 6).
+      At least one feature sits in the species itself; the rest go to the
+      subspecies. Features are placeholders until feature records exist.

@@ -1,0 +1,13 @@
+# The default subspecies: Furfoot's standard values.
+id: subspecies.furfoot
+name: Furfoot
+species: species.furfoot
+summary: The standard Furfoot.
+attribute: cunning
+stamina: 18
+mana: 18
+faith: 24
+vision_range: 12
+vision_type: normal
+movement: walk
+skills: 6

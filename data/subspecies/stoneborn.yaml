@@ -1,0 +1,13 @@
+# The default subspecies: Stoneborn's standard values.
+id: subspecies.stoneborn
+name: Stoneborn
+species: species.stoneborn
+summary: The standard Stoneborn.
+attribute: physique
+stamina: 24
+mana: 12
+faith: 18
+vision_range: 9
+vision_type: darkvision
+movement: walk
+skills: 6

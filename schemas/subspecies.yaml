@@ -1,0 +1,51 @@
+# Schema for subspecies records: the replaceable part of a species (section B
+# in Matt's template). The species' standard values are its default subspecies,
+# which shares the species' slug (subspecies.stoneborn for species.stoneborn).
+# Placeholder values throughout; see docs/MILESTONE-2.md.
+type: subspecies
+prefix: subspecies.
+folder: data/subspecies
+fields:
+  id:
+    type: id
+    required: true
+  name:
+    type: string
+    required: true
+  species:
+    type: id
+    required: true
+    note: The species record this subspecies belongs to.
+  summary:
+    type: text
+    required: true
+    note: One line for the species' subspecies list.
+  attribute:
+    type: string
+    required: true
+    note: The +1 attribute (physique, talent, logic, attention, empathy, cunning), or grit or alacrity for a player's pick.
+  stamina:
+    type: int
+    required: true
+  mana:
+    type: int
+    required: true
+  faith:
+    type: int
+    required: true
+  vision_range:
+    type: int
+    required: true
+    note: Cells.
+  vision_type:
+    type: string
+    required: true
+    note: normal, darkvision, scent, ultravision or thermal.
+  movement:
+    type: string
+    required: true
+    note: walk, swim, climb, glide, flight_limited_half, flight_limited, burrow or flight.
+  skills:
+    type: int
+    required: true
+    note: Size of the skill list; becomes a list of skill IDs once skill records exist.

@@ -1,0 +1,8 @@
+# Placeholder name and summary; values from the 2026-12-21 species balance (scores 28).
+id: species.drakeborn
+name: Drakeborn
+summary: Dragon-blooded folk, wingless by default, with a breath attack. Placeholder summary.
+size: medium
+speed: 6
+skill_points: 9
+feature_points: 12
