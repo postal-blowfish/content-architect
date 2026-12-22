@@ -7,11 +7,17 @@ Source: Matt's Claude Doc "Domain Source — Format and Editor Spec" (2026-12-19
 Milestone 1 is now the bs3 test chapter (docs/MILESTONE-1.md), and it's built. The "Milestone 1" near the end of this file became Milestone 2, rules data (docs/MILESTONE-2.md), which also adds species and feature records; it's built too (2026-12-22). Milestone 3 is the content editor (docs/MILESTONE-3.md), which Matt put ahead of the data editors on 2026-12-22; it starts with the symbol glossary. Milestone 4 is valuations and record editors (docs/MILESTONE-4.md).
 
 Notes decided after the Doc was written:
-- **Platform:** core library and CLI in C#/.NET, so the game and helper can reference it. The editor UI will likely be web tech later (TipTap, hosted by Blazor or similar), not Godot. Not needed for Milestone 1.
+- **Platform:** core library and CLI in C#/.NET, so the game and helper can reference it. The editor UI will likely be web tech later (TipTap, hosted by Blazor or similar), not Godot. Not needed for Milestone 1. (2026-12-22: Matt chose its own window over a browser tab.)
 - **Domain.Dice** is the game's dice engine and lives in the Godot game repo (postal-blowfish/domain-lib, under F:\godot_projects). Ask Matt for the path rather than copying the code in blind.
 - **Dice (2026-12-22):** Matt isn't sure Domain Source needs to involve dice. Linking Domain.Dice isn't planned for now; the check keeps its provisional roll pattern. The Domain.Dice lines below are the original Doc's plan.
 - **Pushing:** when Matt asks for a "manifest", list each unpushed commit and what it holds, then ask yes or no to push them all. Don't push before that.
 - Another Claude session works in the Godot game folder, so leave that folder's files alone.
+- **Content editor decisions (Matt, 2026-12-22; details and his words in docs/MILESTONE-3.md):**
+  - The editor is web tech in its own window, not a browser tab.
+  - Structure: publication, chapters, layouts, sections and sidebars, paragraphs and tables. Paragraphs and tables live in one file per chapter, each with its ID; sections and sidebars are ordered lists of those IDs, and never hold other sections. This replaces passages below.
+  - Layouts are the hardcover page design, in the style of the D&D books: the best case. Every other product (screen, phone, the helper app's rulebook without page breaks) makes its own local compromises from it. This replaces "only print and PDF use layouts" below.
+  - Symbols: any record can be a symbol (icon, text, colors, formatting), and its address is its place in the glossary; its description is the glossary entry. `@[domain.body]` is the main form; aliases such as `@[body]` are a separate list and turn into the full form when typed.
+  - Black and white (for print, monochrome displays or readers who'd rather not have color) is a renderer option, not an editor feature.
 
 ## Goals
 Domain Source is one repository that holds the whole Domain RPG, rules data and prose together, and four products are built from it. None of the four keeps its own copy of a rule.
@@ -92,6 +98,8 @@ The list will grow (items, perks, rewards); adding a type means adding a schema,
 A card lives entirely in data: its title, effect text and every other line are fields of its record. A card format record says how those fields are laid out, so the print book, digital rulebook, game and helper all draw a card from the same definition. Card text follows the type roles: Cinzel for the card's title, Source Serif 4 for prose such as effect text, and Source Sans 3 for everything mechanical.
 
 ## Prose layer
+*Superseded in part (2026-12-22): passages give way to chapter paragraph files plus section lists; see the content editor decisions in Start here and docs/MILESTONE-3.md.*
+
 The book is a data tree: a document holds chapters, a chapter holds passages, and a passage holds paragraphs. Every paragraph is its own object with a stable ID and a style, and it points at rules records by ID. The helper app and the game can pull text straight from a paragraph or passage ID.
 
 On disk, each chapter is a folder and each passage is one text file. That keeps files small, keeps a git diff inside the passage that changed, and matches the unit that flows into print pages. A short index file gives the order of chapters and passages.
@@ -137,6 +145,8 @@ It costs {power.uppercut.cost} @[pool.stamina] and lands with
 Every node in the tree has a stable ID: chapter, section, passage and paragraph. The helper app and the game can quote a whole section or passage by one ID, like `sec.sentinel.special-abilities`, and get its paragraphs in order. Adding or reordering paragraphs inside it doesn't change the reference. A section runs from its heading to the next heading of the same or a higher level.
 
 ### Inline references
+*Added 2026-12-22: aliases. `data/aliases.yaml` maps shorthand to full addresses (`body: domain.body`); typing `@[body]` becomes `@[domain.body]`, and files keep the full form.*
+
 
 | Write | Means | Digital and app | Print |
 |---|---|---|---|
@@ -177,6 +187,8 @@ Text never names a font; it names one of five roles, and one theme file maps eac
 One theme file (`theme.yaml`) holds the mapping, with separate fixed sizes for print and screen. Title has no size there, only its target width. Drop caps use Cinzel. The editor shows roles, not fonts.
 
 ## Page layouts
+*Changed 2026-12-22: layouts are the hardcover page design and every product starts from them, compromising locally; see Start here and docs/MILESTONE-3.md.*
+
 Print layout lives apart from the prose: a layout page holds the art and the space around it, and the renderer pours a passage's text into a run of layout pages. Only print and PDF use layouts.
 
 ### What a layout page holds

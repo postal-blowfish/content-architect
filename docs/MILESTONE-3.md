@@ -5,9 +5,9 @@ takes the Milestone 3 slot. Valuations and record editors, the old Milestone 3,
 are now Milestone 4 (docs/MILESTONE-4.md). Planned only, except the symbol
 groundwork listed under "What exists already".
 
-Everything under "Goals" is Matt's, in his words. Everything under "Proposals"
-is Claude's, for Matt to accept, change or drop; the open questions at the end
-are the decisions that wait on him. Settled so far: the app (P1).
+"Goals" and "Decisions" are Matt's, in his words. "Proposals" are Claude's,
+reworked around his decisions; the calls Claude made on its own are listed at
+the end for Matt to overrule.
 
 ## Goals (Matt, 2026-12-22)
 
@@ -31,77 +31,121 @@ His list of what he'd like to be able to do as he gets started in content:
 
 > This seems like a pretty hefty list, but there's probably plenty I'll have to add after I get into using it.
 
+## Decisions (Matt, 2026-12-22)
+
+**The app:** "I prefer the window." The editor is web tech in its own window (P1).
+
+**Symbols are glossary entries:**
+> Defining a symbol should allow me to create a situation like the domains with an icon and text in a colored and formatted way. The address for the symbol is probably what lets it be organized in the glossary, so if there's a @[body] then that should be an alias to make the task of writing @[domain.body] simpler. Another part of the symbol can be a description, which could be the actual text you'll find written in the glossary. That should mean that anything I create as a symbol becomes a reference to the glossary, and I can provide the content at the same time as when I create it.
+
+**The full address is the main form; aliases are shorthand:**
+> The full version should be the main version. We might have a separate list of aliases that could be defined, but if I type @[body] it should turn into @[domain.body].
+
+**Color, and black and white:**
+> A symbol's color and text can be different. A toggle to render it all in black and white might be needed but I feel like that's a renderer issue rather than an editor one. That would come into effect if we're looking to print black and white or if we're rendering to a monochrome display or if someone prefers not to have color (colorblind maybe).
+
+**Paragraphs and sections:**
+> I think it's probably best that each paragraph has an id and the sections essentially are a list of those ids in the order they appear. [...] I don't think it's a great idea to have each paragraph in its own file, and keeping them all in a master file might be too much. Maybe per chapter. That way they can move around within the a section, or jump between sections, as long as they stay in the same chapter. Could even be excerpted in other places, but that's of limited use.
+
+> I know it's just text but that's a lot of files. If we did go that way, hopefully we can at least sort them into chapter folders.
+
+Moving a paragraph to another chapter is fine as cut and paste:
+> just copy out of one chapter, switch to another one, and paste it in. at the worst, there's a paste into notepad just to make sure i don't do something stupid with the clipboard and lose it.
+
+**Layouts are the hardcover:**
+> Layouts represent what the product should look like in a hardcover along the same lines as D&D books. Decisions about formatting for other contexts should be made locally to those contexts, but the layouts should be designed to facilitate that as easily as possible. So your inline art is likely not to be rendered that way on a mobile device unless it's a big tablet. Your digital rulebook in the helper app probably doesnt have pagebreaks (though i would imagine the links can still work). So this is our aspirational best-case scenario page design and our various contexts compromise in whatever ways are useful to them.
+
+**One color, or a part colored on its own:**
+> i feel like this symbol editor probably provides a color option to simplify things, which would color everything. but it should also let you mark out just a part of the symbol (like the icon) if you wanted to have two different colors. most of the time, i won't, but it's a good idea to leave it in as a slightly less easy option.
+
+**No sections inside sections:** asked whether a section could hold sections:
+"I'm trying to imagine why I'd do this and failing currently."
+
+**Sidebars:** background, border, padding, width and placement "are the things I imagine using for these kinds of elements. Anything more is probably gonna have to arise from trying to use them and finding something I want to do but can't."
+
 ## What exists already
 
 - **Roles and presets (goal 2):** `domainsrc format` edits the five roles, the
   fonts and every named preset in theme.yaml, with a live preview of the real
   chapter. It runs as a local web page in the browser.
-- **Container presets (goal 6, partly):** a container preset (sidebar, endnote,
-  cell) already has background, border width, color and radius, padding, width
-  and placement, and the format editor can create one from scratch or as a copy.
+- **Container presets (goal 6):** a container preset (sidebar, endnote, cell)
+  already has background, border width, color and radius, padding, width and
+  placement, which Matt says is enough for now. The format editor can create one
+  from scratch or as a copy.
 - **Paragraph IDs (goal 3, partly):** every block (heading, paragraph, list,
   container) is its own object with an ID. `check` gives each block without one
   a short random ID (`^p.k3f9`), which stays the same when text moves.
 - **Symbols (goal 1, partly; built 2026-12-22):** a record can name an SVG
   symbol in `symbols/` (`symbol: body.svg`). BODY, MIND and EGO draw with Matt's
-  blood drop, diamond and eye. The symbol files have no color of their own; each
-  draws in its record's `color`, so one line recolors the word and the symbol
-  everywhere. Today they're written `@[domain.body]`, not `@[body]`.
+  blood drop, diamond and eye, each in its record's `color`, and link to their
+  glossary entries, whose text is the record's `summary`. Written `@[domain.body]`.
 - **Structure today:** `text/book.yaml` lists chapter folders; each chapter folder
-  holds `chapter.yaml` and `.passage` files. A section is implicit: it runs from
-  a heading to the next heading of the same or a higher level. Print layouts are
-  only described in SPEC.md (a top-level `layouts/` folder); none exist.
-- **Not there yet:** any way to edit the text itself other than a text editor on
-  the files, a desktop window, the bounding-box preview, explicit sections and
-  section properties.
+  holds `chapter.yaml` and `.passage` files, and the paragraphs sit inside the
+  passages in reading order. A section is implicit: it runs from a heading to the
+  next heading of the same or a higher level. Print layouts are only described
+  in SPEC.md; none exist.
+- **Not there yet:** a way to edit the text other than a text editor on the
+  files, the window, the bounding-box preview, explicit sections and section
+  properties, aliases, and a black-and-white render.
 
 ## Proposals (Claude's)
 
-### P1. What kind of app
-Matt pictured an app like InDesign or Word. Three ways to get there:
+### P1. The app (decided: its own window)
+The UI is web tech, as SPEC.md already expected, run in its own window by a
+small C# host (Photino.NET, which uses WebView2 on Windows), opened from a
+shortcut like any program, with no browser tab or visible server. The library
+stays C#, and the files stay the only storage. Early slices can run in the
+browser while the window host is built.
 
-| Option | What it's like | Cost |
-|---|---|---|
-| Browser page (today's format editor) | A tab in the browser, served by `domainsrc` | Cheapest; doesn't feel like an app |
-| Web editor in its own window | Opens from a shortcut like any program, its own window and menus, no browser tab or visible server | A small C# host around the same web UI (Photino.NET, which uses WebView2 on Windows) |
-| Native desktop app (Avalonia or WPF) | Native controls | The preview is HTML already, and a good word-processor editing surface (ProseMirror or TipTap) only exists on the web, so this rebuilds both |
-
-**Decided (Matt, 2026-12-22): "I prefer the window."** The web editor in its own
-window: the UI is web tech (as SPEC.md already expected), the library stays C#,
-and the files stay the only storage. Early slices can run in the browser while
-the window host is built.
-
-### P2. The symbol glossary (first slice)
-A glossary of symbols, each one a record in `data/symbols/`:
+### P2. Symbols and the glossary (first slice)
+Following Matt's decision, a symbol is not a separate kind of thing: it's a
+record whose address is its place in the glossary. Defining a symbol creates the
+record and its glossary entry at the same time.
 
 ```yaml
-# data/symbols/body.yaml (shape only; field names not final)
-id: symbol.body
-code: body            # what you type: @[body]
-word: BODY            # the text after the icon
-icon: body.svg        # an SVG in symbols/; optional, so a symbol can be words only
-color: "#b0442c"
-record: domain.body   # optional: hover text and glossary entry come from this record
+# data/domains/body.yaml (today's fields, plus the new ones marked)
+id: domain.body          # the address: where it sits in the glossary
+name: BODY               # the text after the icon
+symbol: body.svg         # the icon, an SVG in symbols/
+color: "#b0442c"         # the whole symbol's color: icon and text
+icon_color: "#8a2f1e"    # new, optional: only when the icon is marked out with a color of its own
+style: domain            # new, optional: the preset that formats it (default: domain)
+summary: The physical realm, encompassing strength, agility, and endurance.
+                         # the glossary entry's text
 ```
 
-- **Writing:** `@[body]` draws the icon and the word in the symbol's color. A
-  code never has a dot and an ID always does, so `@[domain.body]` keeps working
-  beside it. `check` reports an unknown code and two symbols sharing a code.
-- **One place for the look:** BODY, MIND and EGO's icon, word and color move
-  from the domain records into their symbol records, and each domain record
-  points at its symbol (`symbol: symbol.body`). The domain record keeps the rules
-  (summary, pools). See open question 1.
-- **Color:** each symbol's color is one field, changed any time. In the editor it
-  gets a color picker, and the preview recolors every use as you drag, before
-  you save. A theme-wide switch could also draw every symbol in the plain text
-  color instead (white on a dark box, for example); see open question 3.
-- **Glossary panel:** list, add and edit symbols (code, word, icon, color, linked
-  record), pick an icon from `symbols/` or drop in a new SVG, with a sample line
-  and the real chapter previewed live. Until the app shell exists, this is a new
+- **Any record can be a symbol.** A record with a `symbol` field draws as icon +
+  text and gets a glossary entry. For a symbol that isn't a rules record, a
+  `term.` record (SPEC.md's glossary type) holds just these fields, so
+  `term.critical` can be a symbol as easily as `domain.body`.
+- **Aliases:** one file, `data/aliases.yaml`, lists the shorthand:
+  ```yaml
+  body: domain.body
+  mind: domain.mind
+  ego: domain.ego
+  ```
+  In the editor, typing `@[body]` turns into `@[domain.body]` as you type. In a
+  file written by hand, `check` makes the same change when it adds missing IDs,
+  so saved files always hold the full address. `check` reports an alias that
+  points nowhere, and an alias that matches a record's own address.
+- **Color:** one color option colors the whole symbol, icon and text, and is
+  the usual way. As a slightly less easy option, the panel lets you mark out a
+  part of the symbol (the icon, or the text) and give that part its own color.
+  The preview recolors every use as you drag a picker, before you save.
+- **Black and white:** a renderer option, not an editor feature. `build --mono`
+  (and a matching switch in the preview) draws every symbol, word and colored
+  element in plain text color, for black-and-white print, a monochrome display,
+  or a reader who'd rather not have color.
+- **Glossary panel:** lists every symbol by address, grouped by type. "New
+  symbol" asks for the address, text, icon (pick from `symbols/` or drop in a
+  new SVG), colors, preset and glossary text in one form, and writes the record.
+  Aliases are edited in the same panel. Until the window exists, this is a new
   tab in the format editor.
-- **Done when:** Matt adds a symbol in the panel (say `stamina`), types
-  `@[stamina]` in a passage, the preview shows its icon and word in its color,
-  and dragging the color picker recolors every use before saving.
+- **Done when:** Matt creates `term.critical` in the panel with an icon, its
+  text, a color and a glossary entry, adds the alias `crit`, types
+  `@[crit]` in a section and sees it become `@[term.critical]`, the preview shows
+  it formatted with its glossary entry at the end, and `build --mono` draws it in
+  black.
 
 ### P3. Project structure (goal 7)
 Matt's tiers as folders and files:
@@ -111,43 +155,62 @@ text/
   publication.yaml          # was book.yaml: title, chapter order, document-wide defaults
   ch03-marshall/
     chapter.yaml            # title, number, layout order, chapter defaults
+    paragraphs.txt          # every paragraph and table in the chapter, each with its ID
     layouts/
-      opening.layout        # which sections, sidebars and art, in which order and where
+      opening.layout        # the hardcover pages: which sections, sidebars and art go where
     sections/
-      marshall.section      # paragraphs and tables, plus the section's own properties
+      marshall.section      # name, headline, properties, and its paragraph IDs in order
       powers.section
     sidebars/
-      bone-tired.sidebar
+      bone-tired.sidebar    # same shape as a section
 ```
 
-- **Paragraphs and tables stay inside section files** as blocks with IDs, rather
-  than one file each. The editor still treats each one as its own object. One
-  file per paragraph would mean hundreds of tiny files, and a moved paragraph
-  would show up in git as a delete plus a new file (open question 5). Rules
-  tables can also be records, drawn with `@@table[...]`.
+- **One paragraph file per chapter** (Matt's decision). Each paragraph or table
+  is a block ending in its ID, as passages are today, so it still reads close
+  to Markdown. A paragraph can move within a section or to another section of
+  the same chapter by moving its ID in the lists; the text itself doesn't move.
+- **Sections and sidebars are lists:** a name, a headline, properties that
+  differ from the chapter's, and the IDs of their paragraphs and tables in
+  order. No section holds another section.
+- **Excerpts:** listing a paragraph ID from another chapter is possible later,
+  but not part of this milestone (Matt: "of limited use").
+- **Layouts are the hardcover:** a layout is the best-case printed page, in the
+  style of the D&D books: which sections, sidebars and art go on which page and
+  where. Every other product (the screen page, a phone, the helper app's
+  rulebook without page breaks) takes the sections in the layout's order and
+  makes its own local choices, such as moving art out of the text column on a
+  small screen. Links work everywhere. Layouts should keep those choices easy:
+  each placement says what it is (art beside a section, a sidebar next to a
+  paragraph) rather than only where it sits on the page.
 - **Opening any level:** the editor opens a publication, a chapter, a layout or a
   single section, and draws everything it references.
-- **Changes from SPEC.md:** a passage becomes a section file; layouts move from a
-  print-only top-level `layouts/` folder into each chapter and become the middle
-  tier for every output. On screen a layout gives order and grouping; in print it
-  also places things on the page (open question 6). `book.yaml` becomes
-  `publication.yaml`. A one-time `domainsrc migrate` command moves today's text
-  over, keeping every ID.
+- **Moving over:** a one-time `domainsrc migrate` command turns today's
+  passages into a chapter paragraph file and section files, keeping every ID.
 
 ### P4. Paragraphs as numbered objects (goal 3)
 When the cursor leaves a paragraph (Enter, or a click elsewhere), the editor
-saves it as its own object and gives it an ID right away. The stored ID stays a
-short random code, so it never changes when paragraphs are inserted, moved or
-deleted around it, and the editor shows a running number (¶ 12) in the margin
-for reading. Open question 4 asks whether Matt wants the number stored instead.
+saves it into the chapter's paragraph file with its ID right away, and adds the
+ID to the section's list.
+
+Claude's opinion on numbering, which Matt asked for: keep the stored ID a short
+random code. It never changes when paragraphs are inserted, moved or deleted
+around it, so links, excerpts and patch notes keep pointing at the right one. A
+stored sequential number would have to change or go out of order the moment a
+paragraph moves. The editor shows a running number (¶ 12) in the margin for
+reading, worked out from the section lists.
+
+On the paragraph file: one per chapter is the right size. It also stays readable
+in a plain text editor if the editor keeps it in the chapter's reading order
+(rewriting the order when sections change), so opening it still reads like the
+chapter. Git shows each edit as a change to that one file.
 
 ### P5. Sections by drag box (goal 4)
 In the preview's inspect mode (P9), drag a box over the paragraphs a section
-should hold. The box snaps to whole blocks, and those blocks become a new
-section with a codename made for it: `sec.marshall.3` at first, then from its
+should hold. The box snaps to whole paragraphs, and those paragraph IDs become a
+new section with a codename made for it: `sec.marshall.3` at first, then from its
 headline once it has one (`sec.marshall.special-abilities`). Renaming later keeps
-the old codename as an alias, so links still work. Sections become explicit
-(they start and end where you say), rather than heading-to-heading only.
+the old codename as an alias, so links still work. The paragraphs leave the
+section they were in, since sections don't nest.
 
 ### P6. Section properties (goal 5)
 Properties pass down: theme, then publication, chapter, layout, section, and
@@ -158,12 +221,12 @@ section, and a reset button takes the override away. First properties: name,
 headline, preset, and the formatting a preset has (font role, size, background,
 border, padding, columns).
 
-### P7. Element maker (goal 6)
-Builds on the format editor's Presets tab. An element is a container preset
-plus its parts: an optional title bar with its own role and background, inner
-padding, columns, an optional symbol in a corner, and what it may hold. The tab
-gets a box diagram like the browser's F12 view (margin, border, padding) that
-you can drag as well as type into. Open question 8 asks what sidebars lack today.
+### P7. Elements (goal 6)
+Sidebars and similar elements use the container presets that exist (background,
+border, padding, width, placement), which Matt says is enough for now. The
+format editor's Presets tab moves into the window as a panel and gains a box
+diagram like the browser's F12 view (border, padding) to drag as well as type.
+Anything more waits until Matt finds something he can't do.
 
 ### P8. The text editor (goal 8)
 One editing surface with a switch:
@@ -173,9 +236,9 @@ One editing surface with a switch:
 
 Flipping keeps your place. Right-click on selected text: bold or italic, a
 paragraph preset, link to a record or section, insert a symbol, wrap in a
-sidebar, make a section, copy the paragraph's ID. Typing `@` offers the symbol
-glossary and every record and section. Files are always saved in the source
-format, never as HTML.
+sidebar, make a section, copy the paragraph's ID. Typing `@` offers the
+glossary, aliases included, and every record and section. Files are always
+saved in the source format, never as HTML.
 
 ### P9. Preview with bounding boxes (goal 9)
 A preview panel beside the editor redraws a moment after each keystroke, using
@@ -183,46 +246,42 @@ the same renderer as `build`. A toggle outlines every element (layout, section,
 sidebar, paragraph, table) with a small label (kind and codename), like the F12
 view. Hovering highlights an element and shows its preset and properties;
 clicking selects it in the text and the properties panel. Inspect mode is where
-the drag box from P5 lives. Screen rendering first; a print-page preview waits
-for the print renderer.
+the drag box from P5 lives. The black-and-white switch sits beside the boxes
+toggle. Screen rendering first; a hardcover page preview waits for the print
+renderer.
 
-## Slices, in order (proposed)
-1. **Symbol glossary** (P2), in the format editor for now. Lets Matt start
-   defining symbols and writing with them straight away.
+## Slices, in order
+1. **Symbols and the glossary** (P2), in the format editor for now, plus the
+   black-and-white render option. Lets Matt start defining symbols and writing
+   with them straight away.
 2. **Project structure** (P3): the new folders and files, loader, check, and the
    `migrate` command. Comes before the editor because everything after it writes
    these files.
-3. **App shell** (P1): the window, with panels for the project tree, text,
+3. **The window** (P1): the window, with panels for the project tree, text,
    preview and properties; the format editor moves in as a panel.
 4. **Text editor** (P4, P8): formatted and markup modes, paragraphs saved as
    objects, the right-click menu.
 5. **Inspector** (P5, P6, P9): bounding boxes, select by click, drag-box
    sections, the properties panel with inheritance.
-6. **Element maker** (P7).
+6. **Elements** (P7): the preset panel's box diagram; more only as use asks.
 
 ## Done when (whole milestone)
 Matt opens the Domain project in the editor window, writes a new section in
-formatted mode using `@[body]` and his own symbols, flips to markup and back,
+formatted mode using his own symbols (typed by alias), flips to markup and back,
 drags a box in the preview to make part of it a section, renames it and changes
 its background in the properties panel, and every change is plain files that
 `check` and `build` accept.
 
 ## Not in this milestone
-Placing and flowing text on print pages, record forms (Milestone 4), the
-change set and publish buttons, spelling checks, and editing with other people.
+Placing and flowing text on hardcover pages, excerpting paragraphs across
+chapters, record forms (Milestone 4), the change set and publish buttons,
+spelling checks, and editing with other people.
 
-## Open questions for Matt
-1. **Symbols:** should BODY, MIND and EGO's icon, word and color move into the
-   glossary, with each domain record pointing at its symbol (proposed)?
-2. **Codes:** is `@[body]` the form you want, with full IDs like
-   `@[domain.body]` still allowed?
-3. **Symbol color:** is a color per symbol with a picker enough, or do you also
-   want a switch that draws every symbol in the plain text color?
-4. **Paragraph numbers:** a stable random ID with a running number shown
-   (proposed), or a stored sequential number that changes when paragraphs move?
-5. **Paragraph files:** paragraphs inside section files (proposed), or one file each?
-6. **Layouts on screen:** should layouts shape the screen and app versions too
-   (order and grouping), or stay print-only as SPEC.md had it?
-7. **Sections:** can a section hold other sections?
-8. **Sidebars:** what do they need beyond today's background, border, padding,
-   width and placement?
+## Calls Claude made (say if you'd rather otherwise)
+- Symbols that aren't rules records are `term.` records.
+- Aliases live in one file, `data/aliases.yaml`, and `check` rewrites a
+  hand-typed alias to the full address.
+- A part marked out with its own color is stored as its own optional field
+  (`icon_color`, or `text_color` for the text); without one, `color` covers the whole symbol.
+- The chapter's paragraph file is named `paragraphs.txt` and kept in reading order.
+- The black-and-white option is `build --mono` plus a preview switch.
