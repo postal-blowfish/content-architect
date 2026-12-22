@@ -4,7 +4,7 @@ Source: Matt's Claude Doc "Domain Source — Format and Editor Spec" (2026-12-19
 
 ## Start here
 
-Begin with **Milestone 1** (near the end): repo skeleton, three schemas, sample Marshall/Psion data, one chapter, and the `check`, `build` and `notes` commands as a C# (.NET) command-line tool.
+Milestone 1 is now the bs3 test chapter (docs/MILESTONE-1.md), and it's built. The "Milestone 1" near the end of this file became Milestone 2, rules data (docs/MILESTONE-2.md), which also adds species and feature records. Milestone 3 is valuations and record editors (docs/MILESTONE-3.md).
 
 Notes decided after the Doc was written:
 - **Platform:** core library and CLI in C#/.NET, so the game and helper can reference it. The editor UI will likely be web tech later (TipTap, hosted by Blazor or similar), not Godot. Not needed for Milestone 1.
@@ -72,8 +72,9 @@ Each type has a schema file listing its fields. The validator checks records aga
 | Pool | `pool.` | Stamina, Mana, Faith: what they pay for, how they recharge |
 | Attribute | `attr.` | Physique, Talent, Logic and the rest, with their short roll names |
 | Skill | `skill.` | Domain, ranks, what each rank unlocks |
-| Species | `species.` | Base values, bonuses, traits |
-| Feature | `feature.` | A species or class feature, weighted minor, moderate or major |
+| Species | `species.` | Sections A (fixed) and B (subspecies-replaceable), and the subspecies list |
+| Subspecies | `subspecies.` | A species' replacement section B values |
+| Feature | `feature.` | A species or class feature, sized small, mid or large |
 | Valuation | `valuation.` | The scoring rates that species, features, powers and classes are scored against |
 | Class | `class.` | Domain, role (leader, striker, controller, defender), bonuses, powers |
 | Power | `power.` | Cost, pool, roll, tags, and all of its card text |
