@@ -4,7 +4,7 @@ Source: Matt's Claude Doc "Domain Source — Format and Editor Spec" (2026-12-19
 
 ## Start here
 
-Milestone 1 is now the bs3 test chapter (docs/MILESTONE-1.md), and it's built. The "Milestone 1" near the end of this file became Milestone 2, rules data (docs/MILESTONE-2.md), which also adds species and feature records. Milestone 3 is valuations and record editors (docs/MILESTONE-3.md).
+Milestone 1 is now the bs3 test chapter (docs/MILESTONE-1.md), and it's built. The "Milestone 1" near the end of this file became Milestone 2, rules data (docs/MILESTONE-2.md), which also adds species and feature records; it's built too (2026-12-22). Milestone 3 is valuations and record editors (docs/MILESTONE-3.md).
 
 Notes decided after the Doc was written:
 - **Platform:** core library and CLI in C#/.NET, so the game and helper can reference it. The editor UI will likely be web tech later (TipTap, hosted by Blazor or similar), not Godot. Not needed for Milestone 1.

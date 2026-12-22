@@ -1,8 +1,9 @@
 # content-architect
 
 Domain Source: the whole Domain RPG, rules data and prose, in one repository. See
-[docs/SPEC.md](docs/SPEC.md) for the format. [docs/MILESTONE-1.md](docs/MILESTONE-1.md) (the bs3 test chapter) is built;
-[docs/MILESTONE-2.md](docs/MILESTONE-2.md) (rules data) is next, then [docs/MILESTONE-3.md](docs/MILESTONE-3.md) (valuations and record editors).
+[docs/SPEC.md](docs/SPEC.md) for the format. [docs/MILESTONE-1.md](docs/MILESTONE-1.md) (the bs3 test chapter) and
+[docs/MILESTONE-2.md](docs/MILESTONE-2.md) (rules data) are built; [docs/MILESTONE-3.md](docs/MILESTONE-3.md)
+(valuations and record editors) is next.
 
 ## Layout
 
@@ -22,13 +23,33 @@ Needs the .NET 10 SDK. From the repository root:
 
 ```
 dotnet run --project src/Domain.Source.Cli -- check     # check everything; adds missing paragraph IDs
-dotnet run --project src/Domain.Source.Cli -- build     # check, then write out/index.html
+dotnet run --project src/Domain.Source.Cli -- build     # check, then write out/index.html and out/domain-source.json
+dotnet run --project src/Domain.Source.Cli -- notes v0.7 # patch notes from a release (git tag) to now
 dotnet run --project src/Domain.Source.Cli -- format    # format editor at http://localhost:5170/
 dotnet test                                             # run the tests
 ```
 
 `check --no-fix` reports missing IDs without writing them. `build --out DIR` writes elsewhere.
 `format --port N --no-open` picks the port and skips opening a browser.
+`notes FROM TO` compares two releases; `--title "Domain Rules 0.8"` sets the heading.
+
+## Schema field types
+
+Each schema under `schemas/` lists its fields. A new record type is a new schema, not new code.
+
+| Type | Holds |
+|---|---|
+| `id`, `string`, `text`, `color`, `int` | As named; `color` is `"#rrggbb"` |
+| `markup` | Rules text in the inline markup; its references are checked like prose |
+| `roll` | A roll expression, checked against the provisional roll pattern |
+| `list` | A list of plain values, like tags |
+| `ref`, `refs` | One record ID, or a list; `to:` gives the prefix (or prefixes) it must point at |
+| `choice` | One of `values:` |
+| `object` | Fields of its own, under `fields:` |
+
+`required: true` makes a field required. A `ref` with `default_per_target: true` means every
+record it can point at needs one record of this type with the same slug pointing back
+(every species has a default subspecies).
 
 ## The format editor
 

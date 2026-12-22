@@ -1,10 +1,42 @@
-# Milestone 2 (planned 2026-12-21): rules data
+# Milestone 2 (planned 2026-12-21, built 2026-12-22): rules data
 
 Comes after Milestone 1 (the bs3 test chapter, built) and before Milestone 3
 (valuations and record editors, docs/MILESTONE-3.md). This is SPEC.md's
 original first milestone, moved here when Milestone 1 was revised, plus the
-species and feature records that Milestone 3 scores. The species and
-subspecies stubs are in the repo (2026-12-22); the rest is planned.
+species and feature records that Milestone 3 scores. Built 2026-12-22; see
+Status below for what's in and what waits.
+
+## Status (2026-12-22)
+Built, with the "done when" checks below passing as tests:
+- **Field types:** `ref` and `refs` (with `to:` naming the ID prefix), `choice`
+  (with `values:`), `object` (with its own `fields:`), `roll` and `markup`. A ref can
+  be marked `default_per_target`, which is how the check knows every species needs
+  a default subspecies. Species size, vision type and movement are choices.
+- **Attributes, dispositions, pools:** six `attr.` records from Matt's attribute
+  grid (Body: Physique, Talent; Mind: Logic, Attention; Ego: Empathy, Cunning), two
+  `disposition.` records (Grit: Physique, Logic, Empathy; Alacrity: the other three),
+  and `pool.` records for Stamina, Mana and Faith. A subspecies' attribute points at
+  an attribute or a disposition.
+- **Derived foci:** the tool follows attribute focus → domain → `life_pool` and
+  `energy_pool`. Those two domain fields are empty until Matt says which pool is
+  which, so check notes them (as info) and the foci come out unset.
+- **Features:** the schema, and `features` lists on species and subspecies. Check
+  confirms owners agree and that a species with features keeps one in itself.
+- **Classes, powers, creatures:** schemas and placeholder samples (Marshall, Psion,
+  two powers each, the Ash Wolf with one power).
+- **Cards and stat blocks:** `@@card` and `@@statblock` draw any record from its
+  schema's field order. Chapter 3, "The Marshall", is the test chapter.
+- **Bundle:** `build` writes `out/domain-source.json`.
+- **Notes:** `domainsrc notes FROM [TO]` compares two git revisions.
+
+Waiting:
+- The feature budget's sum (small 2, mid 4, large 6) needs the rates in the
+  valuation record, so it comes with Milestone 3.
+- `@@table` needs table records; card format records (`cardformat.`) would replace
+  the generic card layout.
+- Skill records (skill lists are still counts) and condition records.
+- The short roll names other than PHY and TAL are placeholders, and the check
+  doesn't yet confirm a roll's names are attributes.
 
 ## Goal
 Put real rules into the data layer: records for species, features, powers,
@@ -61,11 +93,9 @@ parent domain of the subspecies' attribute focus; resilience focus is that
 domain's life resource pool, and restoration focus is its energy resource pool.
 A Grit or Alacrity pick follows the attribute the player picks.
 
-The data can't work this out yet: the domain records (`data/domains/`) hold
-only a name, glyph, color and summary, and there are no attribute records. This
-milestone adds attribute records (`attr.`) that name their domain, and gives each
-domain record a life pool and an energy pool, so the tool can follow attribute
-focus → domain → pools.
+Attribute records (`attr.`) name their domain, and each domain record has a
+`life_pool` and an `energy_pool` field, so the tool can follow attribute focus →
+domain → pools. The pool fields stay empty until Matt decides (open questions).
 
 ```yaml
 # data/species/drakeborn.yaml
@@ -84,7 +114,7 @@ id: subspecies.drakeborn
 name: Drakeborn
 species: species.drakeborn
 summary: The standard Drakeborn.
-attribute: logic
+attribute: attr.logic
 stamina: 21
 mana: 24
 faith: 12
@@ -155,4 +185,8 @@ Uppercut's cost in one YAML file and rebuilding updates the Marshall chapter; an
 
 ## Open questions
 - Which pool is each domain's life pool and which its energy pool (the domain
-  records don't say yet).
+  records don't say yet). Matt's December notes call effects on Vitality, Clarity
+  and Sanity "healing" and effects on Stamina, Mana and Faith "restoration", which
+  points to Stamina, Mana and Faith as the energy pools and Vitality, Clarity and
+  Sanity as the life pools. If that's right, those three become pool records too.
+- Whether the attribute short names (LOG, ATT, EMP, CUN) are the ones to use.

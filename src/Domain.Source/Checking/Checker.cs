@@ -22,7 +22,7 @@ public static partial class Checker
     private static partial Regex IdShape();
     [GeneratedRegex(@"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")]
     private static partial Regex HexColor();
-    // Provisional roll syntax until the checker calls Domain.Dice (Milestone 2):
+    // Provisional roll syntax (Domain.Dice isn't linked; Matt isn't sure Domain Source needs dice, 2026-12-22):
     // dice and flat terms joined by + or -, optionally "| DEF" for the opposing value.
     [GeneratedRegex(@"^\s*(?:\d*d\d+|\d+|[A-Z]{2,4})(?:\s*[+-]\s*(?:\d*d\d+|\d+|[A-Z]{2,4}))*\s*(?:\|\s*[A-Z]{2,4}\s*)?$")]
     private static partial Regex RollShape();
