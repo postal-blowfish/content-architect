@@ -1,4 +1,5 @@
-# Schema for resource pool records (Stamina, Mana, Faith).
+# Schema for resource pool records: the life pools (Vitality, Clarity, Sanity) and the
+# energy pools (Stamina, Mana, Faith). Each domain record names which is which.
 type: pool
 prefix: pool.
 folder: data/pools

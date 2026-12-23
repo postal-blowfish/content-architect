@@ -6,6 +6,6 @@ symbol: ego.svg
 glyph: "●"
 color: "#3a8a4c"
 summary: The sphere of self, governing willpower, charisma, and sense of identity.
-# life_pool and energy_pool are left empty until Matt says which pool is which
-# (docs/MILESTONE-2.md, open questions). Resilience and restoration focus can't be
-# worked out until they're set.
+# Life and energy pools: Matt, 2026-12-23 (life Vitality, Clarity, Sanity; energy Stamina, Mana, Faith).
+life_pool: pool.sanity
+energy_pool: pool.faith

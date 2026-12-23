@@ -1,0 +1,6 @@
+# Life pool for BODY (Matt, 2026-12-23). Placeholder summary: Matt's December notes call effects on
+# Vitality, Clarity and Sanity healing.
+id: pool.vitality
+name: Vitality
+domain: domain.body
+summary: Body's life pool. Healing restores it.

@@ -16,11 +16,13 @@ Built, with the "done when" checks below passing as tests:
 - **Attributes, dispositions, pools:** six `attr.` records from Matt's attribute
   grid (Body: Physique, Talent; Mind: Logic, Attention; Ego: Empathy, Cunning), two
   `disposition.` records (Grit: Physique, Logic, Empathy; Alacrity: the other three),
-  and `pool.` records for Stamina, Mana and Faith. A subspecies' attribute points at
+  and `pool.` records for the life pools (Vitality, Clarity, Sanity) and the
+  energy pools (Stamina, Mana, Faith). A subspecies' attribute points at
   an attribute or a disposition.
 - **Derived foci:** the tool follows attribute focus → domain → `life_pool` and
-  `energy_pool`. Those two domain fields are empty until Matt says which pool is
-  which, so check notes them (as info) and the foci come out unset.
+  `energy_pool`. Matt set the pools on 2026-12-23: life is Vitality (Body),
+  Clarity (Mind) and Sanity (Ego); energy is Stamina, Mana and Faith, in the same
+  order. So resilience and restoration focus now come out for every subspecies.
 - **Features:** the schema, and `features` lists on species and subspecies. Check
   confirms owners agree and that a species with features keeps one in itself.
 - **Classes, powers, creatures:** schemas and placeholder samples (Marshall, Psion,
@@ -96,7 +98,8 @@ A Grit or Alacrity pick follows the attribute the player picks.
 
 Attribute records (`attr.`) name their domain, and each domain record has a
 `life_pool` and an `energy_pool` field, so the tool can follow attribute focus →
-domain → pools. The pool fields stay empty until Matt decides (open questions).
+domain → pools. Matt's answer (2026-12-23): life Vitality, Clarity, Sanity; energy
+Stamina, Mana, Faith, in the order Body, Mind, Ego.
 
 ```yaml
 # data/species/drakeborn.yaml
@@ -185,9 +188,4 @@ Uppercut's cost in one YAML file and rebuilding updates the Marshall chapter; an
 `notes` lists the change.
 
 ## Open questions
-- Which pool is each domain's life pool and which its energy pool (the domain
-  records don't say yet). Matt's December notes call effects on Vitality, Clarity
-  and Sanity "healing" and effects on Stamina, Mana and Faith "restoration", which
-  points to Stamina, Mana and Faith as the energy pools and Vitality, Clarity and
-  Sanity as the life pools. If that's right, those three become pool records too.
 - Whether the attribute short names (LOG, ATT, EMP, CUN) are the ones to use.

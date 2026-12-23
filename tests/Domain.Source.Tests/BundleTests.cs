@@ -31,7 +31,9 @@ public class BundleTests
         var sylvan = Bundle()["records"]!["subspecies.sylvan"]!["derived"]!;
         Assert.Equal(["domain.ego"], sylvan["focus_domains"]!.AsArray().Select(x => (string)x!));
         Assert.False((bool)sylvan["player_picks"]!);
-        Assert.False((bool)sylvan["complete"]!);   // until the domains name their pools
+        Assert.Equal(["pool.sanity"], sylvan["resilience_focus"]!.AsArray().Select(x => (string)x!));
+        Assert.Equal(["pool.faith"], sylvan["restoration_focus"]!.AsArray().Select(x => (string)x!));
+        Assert.True((bool)sylvan["complete"]!);
     }
 
     [Fact]
