@@ -62,6 +62,9 @@ Matt ran the window on his PC. In his words:
 
 > Properties. [...] I've mentioned having an outline box with an id attached to it, and I still like that idea. But the context part for the properties looks like it would be easily handled in this panel, so I think we can step that back. The other context menus for copy/paste etc are still a good idea.
 
+Asked to confirm, he described it:
+> the vision right now is that you hover the object, and get the outline. if you click into it, it becomes the active object and the panel gets its properties. if you want to change something, you can then go to the corner and edit it there. otherwise you could write, select, cut/copy selected text, or if you right click in the object without a selection, you could cut/copy the entire object.
+
 The manuscript window:
 > Rather than having the ids listed in the window (i assume that's what i'm seeing with "^p.eba5") maybe it would be better to have a mouse over the section fade up an outline, which has that information as part of it. If you click in, then you're editing the text, or if you right click then you have some options to edit the properties of that object.
 
@@ -313,16 +316,17 @@ One editing surface with a switch:
 Reworked around Matt's notes of 2026-12-23:
 - **No IDs in the text.** IDs (`^p.eba5`) don't show in either mode. Hovering a
   paragraph, list, heading or box fades up an outline with its ID and kind on it.
-- **Click to type, right-click for the object.** Clicking in an outlined object
-  edits its text. Right-clicking it, with nothing selected, acts on the whole
-  object: cut, copy, paste (after it), duplicate, delete, and "Properties", which
-  shows it in the properties panel. A whole object cut or copied there pastes
-  complete, ID and all for a move, a new ID for a copy.
-- **Properties live in the properties panel** (Matt: "the context part for the
-  properties looks like it would be easily handled in this panel, so I think we
-  can step that back"). The right-click menu only points there.
-- **On selected text,** right-click offers bold or italic, a paragraph preset,
-  link to a record or section, insert a symbol, and the usual cut, copy, paste.
+- **Click to make it active.** Clicking into an outlined object makes it the
+  active object: the cursor goes into its text, and the properties panel shows
+  its properties, where they're changed (Matt, 2026-12-23: "if you click into it,
+  it becomes the active object and the panel gets its properties. if you want to
+  change something, you can then go to the corner and edit it there").
+- **Right-click with no selection acts on the whole object:** cut, copy, paste
+  (after it), duplicate, delete. A whole object cut or copied pastes complete, ID
+  and all for a move, a new ID for a copy. The menu has no properties item: the
+  panel already shows them.
+- **Right-click on selected text** works on the selection: cut, copy, paste,
+  bold or italic, link to a record or section, insert a symbol.
 - Typing `@` offers the glossary, aliases included, and every record and
   section. Files are always saved in the source format, never as HTML.
 - The panel stays dark and monospaced in markup mode; formatted mode uses the
