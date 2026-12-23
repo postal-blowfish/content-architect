@@ -105,6 +105,14 @@ Slice 7 (preview contexts and reading themes) is built, on Matt's go-ahead ("Sta
 - **Not checked here:** driven by a script (contexts listed and picked, the lock, light, dark and
   device, a redraw keeping both) and the dark page drawn to a picture; not in the window itself.
 
+Matt's notes from running slice 7 (2026-12-23), fixed the same day: the preview filled only an
+eighth of its panel (the rest showed the panel's color); contexts left dead space below the page
+and sat against the right edge. Every context now runs the panel's full height and scrolls, sits
+in the middle with only the leftover width shaded, and the hardcover context draws a dashed line
+where each printed page would end (Page lines switches them). He'd like page headers, footers
+and numbers later, for print only, and noted the hardcover page's proportions look wrong, to talk
+over later. The shortcut script now offers to close a running editor before it rebuilds.
+
 With slice 7, every slice of Milestone 3 is built. Outcomes and currencies have no glossary text yet.
 
 Matt put the content editor ahead of the data editors on 2026-12-22, so this

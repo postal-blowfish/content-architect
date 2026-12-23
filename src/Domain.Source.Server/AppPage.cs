@@ -143,15 +143,17 @@ public static class AppPage
   #picker .addr { font: 11px ui-monospace, monospace; color: #8c7b58; margin-left: 0.4rem; }
 
   /* The preview: the page as a reader sees it, set on its own backdrop. */
-  .right-panel { display: grid; grid-template-rows: auto auto 1fr; min-height: 0; background: #d8ccad; }
+  .right-panel { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: #d8ccad; }
   .right-panel .panel-head { color: #5d4f31; background: #cdbf9c; }
-  #preview { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
+  #preview { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border: 0; display: block; background: #fff; }
   /* A context draws the page at its own width; the space it doesn't fill is shaded. */
-  #stage { position: relative; min-height: 0; overflow: auto; }
-  #stage.sized { background: repeating-linear-gradient(45deg, #cdbf9c 0 9px, #c5b690 9px 18px); }
-  #sizer { width: 100%; height: 100%; }
-  #stage.sized #sizer { position: relative; margin: 0.9rem auto; box-shadow: 0 2px 10px rgba(0,0,0,.3); overflow: hidden; }
-  #stage.sized #preview { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  /* The preview always runs top to bottom of the panel and scrolls; a narrower context sits in
+     the middle, with the width it leaves over shaded on either side. */
+  #stage { flex: 1 1 auto; min-height: 0; position: relative; overflow: hidden; display: flex; justify-content: center; }
+  #stage.sized { background: repeating-linear-gradient(45deg, #a99c79 0 9px, #a2956f 9px 18px); }
+  #sizer { flex: 1 1 auto; position: relative; min-width: 0; }
+  #stage.sized #sizer { flex: none; box-shadow: 0 0 12px rgba(0,0,0,.35); overflow: hidden; }
+  #stage.sized #preview { transform-origin: 0 0; }
   .right-panel .panel-head select { font: 11px system-ui, sans-serif; letter-spacing: 0; text-transform: none; color: #5d4f31; background: #e6dcc0;
                                     border: 1px solid #a8925c; border-radius: 4px; padding: 0.05rem 0.2rem; }
   #preview-size { font-weight: 400; text-transform: none; letter-spacing: 0; color: #7a6a48; margin-left: 0.4rem; }
@@ -196,6 +198,7 @@ public static class AppPage
   <div class="right-panel"><div class="panel-head"><span><span id="preview-title">Preview</span><span id="preview-size"></span></span>
       <span class="panel-tools"><select id="context" title="Draw the page as it reads in one place: a hardcover page, a tablet, a phone, the helper app"><option value="">Fit the panel</option></select>
         <select id="scheme" title="The reading theme: light, dark, or whichever the computer is set to"><option value="light">Light</option><option value="device">As the computer is set</option></select>
+        <button id="page-lines" hidden title="Show where each printed page ends">Page lines</button>
         <button id="lock" title="Keep the panel's width when you pick a context; the page scales to fit">Lock width</button>
         <button id="boxes" title="Outline every chapter, section, sidebar and block; click one to pick it, drag over paragraphs to make a section">Boxes</button></span></div>
     <div id="make-bar" hidden><span id="make-text"></span><button id="make-go">Make section</button><button id="make-cancel" class="quiet">Cancel</button></div>
@@ -930,13 +933,39 @@ public static class AppPage
     function fit() {
       var c = ctx(), stage = $('stage'), sizer = $('sizer'), f = $('preview');
       stage.classList.toggle('sized', !!c);
-      if (!c) { sizer.style.width = sizer.style.height = ''; f.style.width = f.style.height = f.style.transform = ''; $('preview-size').textContent = ''; return; }
-      var room = Math.max(120, stage.clientWidth - 28), s = Math.min(1, room / c.width);
-      var h = c.height || Math.max(300, (stage.clientHeight - 28) / s);
-      f.style.width = c.width + 'px'; f.style.height = h + 'px';
+      $('page-lines').hidden = !(c && c.height);
+      if (!c) { sizer.style.width = sizer.style.height = ''; f.style.width = f.style.height = f.style.transform = ''; $('preview-size').textContent = ''; lines(); return; }
+      var room = Math.max(120, stage.clientWidth), s = Math.min(1, room / c.width);
+      // Every context scrolls top to bottom; the frame is as tall as the panel, at the context's scale.
+      var h = Math.max(200, stage.clientHeight) / s;
+      f.style.width = c.width + 'px'; f.style.height = Math.ceil(h) + 'px';
       f.style.transform = s < 1 ? 'scale(' + s + ')' : '';
-      sizer.style.width = Math.round(c.width * s) + 'px'; sizer.style.height = Math.round(h * s) + 'px';
+      sizer.style.width = Math.floor(c.width * s) + 'px'; sizer.style.height = '100%';
       $('preview-size').textContent = '\u00b7 ' + c.label + ', ' + c.width + ' px' + (s < 1 ? ' at ' + Math.round(s * 100) + '%' : '');
+      lines();
+    }
+    /** Lines across the page where each printed page would end, for a context with a page height. */
+    function lines() {
+      var d = $('preview').contentDocument;
+      if (!d || !d.body) return;
+      var old = d.getElementById('page-lines-layer');
+      if (old) old.remove();
+      var c = ctx();
+      if (!c || !c.height || layout.pageLines === false) return;
+      var total = Math.max(d.documentElement.scrollHeight, d.body.scrollHeight);
+      var layer = d.createElement('div');
+      layer.id = 'page-lines-layer';
+      layer.setAttribute('style', 'position:absolute;left:0;top:0;width:100%;height:' + total + 'px;pointer-events:none;z-index:30');
+      for (var y = c.height, n = 2; y < total; y += c.height, n++) {
+        var line = d.createElement('div');
+        line.setAttribute('style', 'position:absolute;left:0;right:0;top:' + y + 'px;border-top:1px dashed rgba(176,68,44,.75)');
+        var tag = d.createElement('span');
+        tag.textContent = 'page ' + n;
+        tag.setAttribute('style', 'position:absolute;right:4px;top:1px;font:10px system-ui,sans-serif;color:#fff;background:rgba(176,68,44,.8);padding:0 4px;border-radius:2px');
+        line.appendChild(tag);
+        layer.appendChild(line);
+      }
+      d.body.appendChild(layer);
     }
     function widen() {
       // Unless the width is locked, the panel takes the context's width (as far as the window allows).
@@ -964,6 +993,12 @@ public static class AppPage
       fit();
     });
     $('scheme').addEventListener('change', function () { save(); scheme(); });
+    $('page-lines').addEventListener('click', function () {
+      layout.pageLines = layout.pageLines === false;
+      $('page-lines').className = layout.pageLines === false ? '' : 'on';
+      try { localStorage.setItem('domain-source-layout', JSON.stringify(layout)); } catch (e) { }
+      lines();
+    });
     $('lock').addEventListener('click', function () {
       layout.lock = !layout.lock;
       $('lock').className = layout.lock ? 'on' : '';
@@ -986,11 +1021,14 @@ public static class AppPage
         if (layout.scheme && Array.prototype.some.call(sch.options, function (o) { return o.value === layout.scheme; })) sch.value = layout.scheme;
         $('lock').className = layout.lock ? 'on' : '';
         $('lock').textContent = layout.lock ? 'Width locked' : 'Lock width';
+        $('page-lines').className = layout.pageLines === false ? '' : 'on';
         if (ctx() && $('preview').src.indexOf('/symbol-check') < 0 && $('preview').src.indexOf('context=') < 0) $('preview').src = url();
         fit();
       }).catch(function () { });
     }
-    return { load: load, fit: fit, scheme: scheme, url: url };
+    // Fonts and pictures change the page's height after it loads, so the lines are drawn again.
+    $('preview').addEventListener('load', function () { lines(); setTimeout(lines, 600); setTimeout(lines, 2000); });
+    return { load: load, fit: fit, scheme: scheme, url: url, lines: lines };
   })();
 
   // ---- the inspector: boxes round everything in the preview, pick by click, a section by drag ----

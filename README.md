@@ -150,9 +150,11 @@ of the next, so the reading order stays the same; anything else is turned down w
 
 The preview's head also picks a **context**, a place the publication is read: a hardcover page, a
 tablet, a phone or the helper app's rulebook. The page is drawn at that width, with that
-context's rules (a phone's smaller type, sidebars in the text), on a shaded backdrop, scaled down
-when the panel is narrower. Picking one widens the panel to fit unless **Lock width** is on.
-**Fit the panel** goes back to the panel's own width. The theme switch beside it shows the page
+context's rules (a phone's smaller type, sidebars in the text), centered in the panel and running
+its full height, with the width left over shaded on either side; it shrinks to fit when the panel
+is narrower. Picking one widens the panel to fit unless **Lock width** is on. **Fit the panel**
+goes back to the panel's own width. The hardcover context scrolls like the rest, with a dashed
+line where each printed page would end; **Page lines** turns them off and on. The theme switch beside it shows the page
 **Light**, **Dark**, or as the computer is set. Contexts and reading themes live in theme.yaml
 (`contexts:` and `schemes:`); a scheme lists each light color and the color that replaces it, and
 the built page draws the dark one whenever the reader's device is set to dark. The JSON bundle

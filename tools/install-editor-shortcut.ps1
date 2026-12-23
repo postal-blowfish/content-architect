@@ -6,8 +6,20 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $out = Join-Path $root 'out\editor'
 
+# A running editor holds its files, and the build can't replace them. Offer to close it first.
+$running = @(Get-Process -Name 'DomainSource' -ErrorAction SilentlyContinue)
+if ($running.Count -gt 0) {
+    Write-Host 'The Domain Source editor is still open, and the build needs to replace its files.'
+    $answer = Read-Host 'Close it now and carry on? Anything you were typing in a paragraph that you haven''t clicked out of is lost. (Y/n)'
+    if ($answer -and $answer -notmatch '^[Yy]') { Write-Host 'Nothing was changed. Close the editor and run this again.'; exit 1 }
+    foreach ($p in $running) { [void]$p.CloseMainWindow() }
+    foreach ($p in $running) { if (-not $p.WaitForExit(5000)) { Stop-Process -Id $p.Id -Force } }
+}
+
 dotnet publish (Join-Path $root 'src\Domain.Source.App\Domain.Source.App.csproj') -c Release -r win-x64 --self-contained false -o $out
-if ($LASTEXITCODE -ne 0) { throw 'The build failed; nothing was changed on the desktop.' }
+if ($LASTEXITCODE -ne 0) {
+    throw 'The build failed, so nothing was changed on the desktop. If it says a file is in use, is the editor (or a copy of it started another way) still open? Close it and run this again.'
+}
 
 $exe = Join-Path $out 'DomainSource.exe'
 $desktop = [Environment]::GetFolderPath('Desktop')
