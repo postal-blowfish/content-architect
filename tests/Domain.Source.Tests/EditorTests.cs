@@ -1,6 +1,7 @@
 using System.Net.Http;
 using System.Text.Json;
 using Domain.Source.Prose;
+using Domain.Source.Rendering;
 using Domain.Source.Server;
 
 namespace Domain.Source.Tests;
@@ -61,6 +62,77 @@ public class EditorTests
             Assert.StartsWith("# Marshall ^h.marshall", await http.GetStringAsync("/api/markup?id=passage.marshall.marshall"));
             Assert.True(long.Parse(await http.GetStringAsync("/api/changed")) > 0);
             Assert.Equal(System.Net.HttpStatusCode.NotFound, (await http.GetAsync("/api/markup?id=nope")).StatusCode);
+        }
+        finally
+        {
+            server.Stop();
+        }
+    }
+
+    [Fact]
+    public void The_text_panel_draws_each_block_on_its_own()
+    {
+        var repo = SourceRepo.Load(TestRepo.RealRoot);
+        var (defs, html) = HtmlRenderer.RenderFragments(repo, "passage.marshall.powers");
+        Assert.Contains("<symbol", defs);
+        Assert.StartsWith("<h3 class=\"header\"", html["sec.marshall.powers"]);
+        Assert.Contains("id=\"p.lli5\"", html["p.lli5"]);
+        Assert.DoesNotContain("p.e6k4", html["p.lli5"]);
+        Assert.Contains("p.c562", html.Keys);
+        var (_, sidebar) = HtmlRenderer.RenderFragments(repo, "p.gfg9");
+        Assert.Equal(["p.c562"], sidebar.Keys);
+    }
+
+    [Fact]
+    public void The_at_picker_offers_symbols_first_then_records_aliases_and_headings()
+    {
+        var all = BlockEditor.Addresses(SourceRepo.Load(TestRepo.RealRoot));
+        Assert.Equal("symbol", all.First(a => a.Address == "domain.body").Kind);
+        var firstPlain = all.FindIndex(a => a.Kind != "symbol");
+        Assert.All(all.Take(firstPlain), a => Assert.Equal("symbol", a.Kind));
+        Assert.Contains(all, a => a.Address == "body" && a.Kind == "alias");
+        Assert.Contains(all, a => a.Address == "sec.marshall.powers");
+        Assert.Contains(all, a => a.Address == "power.uppercut");
+    }
+
+    [Fact]
+    public async Task The_server_edits_blocks_and_answers_with_their_ids()
+    {
+        var root = TestRepo.Copy();
+        var server = new FormatServer(root, FormatServer.FreePort());
+        var url = server.Start();
+        string Paragraphs() => File.ReadAllText(Path.Combine(root, "text", "ch03-marshall", "paragraphs.txt"));
+        try
+        {
+            using var http = new HttpClient { BaseAddress = new Uri(url) };
+            http.DefaultRequestHeaders.Add("X-Domain-Editor", "1");
+            async Task<JsonElement> Post(string path, object body)
+            {
+                var r = await http.PostAsync(path, new StringContent(JsonSerializer.Serialize(body)));
+                return JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement;
+            }
+            using var blocks = JsonDocument.Parse(await http.GetStringAsync("/api/blocks?owner=passage.marshall.powers"));
+            var first = blocks.RootElement.GetProperty("blocks")[1];
+            Assert.Equal("p.lli5", first.GetProperty("id").GetString());
+            Assert.DoesNotContain("^p.lli5", first.GetProperty("markup").GetString());
+            Assert.True(blocks.RootElement.GetProperty("html").TryGetProperty("p.lli5", out _));
+
+            var saved = await Post("/api/block/save", new { id = "p.lli5", markup = "Uppercut is cheap now." });
+            Assert.True(saved.GetProperty("ok").GetBoolean());
+            Assert.Contains("Uppercut is cheap now. ^p.lli5", Paragraphs());
+
+            var added = await Post("/api/block/add", new { owner = "passage.marshall.powers", after = "p.lli5", markup = "A new line about @[domain.body]." });
+            var newId = added.GetProperty("ids")[0].GetString()!;
+            Assert.Contains($"A new line about @[domain.body]. ^{newId}", Paragraphs());
+
+            var copy = await Post("/api/block/duplicate", new { id = newId });
+            Assert.Equal(2, Paragraphs().Split("A new line about").Length - 1);
+            await Post("/api/block/delete", new { id = copy.GetProperty("ids")[0].GetString() });
+            Assert.Equal(1, Paragraphs().Split("A new line about").Length - 1);
+
+            var bad = await http.PostAsync("/api/block/save", new StringContent(JsonSerializer.Serialize(new { id = "p.nowhere", markup = "x" })));
+            Assert.Equal(System.Net.HttpStatusCode.BadRequest, bad.StatusCode);
+            Assert.Contains("\"domain.body\"", await http.GetStringAsync("/api/addresses"));
         }
         finally
         {

@@ -393,6 +393,45 @@ public sealed class HtmlRenderer
     }
 
     /// <summary>
+    /// Each block of a section (or of a sidebar) drawn on its own, keyed by block ID, for the text
+    /// panel's formatted view, with the symbol definitions they use. A sidebar's paragraphs are
+    /// drawn one by one (the panel draws the box round them); no drop word, and an end note is
+    /// drawn where it stands.
+    /// </summary>
+    public static (string Defs, Dictionary<string, string> Html) RenderFragments(SourceRepo repo, string ownerId, HtmlOptions? options = null)
+    {
+        options ??= new HtmlOptions();
+        var r = new HtmlRenderer(repo, options.Theme);
+        var result = new Dictionary<string, string>();
+        IEnumerable<Block> blocks = [];
+        foreach (var c in repo.Book.Chapters)
+            foreach (var p in c.Passages)
+            {
+                if (p.Id == ownerId) blocks = p.Blocks;
+                else if (p.Blocks.FirstOrDefault(b => b.Id == ownerId) is Container { IdLine: < 0 } box) blocks = box.Children;
+            }
+        void Draw(Block b)
+        {
+            if (b is Container { IdLine: < 0 } sidebar) { foreach (var child in sidebar.Children) Draw(child); return; }
+            if (b.Id is null) return;
+            var html = new StringBuilder();
+            var state = new ChapterState { DropWordDone = true, First = b is Paragraph };
+            if (b is Container c) r.RenderContainer(c, html, state);
+            else r.RenderBlocks([b], html, state, inContainer: false);
+            result[b.Id] = html.ToString();
+        }
+        foreach (var b in blocks) Draw(b);
+        return (r.SymbolDefs(), result);
+    }
+
+    /// <summary>The page's stylesheet on its own (theme and layout), for the text panel's formatted view.</summary>
+    public static string PageCss(SourceRepo repo, HtmlOptions? options = null)
+    {
+        options ??= new HtmlOptions();
+        return ThemeCss.Generate(options.Theme ?? repo.Theme, options.FontBase) + "\n" + PageAssets.BaseCss;
+    }
+
+    /// <summary>
     /// A page for checking that every symbol sits level with its word: each symbol beside its word
     /// at three sizes, with a dashed box round the symbol, a line at the text's baseline and one
     /// through the middle of its capital letters, where every symbol's middle should sit.

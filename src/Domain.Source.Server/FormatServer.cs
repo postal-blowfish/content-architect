@@ -103,6 +103,70 @@ public sealed class FormatServer(string root, int port)
                     if (ProjectOutline.Markup(Repo(), req.QueryString["id"] ?? "") is { } markup) Send(res, markup, "text/plain");
                     else Fail(res, 404, "Nothing has that ID.");
                     break;
+                case ("GET", "/api/blocks"):
+                {
+                    var repo = Repo();
+                    var owner = req.QueryString["owner"] ?? "";
+                    try
+                    {
+                        var blocks = BlockEditor.Blocks(repo, owner);
+                        var (defs, html) = HtmlRenderer.RenderFragments(repo, owner, Options());
+                        SendJson(res, new { blocks, html, defs });
+                    }
+                    catch (BlockEditException ex) { Fail(res, 404, ex.Message); }
+                    break;
+                }
+                case ("GET", "/fonts.css"):
+                    Send(res, ThemeCss.FontFaces(Options().Theme ?? Repo().Theme, "/fonts/"), "text/css");
+                    break;
+                case ("GET", "/page.css"):
+                    Send(res, HtmlRenderer.PageCss(Repo(), Options()), "text/css");
+                    break;
+                case ("GET", "/api/addresses"):
+                    SendJson(res, BlockEditor.Addresses(Repo()).Select(a => new { address = a.Address, name = a.Name, kind = a.Kind }));
+                    break;
+                case ("POST", "/api/block/save"):
+                    EditBlocks(res, () =>
+                    {
+                        var b = Read<Dictionary<string, string?>>(req);
+                        var id = b.GetValueOrDefault("id") ?? "";
+                        var ids = BlockEditor.Save(root, id, b.GetValueOrDefault("markup") ?? "");
+                        return (ids.Count == 0 ? $"Deleted {id}" : ids.Count == 1 ? $"Saved {id}" : $"Saved {id} as {ids.Count} blocks", ids);
+                    });
+                    break;
+                case ("POST", "/api/block/add"):
+                    EditBlocks(res, () =>
+                    {
+                        var b = Read<Dictionary<string, string?>>(req);
+                        var ids = BlockEditor.Add(root, b.GetValueOrDefault("owner") ?? "", b.GetValueOrDefault("after"), b.GetValueOrDefault("markup") ?? "");
+                        return ($"Added {string.Join(", ", ids)}", ids);
+                    });
+                    break;
+                case ("POST", "/api/block/delete"):
+                    EditBlocks(res, () =>
+                    {
+                        var id = Read<Dictionary<string, string?>>(req).GetValueOrDefault("id") ?? "";
+                        BlockEditor.Delete(root, id);
+                        return ($"Deleted {id}", []);
+                    });
+                    break;
+                case ("POST", "/api/block/duplicate"):
+                    EditBlocks(res, () =>
+                    {
+                        var b = Read<Dictionary<string, string?>>(req);
+                        var ids = BlockEditor.Duplicate(root, b.GetValueOrDefault("id") ?? "", b.GetValueOrDefault("owner"), b.GetValueOrDefault("after"));
+                        return ($"Copied {b.GetValueOrDefault("id")} as {string.Join(", ", ids)}", ids);
+                    });
+                    break;
+                case ("POST", "/api/block/move"):
+                    EditBlocks(res, () =>
+                    {
+                        var b = Read<Dictionary<string, string?>>(req);
+                        var id = b.GetValueOrDefault("id") ?? "";
+                        BlockEditor.Move(root, id, b.GetValueOrDefault("owner") ?? "", b.GetValueOrDefault("after"));
+                        return ($"Moved {id}", [id]);
+                    });
+                    break;
                 case ("GET", "/api/changed"):
                     Send(res, ProjectOutline.LastChange(root).ToString(), "text/plain");
                     break;
@@ -254,7 +318,7 @@ public sealed class FormatServer(string root, int port)
     }
 
     /// <summary>Runs a change to the files, then rechecks and rebuilds, and reports the outcome.</summary>
-    void Write(HttpListenerResponse res, Func<string> change)
+    void Write(HttpListenerResponse res, Func<string> change, Func<List<string>>? ids = null)
     {
         string message;
         try
@@ -272,7 +336,19 @@ public sealed class FormatServer(string root, int port)
         string? built = null;
         if (!check.Diagnostics.HasErrors) built = SiteBuilder.Build(repo, Path.Combine(root, "out"));
         Console.WriteLine(message + (built is null ? " (build skipped: check has errors)" : "; rebuilt out/index.html"));
-        SendJson(res, new { ok = true, message, problems, built = built is not null });
+        SendJson(res, new { ok = true, message, problems, built = built is not null, ids = ids?.Invoke() ?? [] });
+    }
+
+    /// <summary>A change from the text panel: runs it, rechecks, rebuilds out/, and answers with the IDs it made.</summary>
+    void EditBlocks(HttpListenerResponse res, Func<(string Message, List<string> Ids)> change)
+    {
+        List<string> ids = [];
+        Write(res, () =>
+        {
+            var (message, made) = change();
+            ids = made;
+            return message;
+        }, () => ids);
     }
 
     object ThemeInfo()

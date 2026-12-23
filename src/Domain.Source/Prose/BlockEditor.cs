@@ -24,11 +24,33 @@ public static partial class BlockEditor
 
     // ---- reading ---------------------------------------------------------------------
 
-    /// <summary>The blocks of a section in order, sidebars with their blocks inside.</summary>
-    public static List<EditorBlock> Blocks(SourceRepo repo, string sectionId)
+    /// <summary>The blocks of a section (or of a sidebar) in order, a section's sidebars with their blocks inside.</summary>
+    public static List<EditorBlock> Blocks(SourceRepo repo, string ownerId)
     {
-        var (chapter, passage) = Section(repo, sectionId);
-        return passage.Blocks.Select(b => Describe(passage, b, sectionId)).ToList();
+        foreach (var c in repo.Book.Chapters.Where(c => c.UsesSections))
+            foreach (var p in c.Passages)
+                if (p.Blocks.FirstOrDefault(b => b.Id == ownerId) is Container { IdLine: < 0 } box)
+                    return box.Children.Select(b => Describe(p, b, ownerId)).ToList();
+        var (_, passage) = Section(repo, ownerId);
+        return passage.Blocks.Select(b => Describe(passage, b, ownerId)).ToList();
+    }
+
+    /// <summary>Everything @ can link to: records (symbols first), aliases, sections and headings, with the names people see.</summary>
+    public static List<(string Address, string Name, string Kind)> Addresses(SourceRepo repo)
+    {
+        var list = new List<(string, string, string)>();
+        foreach (var r in repo.Data.Records.Values.OrderBy(r => r.Has("symbol") ? 0 : 1).ThenBy(r => r.Id, StringComparer.Ordinal))
+            list.Add((r.Id, r.Name, r.Has("symbol") ? "symbol" : r.Schema.Type));
+        foreach (var (alias, target) in repo.Data.Aliases)
+            list.Add((alias, $"{(repo.Data.TryGet(target, out var t) ? t.Name : target)} (alias of {target})", "alias"));
+        foreach (var c in repo.Book.Chapters)
+            foreach (var p in c.Passages)
+            {
+                list.Add((p.Id, p.Name.Length > 0 ? p.Name : p.Id, "section"));
+                foreach (var h in p.AllBlocks().OfType<Heading>().Where(h => h.Id is not null))
+                    list.Add((h.Id!, h.PlainText, "heading"));
+            }
+        return list;
     }
 
     static EditorBlock Describe(Passage p, Block b, string owner)
