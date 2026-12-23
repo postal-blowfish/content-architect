@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Domain.Source;
 using Domain.Source.Server;
 using Photino.NET;
@@ -31,13 +32,36 @@ static class Program
         }
 
         RememberRoot(root);
-        var server = new FormatServer(root, FormatServer.FreePort());
+        Recent.Add(root);
+        // The same port each time (when it's free), so the page's stored settings carry over.
+        var server = new FormatServer(root, FormatServer.PreferredPort());
+        server.RootChanged += newRoot =>
+        {
+            RememberRoot(newRoot);
+            try { window.Invoke(() => window.SetTitle(Title(newRoot))); } catch (Exception) { /* the title is only a label */ }
+        };
+        // File > New and Open ask the window for a folder picker; the page sends {"type":"pick-folder","id":n}.
+        window.RegisterWebMessageReceivedHandler((_, message) =>
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(message);
+                if (doc.RootElement.GetProperty("type").GetString() != "pick-folder") return;
+                var id = doc.RootElement.GetProperty("id").GetInt32();
+                var title = doc.RootElement.TryGetProperty("title", out var t) ? t.GetString() ?? "Pick a folder" : "Pick a folder";
+                var picked = window.ShowOpenFolder(title, server.Root, false);
+                var path = picked is { Length: > 0 } ? picked[0] : null;
+                window.SendWebMessage(JsonSerializer.Serialize(new { type = "folder", id, path }));
+            }
+            catch (Exception) { /* a message the window doesn't understand is ignored */ }
+        });
         var url = server.Start();
-        window.SetTitle($"Domain Source: {Path.GetFileName(root.TrimEnd(Path.DirectorySeparatorChar))}")
-              .Load(new Uri(url));
+        window.SetTitle(Title(root)).Load(new Uri(url));
         window.WaitForClose();
         server.Stop();
     }
+
+    static string Title(string root) => $"Domain Source: {Path.GetFileName(root.TrimEnd(Path.DirectorySeparatorChar))}";
 
     /// <summary>
     /// Where the Domain Source files are: --root DIR, else the folder the window was started in (or

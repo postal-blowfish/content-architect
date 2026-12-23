@@ -17,11 +17,48 @@ namespace Domain.Source.Server;
 /// preview of the real chapter. Property edits are drafts until Save; creating, renaming and deleting
 /// presets and fonts write theme.yaml at once (a rename also updates the text that uses the preset).
 /// </summary>
-public sealed class FormatServer(string root, int port)
+public sealed class FormatServer(string startRoot, int port)
 {
     ThemeDrafts drafts = new();
     readonly object gate = new();
-    readonly ThemeEditor editor = new(root);
+    string root = Path.GetFullPath(startRoot);
+    ThemeEditor editor = new(startRoot);
+
+    /// <summary>The project the editor shows now; File > Open and New change it.</summary>
+    public string Root => root;
+
+    /// <summary>Raised after File > Open or New moves the editor to another project, with its folder.</summary>
+    public event Action<string>? RootChanged;
+
+    /// <summary>Points the editor at another project and remembers it among the recent ones.</summary>
+    public void OpenProject(string newRoot)
+    {
+        newRoot = Path.GetFullPath(newRoot);
+        lock (gate)
+        {
+            root = newRoot;
+            editor = new ThemeEditor(newRoot);
+            drafts = new();
+        }
+        Recent.Add(newRoot);
+        RootChanged?.Invoke(newRoot);
+    }
+
+    /// <summary>
+    /// A port for the editor window: the same one every time when it's free, so the window's
+    /// stored settings (panel sizes, the preview's context) carry over from one run to the next.
+    /// </summary>
+    public static int PreferredPort(int wanted = 47815)
+    {
+        try
+        {
+            var probe = new System.Net.Sockets.TcpListener(IPAddress.Loopback, wanted);
+            probe.Start();
+            probe.Stop();
+            return wanted;
+        }
+        catch (System.Net.Sockets.SocketException) { return FreePort(); }
+    }
     static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, PropertyNameCaseInsensitive = true };
 
     HttpListener? listener;
@@ -144,6 +181,82 @@ public sealed class FormatServer(string root, int port)
                         return ($"Made a new section, {id}", [id]);
                     });
                     break;
+                case ("GET", "/guide"):
+                    Send(res, GuidePage.Html, "text/html");
+                    break;
+                case ("GET", "/api/app"):
+                    SendJson(res, new { root, name = Path.GetFileName(root.TrimEnd(Path.DirectorySeparatorChar)), recent = Recent.List().Where(r => r != root) });
+                    break;
+                case ("POST", "/api/project/new"):
+                {
+                    var b = Read<Dictionary<string, string?>>(req);
+                    try
+                    {
+                        var made = Domain.Source.Projects.ProjectMaker.Create(b.GetValueOrDefault("folder") ?? "", b.GetValueOrDefault("title") ?? "", root);
+                        OpenProject(made);
+                        SendJson(res, new { ok = true, root = made, message = $"Made a new project in {made}" });
+                    }
+                    catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+                    {
+                        Fail(res, 400, ex.Message);
+                    }
+                    break;
+                }
+                case ("POST", "/api/project/open"):
+                {
+                    var folder = (Read<Dictionary<string, string?>>(req).GetValueOrDefault("folder") ?? "").Trim().Trim('"');
+                    var found = folder.Length > 0 && Directory.Exists(folder) ? Paths.FindRoot(folder) : null;
+                    if (found is null) { Fail(res, 400, $"There's no Domain Source project in {folder} (it would hold theme.yaml and text/publication.yaml)."); break; }
+                    OpenProject(found);
+                    SendJson(res, new { ok = true, root = found, message = $"Opened {found}" });
+                    break;
+                }
+                case ("POST", "/api/arrange"):
+                    EditBlocks(res, () => Arrange(Read<Dictionary<string, string?>>(req)));
+                    break;
+                case ("POST", "/api/import/scan"):
+                    try
+                    {
+                        var from = Read<Dictionary<string, string?>>(req).GetValueOrDefault("from") ?? "";
+                        SendJson(res, Domain.Source.Projects.Importer.Scan(from, root));
+                    }
+                    catch (InvalidOperationException ex) { Fail(res, 400, ex.Message); }
+                    break;
+                case ("POST", "/api/import"):
+                {
+                    List<string> lines = [];
+                    Write(res, () =>
+                    {
+                        var b = Read<ImportRequest>(req);
+                        lines = Domain.Source.Projects.Importer.Import(b.From ?? "", root,
+                            new Domain.Source.Projects.ImportChoice(b.Presets, b.Symbols, b.Types, b.Aliases, b.Replace));
+                        return string.Join(" ", lines);
+                    }, () => lines);
+                    break;
+                }
+                case ("POST", "/api/check"):
+                    SendJson(res, Tidy(fix: (Read<Dictionary<string, string?>>(req).GetValueOrDefault("fix") ?? "") == "true"));
+                    break;
+                case ("POST", "/api/build"):
+                {
+                    var repo = Repo();
+                    var check = Checker.Check(repo);
+                    var problems = check.Diagnostics.Where(x => x.Severity != Severity.Info).Select(x => x.ToString()).ToList();
+                    if (check.Diagnostics.HasErrors) { SendJson(res, new { ok = false, message = "The check found errors, so nothing was built. Fix them first.", problems }); break; }
+                    var outDir = Path.Combine(root, "out");
+                    var page = SiteBuilder.Build(repo, outDir);
+                    var bundle = BundleWriter.Write(repo, outDir);
+                    SendJson(res, new { ok = true, message = $"Built {Paths.Rel(root, page)} and {Paths.Rel(root, bundle)}", problems });
+                    break;
+                }
+                case ("POST", "/api/open-built"):
+                {
+                    var page = Path.Combine(root, "out", "index.html");
+                    if (!File.Exists(page)) { Fail(res, 400, "Nothing is built yet; use Build first."); break; }
+                    try { Process.Start(new ProcessStartInfo(page) { UseShellExecute = true }); SendJson(res, new { ok = true, message = "Opened the built page in your browser." }); }
+                    catch (Exception ex) { Fail(res, 400, $"Couldn't open it ({ex.Message}). It's at {page}."); }
+                    break;
+                }
                 case ("POST", "/api/block/save"):
                     EditBlocks(res, () =>
                     {
@@ -394,6 +507,79 @@ public sealed class FormatServer(string root, int port)
             ids = made;
             return message;
         }, () => ids);
+    }
+
+    sealed class ImportRequest
+    {
+        public string? From { get; set; }
+        public List<string>? Presets { get; set; }
+        public List<string>? Symbols { get; set; }
+        public List<string>? Types { get; set; }
+        public bool Aliases { get; set; }
+        public bool Replace { get; set; }
+    }
+
+    /// <summary>The Arrange menu's actions.</summary>
+    (string Message, List<string> Ids) Arrange(Dictionary<string, string?> b)
+    {
+        string Get(string k) => b.GetValueOrDefault(k) ?? "";
+        string? Opt(string k) => b.GetValueOrDefault(k) is { Length: > 0 } v ? v : null;
+        int Delta() => Get("delta") == "-1" ? -1 : 1;
+        switch (Get("action"))
+        {
+            case "new-chapter":
+                var ch = Domain.Source.Projects.Organizer.NewChapter(root, Get("title"), Opt("after"));
+                return ($"Added the chapter {Get("title").Trim()}", [ch]);
+            case "new-section":
+                var sec = Domain.Source.Projects.Organizer.NewSection(root, Get("chapter"), Get("name"), Opt("after"));
+                return ($"Added the section {Get("name").Trim()}", [sec]);
+            case "new-sidebar":
+                var sb = Domain.Source.Projects.Organizer.NewSidebar(root, Get("section"), Get("name"), Opt("preset") ?? "sidebar");
+                return ("Added a sidebar", [sb]);
+            case "move-chapter":
+                Domain.Source.Projects.Organizer.MoveChapter(root, Get("id"), Delta());
+                return (Delta() < 0 ? "Moved the chapter up" : "Moved the chapter down", [Get("id")]);
+            case "move-section":
+                Domain.Source.Projects.Organizer.MoveSection(root, Get("id"), Delta());
+                return (Delta() < 0 ? "Moved the section up" : "Moved the section down", [Get("id")]);
+            case "section-to-chapter":
+                Domain.Source.Projects.Organizer.MoveSectionToChapter(root, Get("id"), Get("chapter"));
+                return ("Moved the section to another chapter", [Get("id")]);
+            case "merge-section":
+                Domain.Source.Projects.Organizer.MergeIntoPrevious(root, Get("id"));
+                return ("Joined the section to the one before it", []);
+            case "delete-chapter":
+                Domain.Source.Projects.Organizer.DeleteEmptyChapter(root, Get("id"));
+                return ("Deleted the empty chapter", []);
+        }
+        throw new Domain.Source.Projects.ProjectException($"There's no arranging action {Get("action")}.");
+    }
+
+    /// <summary>The check, and with <paramref name="fix"/> the same tidying `domainsrc check` does: IDs added, new blocks placed, aliases written out.</summary>
+    object Tidy(bool fix)
+    {
+        var repo = Repo();
+        var result = Checker.Check(repo);
+        var done = new List<string>();
+        if (fix)
+        {
+            lock (editor)
+            {
+                if (result.MissingIds.Count > 0) done.Add($"Added {IdWriter.AddMissing(repo, result.MissingIds)} missing ID(s).");
+                if (result.Unplaced.Count > 0) done.Add($"Placed {SectionFiles.PlaceUnlisted(SourceRepo.Load(root))} block(s) that were in no section.");
+                if (result.AliasUses.Count > 0) done.Add($"Wrote {Aliases.ExpandInFiles(SourceRepo.Load(root))} alias(es) out in full.");
+            }
+            result = Checker.Check(Repo());
+        }
+        var d = result.Diagnostics;
+        return new
+        {
+            errors = d.Count(x => x.Severity == Severity.Error),
+            warnings = d.Count(x => x.Severity == Severity.Warning),
+            problems = d.Where(x => x.Severity != Severity.Info).Select(x => x.ToString()),
+            tidy = new { ids = result.MissingIds.Count, unplaced = result.Unplaced.Count, aliases = result.AliasUses.Sum(u => u.Uses) },
+            done,
+        };
     }
 
     object ThemeInfo()

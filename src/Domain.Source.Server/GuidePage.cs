@@ -1,0 +1,290 @@
+namespace Domain.Source.Server;
+
+/// <summary>
+/// The user guide behind Help > User guide (F1): how to do each thing in the editor, written for
+/// someone coming back after months away. Set in the project's own fonts (/fonts.css).
+/// </summary>
+public static class GuidePage
+{
+    public const string Html = """
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Domain Source user guide</title>
+<link rel="stylesheet" href="/fonts.css">
+<style>
+  :root { --ink: #221c12; --soft: #5d4f31; --rule: #e0d5b8; --accent: #7a2e1c; --paper: #fcf9f1; --tint: #f4edda; }
+  * { box-sizing: border-box; }
+  html { background: var(--paper); }
+  body { margin: 0; color: var(--ink); font: 17px/1.6 'Source Serif 4', Georgia, serif; }
+  .wrap { display: grid; grid-template-columns: 15rem 1fr; min-height: 100vh; }
+  nav { position: sticky; top: 0; align-self: start; height: 100vh; overflow: auto; padding: 1.6rem 1rem 2rem 1.4rem; border-right: 1px solid var(--rule); background: #f6f0e1;
+        font: 14px/1.5 'Source Sans 3', system-ui, sans-serif; }
+  nav .brand { font: 700 1.05rem/1.2 'Cinzel', serif; color: var(--accent); margin-bottom: 1rem; letter-spacing: 0.04em; }
+  nav a { display: block; color: var(--soft); text-decoration: none; padding: 0.12rem 0.4rem; border-radius: 3px; }
+  nav a:hover { background: #efe4c4; color: var(--ink); }
+  main { padding: 2.2rem 3.2rem 6rem; max-width: 50rem; }
+  h1 { font: 700 2.1rem/1.15 'Cinzel', serif; margin: 0 0 0.4rem; letter-spacing: 0.02em; }
+  .lede { font-size: 1.12rem; color: var(--soft); margin: 0 0 2rem; }
+  h2 { font: 700 1.35rem/1.25 'Cinzel', serif; margin: 2.8rem 0 0.6rem; padding-top: 0.6rem; border-top: 1px solid var(--rule); color: var(--accent); }
+  h3 { font: 600 1.02rem/1.3 'Source Sans 3', system-ui, sans-serif; margin: 1.4rem 0 0.3rem; letter-spacing: 0.01em; }
+  p { margin: 0.5rem 0; }
+  ul, ol { margin: 0.4rem 0 0.8rem; padding-left: 1.4rem; }
+  li { margin: 0.2rem 0; }
+  b.ui, .ui { font-family: 'Source Sans 3', system-ui, sans-serif; font-weight: 600; font-size: 0.92em; background: var(--tint); border: 1px solid #d8caa4; border-radius: 3px; padding: 0 0.3em; white-space: nowrap; }
+  kbd { font: 600 0.82em 'Source Sans 3', system-ui, sans-serif; background: #fff; border: 1px solid #c8b88e; border-bottom-width: 2px; border-radius: 3px; padding: 0 0.35em; white-space: nowrap; }
+  code { font: 0.88em 'Inconsolata', Consolas, monospace; background: #f1e9d4; padding: 0.05em 0.3em; border-radius: 3px; }
+  pre { font: 14px/1.5 'Inconsolata', Consolas, monospace; background: #1e1a15; color: #e9e1cd; padding: 0.8rem 1rem; border-radius: 6px; overflow: auto; }
+  table { border-collapse: collapse; width: 100%; margin: 0.6rem 0 1rem; font: 15px/1.45 'Source Sans 3', system-ui, sans-serif; }
+  th, td { text-align: left; vertical-align: top; padding: 0.35rem 0.6rem; border-bottom: 1px solid var(--rule); }
+  th { color: var(--soft); font-weight: 600; background: #f6f0e1; }
+  td:first-child { white-space: nowrap; }
+  .tip { background: #eef3e6; border-left: 4px solid #3a8a4c; padding: 0.55rem 0.9rem; border-radius: 0 4px 4px 0; margin: 0.9rem 0; }
+  .warn { background: #f7e9e2; border-left: 4px solid #b0442c; padding: 0.55rem 0.9rem; border-radius: 0 4px 4px 0; margin: 0.9rem 0; }
+  .panels { display: grid; grid-template-columns: 1fr 1.4fr 1.6fr; gap: 6px; margin: 1rem 0 1.2rem; font: 13px/1.35 'Source Sans 3', system-ui, sans-serif; }
+  .panels div { border-radius: 5px; padding: 0.6rem 0.7rem; min-height: 6rem; }
+  .panels .l { background: #faf7ef; border: 1px solid var(--rule); }
+  .panels .m { background: #1e1a15; color: #e9e1cd; }
+  .panels .r { background: #d8ccad; }
+  .panels b { display: block; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 0.3rem; }
+  @media (max-width: 760px) { .wrap { grid-template-columns: 1fr; } nav { position: static; height: auto; } main { padding: 1.4rem; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <div class="brand">Domain Source</div>
+  <a href="#start">Getting started</a>
+  <a href="#window">The window</a>
+  <a href="#projects">Projects</a>
+  <a href="#writing">Writing</a>
+  <a href="#markup">Markup at a glance</a>
+  <a href="#arranging">Chapters and sections</a>
+  <a href="#properties">Properties and formatting</a>
+  <a href="#presets">Presets and the look</a>
+  <a href="#preview">The preview</a>
+  <a href="#symbols">Symbols and the glossary</a>
+  <a href="#import">Importing</a>
+  <a href="#build">Checking and building</a>
+  <a href="#keys">Right-click and keys</a>
+  <a href="#files">Where things are on disk</a>
+  <a href="#trouble">If something goes wrong</a>
+</nav>
+<main>
+<h1>Using Domain Source</h1>
+<p class="lede">Domain Source is the editor for the Domain rulebook: one set of plain files that becomes the printed book, the digital rulebook, and the data the game and the helper app read. This guide covers where everything is and how to do each thing.</p>
+
+<div class="tip"><b>The one thing to remember:</b> your work is the files in the project folder. The window only edits them, and every change is saved the moment you make it. There is no Save button because there's nothing waiting to be saved.</div>
+
+<h2 id="start">Getting started</h2>
+<h3>Opening the editor</h3>
+<p>Double-click the <b class="ui">Domain Source</b> shortcut on the desktop. It opens the project it was made for, or the one you had open last.</p>
+<h3>After pulling new changes</h3>
+<p>The shortcut runs a built copy of the editor, so rebuild it after each pull. In the project folder, run:</p>
+<pre>git pull
+powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
+<p>If the editor is still open, the script says so and offers to close it first, since the build can't replace files a running program holds.</p>
+<h3>In a browser instead</h3>
+<p><code>domainsrc edit</code> starts the same editor and opens it in your browser. Everything works the same, except that folders are typed rather than picked with <b class="ui">Choose…</b>.</p>
+
+<h2 id="window">The window</h2>
+<p>Across the top are the menus (<b class="ui">File</b>, <b class="ui">Arrange</b>, <b class="ui">Import</b>, <b class="ui">Build</b>, <b class="ui">Help</b>) and two tabs: <b class="ui">Write</b>, where you spend most of your time, and <b class="ui">Format</b>, the full format editor for presets, type roles, fonts and the glossary.</p>
+<div class="panels">
+  <div class="l"><b>Left</b>The project tree: the publication, its chapters, their sections in reading order, and their sidebars. Under it, the <b style="display:inline;text-transform:none;letter-spacing:0">Properties</b> and <b style="display:inline;text-transform:none;letter-spacing:0">Preset</b> tabs for whatever is picked.</div>
+  <div class="m"><b>Middle</b>The text of the picked section or sidebar, block by block. This is where you write.</div>
+  <div class="r"><b>Right</b>The live preview: the page as a reader sees it, redrawn whenever a file changes.</div>
+</div>
+<p>Drag the striped handles between the panels to resize them. The sizes, the preview's context and its theme are remembered for next time.</p>
+
+<h2 id="projects">Projects</h2>
+<p>A project is one folder holding a whole publication: its text, its rules data, its symbols and its theme.</p>
+<h3>Start a new project</h3>
+<ol>
+  <li>Choose <b class="ui">File › New project…</b></li>
+  <li>Give it a title, and a folder that's new or empty (type it, or press <b class="ui">Choose…</b>).</li>
+  <li>Press <b class="ui">Make the project</b>. The window switches to it straight away.</li>
+</ol>
+<p>A new project starts with the current project's look (its theme and fonts) and one chapter, <i>First Chapter</i>, with one section, <i>Opening</i>, ready to write in. Rename them from the tree. To bring in rules, symbols or presets from another project, see <a href="#import">Importing</a>.</p>
+<h3>Open a project</h3>
+<p><b class="ui">File › Open a project…</b> (<kbd>Ctrl</kbd>+<kbd>O</kbd>) takes the folder with <code>theme.yaml</code> in it. Recent projects are listed there and in the <b class="ui">File</b> menu for one click.</p>
+
+<h2 id="writing">Writing</h2>
+<p>Pick a section or sidebar in the project tree. Its text appears in the middle panel as separate blocks: headers, paragraphs, lists, tables, cards.</p>
+<h3>Two ways to see the text</h3>
+<ul>
+  <li><b class="ui">Formatted</b> shows each block as it prints, in its fonts, with symbols drawn.</li>
+  <li><b class="ui">Markup</b> shows the text exactly as it's saved, codes and all.</li>
+</ul>
+<p>IDs (like <code>^p.eba5</code>) never show in either. Hover a block to see its outline, with its ID and kind in a small tag.</p>
+<h3>Editing a block</h3>
+<ul>
+  <li><b>Click a block</b> to open its markup in a dark box, and type.</li>
+  <li><b>Click outside it</b> to save. That's all saving is.</li>
+  <li><kbd>Enter</kbd> at the very end of the text saves it and starts a new paragraph after it. <kbd>Enter</kbd> anywhere else is a new line; <kbd>Shift</kbd>+<kbd>Enter</kbd> always is.</li>
+  <li>A <b>blank line</b> in the box splits it into two blocks when it saves.</li>
+  <li><b>Emptying</b> the box deletes the block (it asks first).</li>
+  <li><kbd>Esc</kbd> drops your changes to that block.</li>
+  <li><kbd>Ctrl</kbd>+<kbd>B</kbd> and <kbd>Ctrl</kbd>+<kbd>I</kbd> make the selection bold or italic.</li>
+  <li><b class="ui">+ Add a paragraph</b> under the last block adds one at the end.</li>
+</ul>
+<h3>Linking and symbols: the @ picker</h3>
+<p>Type <kbd>@</kbd> while writing and a list opens of every symbol, alias, record, section and heading. Keep typing to narrow it, use the arrow keys, and press <kbd>Enter</kbd> or <kbd>Tab</kbd> to put it in. <code>@[body]</code> draws the Body symbol with its word in its color.</p>
+<h3>Right-click in the text</h3>
+<ul>
+  <li><b>With text selected:</b> cut, copy, paste, bold, italic, or turn it into a link or symbol.</li>
+  <li><b>With nothing selected:</b> act on the whole block. <b class="ui">Cut</b> or <b class="ui">Copy</b> it, then right-click another block and <b class="ui">Paste after this</b>. A cut block moves (it fades until you paste); a copied one is pasted with new IDs. <b class="ui">Duplicate</b> and <b class="ui">Delete</b> are there too.</li>
+</ul>
+
+<h2 id="markup">Markup at a glance</h2>
+<table>
+  <tr><th>You type</th><th>You get</th></tr>
+  <tr><td><code># Headline</code></td><td>A chapter-level headline</td></tr>
+  <tr><td><code>## Header</code></td><td>A header</td></tr>
+  <tr><td><code>**bold**</code>, <code>*italic*</code></td><td>Bold and italic</td></tr>
+  <tr><td><code>- item</code> or <code>1. item</code></td><td>A list (one item per line)</td></tr>
+  <tr><td><code>[callout] Text…</code></td><td>A paragraph drawn with a paragraph preset</td></tr>
+  <tr><td><code>@[domain.body]</code>, <code>@[body]</code></td><td>A link, or a symbol with its word; <code>@[target|label]</code> changes the words</td></tr>
+  <tr><td><code>{power.uppercut.cost}</code></td><td>A record's current value, which updates when the record does</td></tr>
+  <tr><td><code>{roll:2d20 + TAL}</code></td><td>A roll button</td></tr>
+  <tr><td><code>@@card[power.uppercut]</code></td><td>A whole record drawn as a card (<code>@@statblock[…]</code> for a creature)</td></tr>
+  <tr><td><code>&lt;!-- note --&gt;</code></td><td>A note to yourself that never prints</td></tr>
+</table>
+
+<h2 id="arranging">Chapters and sections</h2>
+<p>A chapter is a folder of text; its sections are runs of that text in reading order. Sidebars and end notes are boxes a section places.</p>
+<h3>From the Arrange menu</h3>
+<p>The <b class="ui">Arrange</b> menu works on whatever is picked in the tree:</p>
+<ul>
+  <li><b class="ui">New chapter…</b> adds one after the picked chapter, with an <i>Opening</i> section, and opens it.</li>
+  <li><b class="ui">New section…</b> adds one after the picked section, with a header of its name, and opens a new paragraph for you to type in.</li>
+  <li><b class="ui">New sidebar in this section…</b> adds a box at the section's end, as a sidebar (beside the text) or an end note (at the chapter's end).</li>
+  <li><b class="ui">Rename…</b> (<kbd>F2</kbd>) renames the picked chapter, section or sidebar. A section's name is for the tree; its header is a block of text, edited like any other.</li>
+  <li><b class="ui">Move section up</b> and <b class="ui">down</b> (<kbd>Alt</kbd>+<kbd>↑</kbd> <kbd>Alt</kbd>+<kbd>↓</kbd>), and <b class="ui">Move chapter up</b> and <b class="ui">down</b>.</li>
+  <li><b class="ui">Move section to another chapter…</b> takes it, text and all, to the end of that chapter.</li>
+  <li><b class="ui">Join section to the one before…</b> makes its blocks the end of the previous section. No text is lost.</li>
+  <li><b class="ui">Delete an empty chapter…</b> only deletes a chapter with nothing written in it; one with text says so and stays.</li>
+</ul>
+<h3>From the project tree</h3>
+<p>Right-click a chapter, section or sidebar in the tree for the same choices, aimed at that item.</p>
+<h3>Making a section by dragging</h3>
+<p>Turn on <b class="ui">Boxes</b> in the preview, then drag across the paragraphs that should become a section. The box snaps to whole blocks; press <b class="ui">Make section</b> in the blue bar. The run has to start or end a section, or run from the end of one into the start of the next, so the reading order never changes. The new section is called <i>Section N</i> until you rename it.</p>
+
+<h2 id="properties">Properties and formatting</h2>
+<p>The <b class="ui">Properties</b> tab shows the picked item: click the publication's or a chapter's name in the tree, pick a section or sidebar, or click a block in the text.</p>
+<ul>
+  <li>The top part lists what it is and where its file is, then its own fields: title, name, headline, preset.</li>
+  <li>Under <b class="ui">Format</b> is every formatting property. <b>Bold</b> means this item sets it. Faded means it takes it from above, and the small line says from where: <i>from chapter 3: The Marshall</i>, <i>from preset sidebar</i>, <i>from theme</i>.</li>
+  <li>Type a value to set it for this item only. The <b class="ui">×</b> takes it away so it inherits again.</li>
+</ul>
+<p>Text properties pass down: set a chapter's font role and its paragraphs follow. Box properties (background, border, padding, columns) stay on the box they're set on, as on a web page. A paragraph shows what it inherits; change it through its preset or its section.</p>
+
+<h2 id="presets">Presets and the look</h2>
+<p>A preset is a named style: <i>sidebar</i>, <i>endnote</i>, <i>callout</i>, <i>table</i> and so on. Text names a preset; the preset decides how it looks.</p>
+<h3>The Preset tab</h3>
+<p>Beside Properties, <b class="ui">Preset</b> opens on the picked item's preset, or any other from its list. It says how many places use it, since a change reaches all of them.</p>
+<ul>
+  <li><b>The box diagram</b> works like a browser's inspector: the outer ring is the border (its thickness on top, its corners at the bottom), the inner ring is the padding (one value per side), and the middle is the content (a margin box shows its width there). Type a value, or drag a side of a ring outward or inward; the preview follows the drag and the value saves when you let go.</li>
+  <li>The preset's other properties are listed under it. <b class="ui">×</b> removes one; <b class="ui">+ Add a property</b> adds one with a starting value.</li>
+</ul>
+<h3>The Format tab</h3>
+<p>The full format editor: <b class="ui">Presets</b> (create, rename, delete), <b class="ui">Roles</b> (the five type roles: title, headline, header, body, table), <b class="ui">Fonts</b>, and <b class="ui">Glossary</b> (symbols). Edits there wait for its <b class="ui">Save</b> button; the Preset tab saves straight away.</p>
+
+<h2 id="preview">The preview</h2>
+<p>The right panel is the page as a reader sees it. It redraws by itself a moment after any file changes.</p>
+<h3>Boxes</h3>
+<p><b class="ui">Boxes</b> outlines every chapter (blue), section (green) and block (red), each with a small label. Hover one to see its preset and its own format. Click one to pick it: the tree, the text and the properties all go to it. Drag to make a section (see <a href="#arranging">Chapters and sections</a>).</p>
+<h3>Contexts</h3>
+<p>The first list in the preview's head picks where the book is read: <i>Hardcover page</i>, <i>Tablet</i>, <i>Phone</i> or <i>Helper app rulebook</i>. The page is drawn at that width with that context's rules, centered, with the space around it shaded, and shrunk to fit if the panel is narrower. <b class="ui">Fit the panel</b> goes back to the panel's own width.</p>
+<ul>
+  <li>Picking a context widens the panel to fit it, unless <b class="ui">Lock width</b> is on.</li>
+  <li>The hardcover context draws a dashed line where each printed page would end; <b class="ui">Page lines</b> turns them off and on.</li>
+</ul>
+<h3>Themes and other switches</h3>
+<ul>
+  <li>The second list shows the page <b class="ui">Light</b>, <b class="ui">Dark</b>, or <b class="ui">As the computer is set</b>. The built book itself goes dark whenever a reader's device is set to dark.</li>
+  <li><b class="ui">Black and white</b> (top right) shows the page as a photocopy would.</li>
+  <li><b class="ui">Symbol check</b> shows every symbol beside its word with guide lines, to check that they sit right.</li>
+</ul>
+<p>Contexts and the dark theme's colors live in <code>theme.yaml</code>, under <code>contexts:</code> and <code>schemes:</code>.</p>
+
+<h2 id="symbols">Symbols and the glossary</h2>
+<p>A symbol is an SVG picture drawn before a word wherever the text refers to it, like the blood drop before BODY. Each one belongs to a record (a domain, an attribute, an outcome, a term) that gives its word and color.</p>
+<ul>
+  <li>Make and edit symbols in <b class="ui">Format › Glossary</b>: pick a symbol file, a name, a color, and an alias.</li>
+  <li>An <b>alias</b> is a short name for typing: <code>@[body]</code> stands for <code>@[domain.body]</code>. <b class="ui">Check and tidy</b> writes aliases out in full in the files.</li>
+  <li>Symbols draw in one color from their record, and stay legible in black and white.</li>
+</ul>
+
+<h2 id="import">Importing</h2>
+<p><b class="ui">Import › From another project…</b> brings things in from another Domain Source project. Point it at that project's folder and tick what you want:</p>
+<table>
+  <tr><th>Group</th><th>What comes in</th></tr>
+  <tr><td>Rules</td><td>A record type (classes, powers, species…) with every record of it, and the symbols those records use</td></tr>
+  <tr><td>Presets</td><td>Named styles, with any font they need</td></tr>
+  <tr><td>Symbols</td><td>The pictures, with their glossary entries</td></tr>
+  <tr><td>Aliases</td><td>Short names like <code>@[body]</code></td></tr>
+</table>
+<p>What this project already has by the same name stays, unless you tick <b class="ui">Replace</b>. Nothing is taken out of the other project. When imported records refer to a type you didn't bring (attributes name their dispositions, say), the result says which to import too.</p>
+
+<h2 id="build">Checking and building</h2>
+<ul>
+  <li><b class="ui">Build › Check the project</b> lists every problem: a link to nothing, a bad value, a paragraph in no section.</li>
+  <li><b class="ui">Check and tidy</b> also fixes the routine ones: gives new blocks their IDs, puts blocks that are in no section into the section of the block before them, and writes aliases out in full.</li>
+  <li><b class="ui">Build the book</b> (<kbd>Ctrl</kbd>+<kbd>B</kbd>) makes <code>out/index.html</code>, the readable page, and <code>out/domain-source.json</code>, the bundle the game and the helper app read. It stops if the check finds errors.</li>
+  <li><b class="ui">Open the built page</b> opens it in your browser.</li>
+</ul>
+<p>The editor also checks the project after each edit and, when there are no errors, rebuilds <code>out/index.html</code>, so the built page stays current while you work. Build the book makes the JSON bundle too.</p>
+
+<h2 id="keys">Right-click and keys</h2>
+<table>
+  <tr><th>Where</th><th>What</th><th>It does</th></tr>
+  <tr><td>Text, block</td><td>Click</td><td>Opens the block to write in</td></tr>
+  <tr><td>Text, block</td><td>Right-click, nothing selected</td><td>Cut, copy, paste after, duplicate or delete the whole block</td></tr>
+  <tr><td>Text, selection</td><td>Right-click</td><td>Cut, copy, paste, bold, italic, link or symbol</td></tr>
+  <tr><td>Writing</td><td><kbd>Enter</kbd> at the end</td><td>Saves and starts a new paragraph</td></tr>
+  <tr><td>Writing</td><td><kbd>Esc</kbd></td><td>Drops the changes to this block</td></tr>
+  <tr><td>Writing</td><td><kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>Ctrl</kbd>+<kbd>I</kbd></td><td>Bold / italic</td></tr>
+  <tr><td>Writing</td><td><kbd>@</kbd></td><td>Opens the link and symbol picker</td></tr>
+  <tr><td>Project tree</td><td>Right-click</td><td>Rename, add, move, join, delete</td></tr>
+  <tr><td>Anywhere</td><td><kbd>F2</kbd></td><td>Rename the picked item</td></tr>
+  <tr><td>Anywhere</td><td><kbd>Alt</kbd>+<kbd>↑</kbd> / <kbd>↓</kbd></td><td>Move the picked section up or down</td></tr>
+  <tr><td>Anywhere</td><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Open a project</td></tr>
+  <tr><td>Anywhere</td><td><kbd>Ctrl</kbd>+<kbd>B</kbd> (not while writing)</td><td>Build the book</td></tr>
+  <tr><td>Anywhere</td><td><kbd>F1</kbd></td><td>This guide; <kbd>Esc</kbd> closes it</td></tr>
+  <tr><td>Preview, Boxes on</td><td>Click / drag</td><td>Pick an item / make a section</td></tr>
+  <tr><td>Preset tab</td><td>Drag a ring's side</td><td>Change border or padding</td></tr>
+</table>
+
+<h2 id="files">Where things are on disk</h2>
+<table>
+  <tr><th>Path</th><th>Holds</th></tr>
+  <tr><td><code>text/publication.yaml</code></td><td>The title and the chapter order</td></tr>
+  <tr><td><code>text/ch03-marshall/</code></td><td>One chapter: <code>chapter.yaml</code> (title, section order), <code>paragraphs.txt</code> (every block's text, each ending in its ID), <code>sections/</code> and <code>sidebars/</code> (which blocks each holds, and its properties)</td></tr>
+  <tr><td><code>data/</code></td><td>The rules records, one YAML file each, in a folder per type</td></tr>
+  <tr><td><code>schemas/</code></td><td>What each record type's fields are</td></tr>
+  <tr><td><code>symbols/</code></td><td>The SVG symbols</td></tr>
+  <tr><td><code>theme.yaml</code></td><td>Fonts, type roles, presets, contexts and reading themes</td></tr>
+  <tr><td><code>fonts/</code></td><td>The font files, each with its license</td></tr>
+  <tr><td><code>out/</code></td><td>What Build makes; safe to delete</td></tr>
+</table>
+<p>Every file can also be edited by hand in any text editor; the window picks the change up within a couple of seconds.</p>
+
+<h2 id="trouble">If something goes wrong</h2>
+<h3>The shortcut script fails with a file in use</h3>
+<p>The editor (or another copy of it) is still open. Close it and run the script again; the script offers to close it for you.</p>
+<h3>The preview doesn't show my change</h3>
+<p>It redraws a moment after a file changes. If a block is still open for writing, click outside it to save it first. If the change has an error, the status line at the top says so, and <b class="ui">Build › Check the project</b> lists it.</p>
+<h3>Something is in no section</h3>
+<p>The tree shows a red note under the chapter. <b class="ui">Build › Check and tidy</b> puts each such block into the section of the block before it.</p>
+<h3>Undoing a mistake</h3>
+<p>There is no Undo menu yet. The project is a Git repository, so <code>git diff</code> shows what changed and <code>git checkout -- &lt;file&gt;</code> puts a file back as it was at the last commit.</p>
+<h3>The window can't find the project</h3>
+<p>It looks for the folder holding <code>theme.yaml</code> and <code>text/publication.yaml</code>. Start it with <code>--root "F:\path\to\project"</code>, or use <b class="ui">File › Open a project…</b> once it's running; it remembers the last one.</p>
+<div class="warn"><b>Before a long break:</b> commit and push your work in Git. The files are the only copy the editor keeps.</div>
+</main>
+</div>
+</body>
+</html>
+""";
+}

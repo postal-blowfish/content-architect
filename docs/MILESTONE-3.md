@@ -105,6 +105,19 @@ Slice 7 (preview contexts and reading themes) is built, on Matt's go-ahead ("Sta
 - **Not checked here:** driven by a script (contexts listed and picked, the lock, light, dark and
   device, a redraw keeping both) and the dark page drawn to a picture; not in the window itself.
 
+Menus and a user guide (Matt's capstone request, 2026-12-23): a menu bar with File (new blank
+project in a chosen folder, open, recent), Arrange (new chapter, section and sidebar, rename,
+move up and down, move a section to another chapter, join a section to the one before, delete
+an empty chapter; also on the project tree's right-click), Import (presets with their fonts,
+symbols with their glossary entries, record types with their records and symbols, aliases; it
+names the types imported records still need), Build (check, check and tidy, build, open the
+built page) and Help (a user guide in the book's fonts, written for coming back after months
+away). The window keeps the same local port when it can, so its panel sizes and preview
+settings carry over between runs, and picks folders with the system's folder dialog. Calls: a
+new project copies the current project's theme and fonts and the term schema, and nothing else;
+deleting a chapter is refused unless nothing is written in it; there is no Undo menu yet (Git is
+the undo, as the guide says).
+
 Matt's notes from running slice 7 (2026-12-23), fixed the same day: the preview filled only an
 eighth of its panel (the rest showed the panel's color); contexts left dead space below the page
 and sat against the right edge. Every context now runs the panel's full height and scrolls, sits

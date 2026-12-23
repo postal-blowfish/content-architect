@@ -96,6 +96,22 @@ program, with no browser tab or server to start. To build it and make the shortc
 powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1
 ```
 
+**Help › User guide** (F1) explains every part of the editor, step by step; start there after
+time away. The menus along the top hold the everyday jobs:
+
+- **File:** a new, blank project in a folder of your choice (with this project's theme and fonts
+  and one chapter to write in), opening another project, and recent projects. Everything saves as
+  you go, so there's no Save.
+- **Arrange:** new chapters, sections and sidebars; renaming (F2); moving sections and chapters up
+  and down (Alt+arrows for sections), moving a section to another chapter with its text, joining
+  a section to the one before, and deleting an empty chapter. Right-click a chapter or section in
+  the project tree for the same choices.
+- **Import:** presets (with their fonts), symbols (with their glossary entries), rules (record
+  types with their records and the symbols they use) and aliases from another project, keeping
+  what this project already has unless told to replace it.
+- **Build:** check, check and tidy (IDs, unplaced blocks, aliases), build the page and the JSON
+  bundle, and open the built page.
+
 The window has two tabs:
 
 - **Write:** the project tree (the publication, its chapters, their sections in reading order,

@@ -166,11 +166,52 @@ public static class AppPage
   #make-bar span { flex: 1; }
   #make-bar button { font: inherit; font-size: 0.8rem; border: 1px solid #fff; border-radius: 4px; background: #fff; color: #2c64a8; padding: 0.15rem 0.7rem; cursor: pointer; }
   #make-bar button.quiet { background: none; color: #fff; }
+
+  /* The menu bar and its menus. */
+  .menubar { display: flex; gap: 0.1rem; }
+  .menubar > button { font: inherit; font-size: 0.88rem; color: #e6dcc4; background: none; border: 0; border-radius: 4px; padding: 0.2rem 0.6rem; cursor: pointer; }
+  .menubar > button:hover, .menubar > button.open { background: #4a3f2f; color: #fff; }
+  .float .key { float: right; color: #a08f69; margin-left: 1.5rem; font-size: 0.8rem; }
+  .float .note { padding: 0.3rem 0.9rem; color: #8c7b58; font-size: 0.8rem; max-width: 22rem; }
+  .float .head { padding: 0.35rem 0.9rem 0.1rem; color: #7a6a48; font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase; }
+  /* Dialogs: one at a time, over everything. */
+  #dialog-back { position: fixed; inset: 0; z-index: 60; background: rgba(30, 24, 16, .45); display: flex; align-items: flex-start; justify-content: center; padding-top: 9vh; }
+  #dialog-back[hidden] { display: none; }
+  .dialog { background: #fcf9f1; color: #221c12; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,.4); width: min(34rem, 92vw); max-height: 80vh; display: flex; flex-direction: column; }
+  .dialog h2 { margin: 0; padding: 0.8rem 1.1rem 0.5rem; font-size: 1.05rem; }
+  .dialog .body { padding: 0.2rem 1.1rem 0.6rem; overflow: auto; font-size: 0.9rem; }
+  .dialog .body p { margin: 0.4rem 0; color: #5d4f31; }
+  .dialog label.field { display: block; margin: 0.6rem 0; }
+  .dialog label.field > span { display: block; font-size: 0.8rem; color: #7a6a48; margin-bottom: 0.15rem; }
+  .dialog input[type=text], .dialog select { font: inherit; width: 100%; padding: 0.3rem 0.45rem; border: 1px solid #c8b88e; border-radius: 4px; background: #fff; }
+  .dialog .row { display: flex; gap: 0.4rem; }
+  .dialog .row input { flex: 1; }
+  .dialog .err { color: #b0442c; margin: 0.4rem 0; white-space: pre-wrap; }
+  .dialog .list { border: 1px solid #e0d5b8; border-radius: 4px; max-height: 13rem; overflow: auto; padding: 0.3rem 0.5rem; margin: 0.2rem 0 0.6rem; background: #fff; }
+  .dialog .list label { display: block; padding: 0.1rem 0; }
+  .dialog .list .have { color: #a08f69; font-size: 0.8rem; }
+  .dialog .group { font-weight: 600; margin-top: 0.6rem; display: flex; justify-content: space-between; align-items: baseline; }
+  .dialog .group button { font: inherit; font-size: 0.75rem; font-weight: 400; background: none; border: 0; color: #2c64a8; cursor: pointer; }
+  .dialog .problems { font: 12px/1.45 ui-monospace, Consolas, monospace; white-space: pre-wrap; background: #fff; border: 1px solid #e0d5b8; border-radius: 4px; padding: 0.4rem 0.6rem; max-height: 18rem; overflow: auto; }
+  .dialog .buttons { display: flex; justify-content: flex-end; gap: 0.5rem; padding: 0.6rem 1.1rem 0.9rem; border-top: 1px solid #eee3c8; }
+  .dialog button { font: inherit; font-size: 0.88rem; padding: 0.3rem 0.9rem; border-radius: 4px; border: 1px solid #a8925c; background: #f1e9d4; cursor: pointer; }
+  .dialog button.primary { background: #7a2e1c; border-color: #7a2e1c; color: #fff; }
+  .dialog button.recent { display: block; width: 100%; text-align: left; margin: 0.2rem 0; background: #fff; border-color: #e0d5b8; font-size: 0.82rem; }
+  /* The user guide, over the window. */
+  #guide-back { position: fixed; inset: 0; z-index: 55; background: rgba(30, 24, 16, .5); display: flex; justify-content: center; padding: 3vh 0; }
+  #guide-back[hidden] { display: none; }
+  #guide-box { width: min(60rem, 94vw); display: flex; flex-direction: column; background: #fcf9f1; border-radius: 8px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.45); }
+  #guide-box .bar { display: flex; justify-content: space-between; align-items: center; padding: 0.35rem 0.8rem; background: #2b2418; color: #fcf9f1; font-size: 0.85rem; }
+  #guide-box .bar button { font: inherit; color: #fcf9f1; background: none; border: 1px solid #6b5d3d; border-radius: 4px; padding: 0.15rem 0.7rem; cursor: pointer; }
+  #guide-frame { flex: 1; border: 0; width: 100%; }
 </style>
 </head>
 <body>
 <header>
   <h1>Domain Source</h1>
+  <nav class="menubar" id="menubar">
+    <button data-menu="file">File</button><button data-menu="arrange">Arrange</button><button data-menu="import">Import</button><button data-menu="build">Build</button><button data-menu="help">Help</button>
+  </nav>
   <div class="tabs">
     <button id="tab-write" class="on">Write</button>
     <button id="tab-format">Format</button>
@@ -205,6 +246,9 @@ public static class AppPage
     <div id="stage"><div id="sizer"><iframe id="preview" src="/preview" title="Preview"></iframe></div></div></div>
 </div>
 <div id="menu" class="float" hidden></div>
+<div id="topmenu" class="float" hidden></div>
+<div id="dialog-back" hidden></div>
+<div id="guide-back" hidden><div id="guide-box"><div class="bar"><span>Domain Source user guide</span><button id="guide-close">Close (Esc)</button></div><iframe id="guide-frame" title="User guide"></iframe></div></div>
 <div id="picker" class="float" hidden></div>
 <div id="format" class="view">
   <iframe id="format-frame" title="Format editor"></iframe>
@@ -249,17 +293,22 @@ public static class AppPage
   }
   function entry(s) {
     var label = s.name + (s.kind === 'sidebar' ? ' (' + s.preset + ')' : '');
-    return el('li', {}, [el('button', { className: selected && selected.id === s.id ? 'on' : '', title: s.id,
-      onclick: function () { select(s.id); } }, [label + ' ', el('span', { className: 'count', textContent: s.blocks + '' })])]);
+    var b = el('button', { className: selected && selected.id === s.id ? 'on' : '', title: s.id + ' (right-click to arrange)',
+      onclick: function () { select(s.id); } }, [label + ' ', el('span', { className: 'count', textContent: s.blocks + '' })]);
+    b.dataset.kind = s.kind; b.dataset.id = s.id;
+    return el('li', {}, [b]);
   }
   function renderTree() {
     var tree = $('tree');
     tree.textContent = '';
-    tree.appendChild(el('button', { className: 'pub' + (props.current() === project.id ? ' on' : ''), textContent: project.title, title: project.file,
-      onclick: function () { props.show(project.id); renderTree(); } }));
+    var pub = el('button', { className: 'pub' + (props.current() === project.id ? ' on' : ''), textContent: project.title, title: project.file,
+      onclick: function () { props.show(project.id); renderTree(); } });
+    pub.dataset.kind = 'publication'; pub.dataset.id = project.id;
+    tree.appendChild(pub);
     project.chapters.forEach(function (c) {
       var name = el('button', { className: 'chap' + (props.current() === c.id ? ' on' : ''), textContent: (c.number != null ? c.number + ': ' : '') + c.title, title: c.file,
         onclick: function (ev) { ev.preventDefault(); props.show(c.id); renderTree(); } });
+      name.dataset.kind = 'chapter'; name.dataset.id = c.id;
       var d = el('details', { open: true }, [el('summary', {}, [name])]);
       d.appendChild(el('ul', {}, c.sections.map(entry)));
       if (c.sidebars.length) {
@@ -707,6 +756,7 @@ public static class AppPage
     return {
       open: function (id, ch) { return run(function () { return open(id, ch); }); },
       pick: function (id) { return run(function () { pick(id); }); },
+      startAtEnd: function () { return run(function () { var last = data && data.blocks.length ? data.blocks[data.blocks.length - 1].id : null; return startNew(last); }); },
       isOpen: function (id) { return owner === id && !!data; },
       active: function () { return !!act; },
       busy: function () { return !!act; },
@@ -1287,6 +1337,372 @@ public static class AppPage
     $('symbol-check').className = checking ? 'tool' : 'tool on';
     $('preview-title').textContent = checking ? 'Preview' : 'Symbol check';
   });
+
+  // ---- menus: File, Arrange, Import, Build, Help, and the project tree's right-click menu ----
+  var menus = (function () {
+    var open = null, app = { root: '', recent: [] }, picks = {}, pickSeq = 0;
+    var bridge = window.external && typeof window.external.sendMessage === 'function';
+    if (bridge && typeof window.external.receiveMessage === 'function') {
+      window.external.receiveMessage(function (raw) {
+        try { var m = JSON.parse(raw); if (m.type === 'folder' && picks[m.id]) { picks[m.id](m.path || null); delete picks[m.id]; } } catch (e) { }
+      });
+    }
+    function pickFolder(title) {
+      return new Promise(function (resolve) {
+        var id = ++pickSeq; picks[id] = resolve;
+        window.external.sendMessage(JSON.stringify({ type: 'pick-folder', id: id, title: title }));
+      });
+    }
+    function post(url, body) {
+      return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Domain-Editor': '1' }, body: JSON.stringify(body || {}) })
+        .then(function (r) { return r.ok ? r.json() : r.text().then(function (t) { throw new Error(t); }); });
+    }
+    function loadApp() { return getJson('/api/app').then(function (a) { app = a; }).catch(function () { }); }
+
+    // ---- what the menus act on: the picked section or sidebar, its chapter, or the picked chapter ----
+    function target() {
+      var cur = props.current(), t = { section: null, sidebar: null, chapter: null };
+      if (project) project.chapters.forEach(function (c) {
+        if (c.id === cur) t.chapter = c;
+        c.sections.forEach(function (x) { if (selected && x.id === selected.id) { t.section = x; t.chapter = t.chapter || c; } });
+        c.sidebars.forEach(function (x) { if (selected && x.id === selected.id) { t.sidebar = x; t.chapter = t.chapter || c; } });
+      });
+      return t;
+    }
+    function chapterOf(id) {
+      var hit = null;
+      project.chapters.forEach(function (c) { if (c.id === id || c.sections.some(function (x) { return x.id === id; }) || c.sidebars.some(function (x) { return x.id === id; })) hit = hit || c; });
+      return hit;
+    }
+
+    // ---- dialogs ----
+    function dialog(o) {
+      var back = $('dialog-back');
+      back.textContent = '';
+      var box = el('div', { className: 'dialog' });
+      var body = el('div', { className: 'body' });
+      var err = el('div', { className: 'err' });
+      var inputs = {};
+      (o.intro ? [o.intro] : []).forEach(function (t) { body.appendChild(el('p', { textContent: t })); });
+      (o.fields || []).forEach(function (f) {
+        if (f.type === 'node') { body.appendChild(f.node); return; }
+        var input;
+        if (f.type === 'select') {
+          input = el('select');
+          f.options.forEach(function (op) { input.appendChild(el('option', { value: op[0], textContent: op[1] })); });
+          if (f.value != null) input.value = f.value;
+        } else input = el('input', { type: 'text', value: f.value || '', placeholder: f.placeholder || '' });
+        inputs[f.key] = input;
+        var holder = input;
+        if (f.type === 'folder') {
+          holder = el('div', { className: 'row' }, [input]);
+          if (bridge) holder.appendChild(el('button', { type: 'button', textContent: 'Choose\u2026', onclick: function () {
+            pickFolder(f.label).then(function (p) { if (p) { input.value = p; if (f.onPick) f.onPick(p); } });
+          } }));
+        }
+        body.appendChild(el('label', { className: 'field' }, [el('span', { textContent: f.label }), holder]));
+        if (f.hint) body.appendChild(el('p', { textContent: f.hint, style: 'font-size:0.78rem;margin-top:-0.3rem' }));
+      });
+      body.appendChild(err);
+      function close() { back.hidden = true; back.textContent = ''; document.removeEventListener('keydown', onKey, true); }
+      function values() { var v = {}; Object.keys(inputs).forEach(function (k) { v[k] = inputs[k].value.trim(); }); return v; }
+      function ok() {
+        if (!o.onOk) { close(); return; }
+        err.textContent = '';
+        okBtn.disabled = true;
+        Promise.resolve().then(function () { return o.onOk(values(), { body: body, error: function (t) { err.textContent = t; } }); })
+          .then(function (keep) { if (keep !== false) close(); }, function (e) { err.textContent = e.message; })
+          .then(function () { okBtn.disabled = false; });
+      }
+      function onKey(ev) {
+        if (ev.key === 'Escape') { ev.preventDefault(); close(); }
+        if (ev.key === 'Enter' && ev.target.tagName === 'INPUT') { ev.preventDefault(); ok(); }
+      }
+      var okBtn = el('button', { className: 'primary', textContent: o.ok || 'OK', onclick: ok });
+      var buttons = el('div', { className: 'buttons' }, (o.cancel === false ? [] : [el('button', { textContent: o.cancel || 'Cancel', onclick: close })]).concat(o.ok === null ? [] : [okBtn]));
+      box.appendChild(el('h2', { textContent: o.title }));
+      box.appendChild(body);
+      box.appendChild(buttons);
+      back.appendChild(box);
+      back.hidden = false;
+      document.addEventListener('keydown', onKey, true);
+      var first = box.querySelector('input, select');
+      if (first) first.focus();
+      return { close: close, body: body, values: values, error: function (t) { err.textContent = t; } };
+    }
+    function message(title, lines, problems) {
+      var fields = [];
+      if (problems && problems.length) fields.push({ type: 'node', node: el('div', { className: 'problems', textContent: problems.join('\n') }) });
+      return dialog({ title: title, intro: lines.filter(Boolean).join('\n'), fields: fields, ok: 'OK', cancel: false });
+    }
+
+    // ---- File ----
+    function newProject() {
+      dialog({ title: 'New project', intro: 'A blank project in its own folder, with this project\u2019s look (theme and fonts) and one chapter to start writing in. Bring rules, symbols and more presets in afterward with Import.',
+        fields: [{ key: 'title', label: 'Title', placeholder: 'The Lost Mines' },
+                 { key: 'folder', label: 'Folder (a new or empty one)', type: 'folder', placeholder: 'F:\\writing\\lost-mines' }],
+        ok: 'Make the project',
+        onOk: function (v) {
+          if (!v.folder) throw new Error('Give it a folder.');
+          return post('/api/project/new', { folder: v.folder, title: v.title }).then(function () { location.reload(); });
+        } });
+    }
+    function openProject() {
+      var recent = el('div');
+      app.recent.forEach(function (r) { recent.appendChild(el('button', { className: 'recent', textContent: r, type: 'button', onclick: function () { go(r); } })); });
+      var d = dialog({ title: 'Open a project', intro: 'Now open: ' + app.root,
+        fields: [{ key: 'folder', label: 'Project folder (the one with theme.yaml in it)', type: 'folder', onPick: function (p) { go(p); } }]
+          .concat(app.recent.length ? [{ type: 'node', node: el('div', {}, [el('div', { className: 'group', textContent: 'Recent projects' }), recent]) }] : []),
+        ok: 'Open', onOk: function (v) { return go(v.folder, true); } });
+      function go(folder, fromOk) {
+        return post('/api/project/open', { folder: folder }).then(function () { location.reload(); }, function (e) { if (fromOk) throw e; d.error(e.message); });
+      }
+    }
+
+    // ---- Arrange ----
+    function need(t, what) { if (!t) { message('Pick something first', ['Pick ' + what + ' in the project tree, then try again.']); return false; } return true; }
+    function arrange(body, then) {
+      return post('/api/arrange', body).then(function (res) {
+        status(res.message);
+        return loadProject().then(function () { if (then) then(res); });
+      });
+    }
+    function newChapter(after) {
+      dialog({ title: 'New chapter', intro: 'It comes ' + (after ? 'after ' + after.title : 'last') + ', with one section, Opening, to write in.',
+        fields: [{ key: 'title', label: 'Title', placeholder: 'The Ranger' }], ok: 'Add the chapter',
+        onOk: function (v) {
+          return arrange({ action: 'new-chapter', title: v.title, after: after ? after.id : '' }, function (res) {
+            var c = project.chapters.filter(function (x) { return x.id === res.ids[0]; })[0];
+            if (c && c.sections[0]) select(c.sections[0].id);
+          });
+        } });
+    }
+    function newSection(chapter, after) {
+      dialog({ title: 'New section', intro: 'In ' + chapter.title + ', ' + (after ? 'after ' + after.name : 'at the end') + '. It starts with a header of its name.',
+        fields: [{ key: 'name', label: 'Name', placeholder: 'Special Abilities' }], ok: 'Add the section',
+        onOk: function (v) {
+          return arrange({ action: 'new-section', chapter: chapter.id, name: v.name, after: after ? after.id : '' }, function (res) {
+            select(res.ids[0]).then(function () { editor.startAtEnd(); });
+          });
+        } });
+    }
+    function newSidebar(section) {
+      var boxes = [['sidebar', 'sidebar (beside the text)'], ['endnote', 'endnote (at the chapter\u2019s end)']];
+      dialog({ title: 'New sidebar', intro: 'A box at the end of ' + section.name + ', with a paragraph to replace. Its look is its preset.',
+        fields: [{ key: 'name', label: 'Name (for the project tree)', placeholder: section.name + ' sidebar' }, { key: 'preset', label: 'Preset', type: 'select', options: boxes }],
+        ok: 'Add the sidebar',
+        onOk: function (v) { return arrange({ action: 'new-sidebar', section: section.id, name: v.name, preset: v.preset }, function (res) { select(res.ids[0]); }); } });
+    }
+    function rename(kind, id, current) {
+      var key = kind === 'chapter' || kind === 'publication' ? 'title' : 'name';
+      dialog({ title: 'Rename', fields: [{ key: 'name', label: key === 'title' ? 'Title' : 'Name', value: current }], ok: 'Rename',
+        onOk: function (v) {
+          return fetch('/api/props', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Domain-Editor': '1' }, body: JSON.stringify({ id: id, key: key, value: v.name }) })
+            .then(function (r) { return r.ok ? r.json() : r.text().then(function (t) { throw new Error(t); }); })
+            .then(function (res) { status(res.message); return loadProject(); });
+        } });
+    }
+    function moveToChapter(section) {
+      var from = chapterOf(section.id);
+      var options = project.chapters.filter(function (c) { return c !== from; }).map(function (c) { return [c.id, (c.number != null ? c.number + ': ' : '') + c.title]; });
+      if (!options.length) { message('Move to another chapter', ['There\u2019s only one chapter.']); return; }
+      dialog({ title: 'Move ' + section.name + ' to another chapter', intro: 'It goes to the end of that chapter, text and all.',
+        fields: [{ key: 'chapter', label: 'Chapter', type: 'select', options: options }], ok: 'Move it',
+        onOk: function (v) { return arrange({ action: 'section-to-chapter', id: section.id, chapter: v.chapter }, function () { select(section.id); }); } });
+    }
+    function merge(section) {
+      dialog({ title: 'Join ' + section.name + ' to the section before', intro: 'Its paragraphs become the end of the section before it, and the section itself goes. Nothing in the text is deleted.',
+        ok: 'Join them', onOk: function () { return arrange({ action: 'merge-section', id: section.id }); } });
+    }
+    function deleteChapter(chapter) {
+      dialog({ title: 'Delete ' + chapter.title, intro: 'Only a chapter with nothing written in it can be deleted here; one with text says so and stays.',
+        ok: 'Delete it', onOk: function () { return arrange({ action: 'delete-chapter', id: chapter.id }); } });
+    }
+    function move(kind, id, delta) {
+      return arrange({ action: kind === 'chapter' ? 'move-chapter' : 'move-section', id: id, delta: String(delta) }).catch(function (e) { status(e.message); });
+    }
+
+    // ---- Import ----
+    function importFrom() {
+      var from = '';
+      var d = dialog({ title: 'Import from another project',
+        intro: 'Bring in presets, symbols (with their glossary entries), rules (record types and their records) and aliases from another Domain Source project. Nothing is taken out of it.',
+        fields: [{ key: 'folder', label: 'The other project\u2019s folder', type: 'folder', onPick: function (p) { scan(p); } }],
+        ok: 'Look', onOk: function (v) { return scan(v.folder, true).then(function () { return false; }); } });
+      function scan(folder, fromOk) {
+        return post('/api/import/scan', { from: folder }).then(function (items) { from = folder; d.close(); choose(items); }, function (e) { if (fromOk) throw e; d.error(e.message); });
+      }
+      function choose(items) {
+        var boxes = [], groups = { type: 'Rules (record types)', preset: 'Presets', symbol: 'Symbols', aliases: 'Aliases' };
+        var holder = el('div');
+        ['type', 'preset', 'symbol', 'aliases'].forEach(function (kind) {
+          var list = items.filter(function (i) { return i.kind === kind; });
+          if (!list.length) return;
+          var box = el('div', { className: 'list' });
+          list.forEach(function (i) {
+            var cb = el('input', { type: 'checkbox' }); cb.dataset.kind = i.kind; cb.dataset.name = i.name;
+            boxes.push(cb);
+            box.appendChild(el('label', {}, [cb, ' ' + i.label + (i.kind === 'type' || i.kind === 'aliases' ? ' (' + i.count + ')' : '') + ' ', i.exists ? el('span', { className: 'have', textContent: 'this project has one' }) : null]));
+          });
+          var all = el('button', { type: 'button', textContent: 'all', onclick: function () { box.querySelectorAll('input').forEach(function (c) { c.checked = true; }); } });
+          holder.appendChild(el('div', { className: 'group' }, [groups[kind], all]));
+          holder.appendChild(box);
+        });
+        var replace = el('input', { type: 'checkbox' });
+        holder.appendChild(el('label', { style: 'display:block;margin-top:0.4rem' }, [replace, ' Replace what this project already has by the same name']));
+        dialog({ title: 'Import from ' + from, fields: [{ type: 'node', node: holder }], ok: 'Bring them in',
+          onOk: function () {
+            var pick = function (k) { return boxes.filter(function (c) { return c.checked && c.dataset.kind === k; }).map(function (c) { return c.dataset.name; }); };
+            var body = { from: from, presets: pick('preset'), symbols: pick('symbol'), types: pick('type'), aliases: pick('aliases').length > 0, replace: replace.checked };
+            if (!body.presets.length && !body.symbols.length && !body.types.length && !body.aliases) throw new Error('Tick something to bring in.');
+            return post('/api/import', body).then(function (res) {
+              presets.refresh(); loadProject();
+              message('Imported', res.ids || [res.message], res.problems);
+            });
+          } });
+      }
+    }
+
+    // ---- Build ----
+    function check(fix) {
+      post('/api/check', { fix: fix ? 'true' : '' }).then(function (r) {
+        var lines = (r.done || []).slice();
+        lines.push(r.errors + ' error(s), ' + r.warnings + ' warning(s).');
+        var t = r.tidy;
+        if (!fix && (t.ids || t.unplaced || t.aliases))
+          lines.push('Check and tidy would: ' + [t.ids ? 'give ' + t.ids + ' block(s) an ID' : '', t.unplaced ? 'place ' + t.unplaced + ' block(s) in a section' : '', t.aliases ? 'write ' + t.aliases + ' alias(es) out in full' : ''].filter(Boolean).join(', ') + '.');
+        message(fix ? 'Checked and tidied' : 'Check', lines, r.problems);
+      }).catch(function (e) { status(e.message); });
+    }
+    function build() {
+      post('/api/build').then(function (r) {
+        var d = message(r.ok ? 'Built' : 'Not built', [r.message, r.ok ? 'The page and the JSON bundle are in the project\u2019s out folder.' : ''], r.problems);
+        if (r.ok) d.body.appendChild(el('button', { textContent: 'Open the built page', onclick: openBuilt }));
+      }).catch(function (e) { status(e.message); });
+    }
+    function openBuilt() { post('/api/open-built').then(function (r) { status(r.message); }, function (e) { status(e.message); }); }
+
+    // ---- Help ----
+    function guide(anchor) {
+      var f = $('guide-frame');
+      var url = '/guide' + (anchor ? '#' + anchor : '');
+      if (f.getAttribute('src') !== url) f.src = url;
+      $('guide-back').hidden = false;
+    }
+    $('guide-close').addEventListener('click', function () { $('guide-back').hidden = true; });
+    $('guide-back').addEventListener('click', function (ev) { if (ev.target === $('guide-back')) $('guide-back').hidden = true; });
+
+    // ---- the menus themselves ----
+    function items(name) {
+      var t = target(), sec = t.section, ch = t.chapter;
+      switch (name) {
+        case 'file': return [
+          ['New project\u2026', newProject], ['Open a project\u2026', openProject, 'Ctrl+O'], '-',
+          ['head', 'Recent']].concat(app.recent.length ? app.recent.slice(0, 5).map(function (r) {
+            return [r, function () { post('/api/project/open', { folder: r }).then(function () { location.reload(); }, function (e) { status(e.message); }); }];
+          }) : [['note', 'None yet.']]).concat(['-', ['note', 'Everything saves as you go: each change is written to the project\u2019s files the moment you make it. This project: ' + app.root]]);
+        case 'arrange': return [
+          ['New chapter\u2026', function () { newChapter(ch); }],
+          ['New section\u2026', function () { if (need(ch, 'a chapter or section')) newSection(ch, sec); }, null, !ch],
+          ['New sidebar in this section\u2026', function () { if (need(sec, 'a section')) newSidebar(sec); }, null, !sec], '-',
+          ['Rename\u2026', function () { var x = sec || t.sidebar; if (x) rename(x.kind, x.id, x.name); else if (ch) rename('chapter', ch.id, ch.title); else need(null, 'a chapter, section or sidebar'); }, 'F2', !(sec || t.sidebar || ch)],
+          ['Move section up', function () { move('section', sec.id, -1); }, 'Alt+\u2191', !sec],
+          ['Move section down', function () { move('section', sec.id, 1); }, 'Alt+\u2193', !sec],
+          ['Move section to another chapter\u2026', function () { moveToChapter(sec); }, null, !sec],
+          ['Join section to the one before\u2026', function () { merge(sec); }, null, !sec], '-',
+          ['Move chapter up', function () { move('chapter', ch.id, -1); }, null, !ch],
+          ['Move chapter down', function () { move('chapter', ch.id, 1); }, null, !ch],
+          ['Delete an empty chapter\u2026', function () { deleteChapter(ch); }, null, !ch], '-',
+          ['note', 'Tip: right-click a chapter or section in the project tree for the same choices.']];
+        case 'import': return [['From another project\u2026', importFrom], '-',
+          ['note', 'Presets, symbols, rules (record types with their records) and aliases. New presets can also be made in the Format tab, and symbols in its Glossary tab.']];
+        case 'build': return [
+          ['Check the project', function () { check(false); }],
+          ['Check and tidy', function () { check(true); }],
+          ['Build the book', build, 'Ctrl+B'], ['Open the built page', openBuilt], '-',
+          ['note', 'Tidy gives new blocks their IDs, puts blocks that are in no section into one, and writes aliases out in full. Build makes out/index.html and the JSON bundle.']];
+        case 'help': return [['User guide', function () { guide(); }, 'F1'], ['Right-click and keys', function () { guide('keys'); }], ['If something goes wrong', function () { guide('trouble'); }], '-',
+          ['note', 'Domain Source, the editor for the Domain rulebook. Your work is plain files in the project folder; the window only edits them.']];
+      }
+      return [];
+    }
+    function show(list, x, y, holder) {
+      var m = holder || $('topmenu');
+      m.textContent = '';
+      list.forEach(function (it) {
+        if (it === '-') { m.appendChild(el('hr')); return; }
+        if (it[0] === 'note') { m.appendChild(el('div', { className: 'note', textContent: it[1] })); return; }
+        if (it[0] === 'head') { m.appendChild(el('div', { className: 'head', textContent: it[1] })); return; }
+        var b = el('button', { disabled: !!it[3], onclick: function () { hide(); it[1](); } }, [it[2] ? el('span', { className: 'key', textContent: it[2] }) : null, it[0]]);
+        m.appendChild(b);
+      });
+      m.style.left = x + 'px'; m.style.top = y + 'px';
+      m.hidden = false;
+    }
+    function hide() {
+      $('topmenu').hidden = true;
+      if (open) { open.classList.remove('open'); open = null; }
+    }
+    $('menubar').addEventListener('click', function (ev) {
+      var b = ev.target.closest('button');
+      if (!b) return;
+      ev.stopPropagation();
+      if (open === b) { hide(); return; }
+      hide();
+      open = b; b.classList.add('open');
+      var r = b.getBoundingClientRect();
+      loadApp().then(function () { if (open === b) show(items(b.dataset.menu), r.left, r.bottom + 2); });
+    });
+    $('menubar').addEventListener('mouseover', function (ev) {
+      var b = ev.target.closest('button');
+      if (open && b && b !== open) { var r = b.getBoundingClientRect(); open.classList.remove('open'); open = b; b.classList.add('open'); show(items(b.dataset.menu), r.left, r.bottom + 2); }
+    });
+    document.addEventListener('click', function (ev) { if (!$('topmenu').contains(ev.target)) hide(); });
+
+    // The project tree's right-click menu.
+    $('tree').addEventListener('contextmenu', function (ev) {
+      var b = ev.target.closest('button[data-kind]');
+      if (!b) return;
+      ev.preventDefault();
+      var kind = b.dataset.kind, id = b.dataset.id, list = [];
+      if (kind === 'publication') list = [['Rename\u2026', function () { rename('publication', id, project.title); }], ['New chapter\u2026', function () { newChapter(null); }]];
+      if (kind === 'chapter') {
+        var c = project.chapters.filter(function (x) { return x.id === id; })[0];
+        list = [['Rename\u2026', function () { rename('chapter', c.id, c.title); }], ['New section at the end\u2026', function () { newSection(c, null); }],
+                ['New chapter after this\u2026', function () { newChapter(c); }], '-',
+                ['Move up', function () { move('chapter', c.id, -1); }], ['Move down', function () { move('chapter', c.id, 1); }], '-',
+                ['Delete if empty\u2026', function () { deleteChapter(c); }]];
+      }
+      if (kind === 'section') {
+        var c2 = chapterOf(id), s = c2.sections.filter(function (x) { return x.id === id; })[0];
+        list = [['Rename\u2026', function () { rename('section', s.id, s.name); }], ['New section after this\u2026', function () { newSection(c2, s); }],
+                ['New sidebar here\u2026', function () { newSidebar(s); }], '-',
+                ['Move up', function () { move('section', s.id, -1); }], ['Move down', function () { move('section', s.id, 1); }],
+                ['Move to another chapter\u2026', function () { moveToChapter(s); }], ['Join to the section before\u2026', function () { merge(s); }]];
+      }
+      if (kind === 'sidebar') {
+        var c3 = chapterOf(id), sb = c3.sidebars.filter(function (x) { return x.id === id; })[0];
+        list = [['Rename\u2026', function () { rename('sidebar', sb.id, sb.name); }], ['Change its look in the Preset tab', function () { select(sb.id); }]];
+      }
+      hide();
+      show(list, ev.clientX, ev.clientY);
+    });
+
+    // Keys: F1 the guide, Ctrl+O open, Ctrl+B build, F2 rename, Alt+arrows move the picked section.
+    document.addEventListener('keydown', function (ev) {
+      if (!$('dialog-back').hidden) return;
+      if (ev.key === 'Escape' && !$('guide-back').hidden) { $('guide-back').hidden = true; return; }
+      if (ev.key === 'Escape') hide();
+      if (ev.key === 'F1') { ev.preventDefault(); guide(); }
+      var typing = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '') || editor.active();
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'o') { ev.preventDefault(); loadApp().then(openProject); }
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'b' && !typing) { ev.preventDefault(); build(); }
+      if (ev.key === 'F2' && !typing) { ev.preventDefault(); var t = target(), x = t.section || t.sidebar; if (x) rename(x.kind, x.id, x.name); else if (t.chapter) rename('chapter', t.chapter.id, t.chapter.title); }
+      if (ev.altKey && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && !typing) { var s2 = target().section; if (s2) { ev.preventDefault(); move('section', s2.id, ev.key === 'ArrowUp' ? -1 : 1); } }
+    });
+    loadApp();
+    return { guide: guide, dialog: dialog };
+  })();
 
   display.load();
   loadProject().then(function () {
