@@ -1,0 +1,33 @@
+# Schema for outcome records: the six result tiers (Failure to Epic Super), each a symbol
+# with its glossary entry. Symbols and placeholder colors: Matt, 2026-12-22.
+type: outcome
+prefix: outcome.
+folder: data/outcomes
+label: Outcomes
+fields:
+  id:
+    type: id
+    required: true
+  name:
+    type: string
+    required: true
+    note: The text drawn after the icon wherever the outcome is referenced.
+  symbol:
+    type: symbol
+    note: The SVG file under symbols/ drawn before the name.
+  color:
+    type: color
+    note: >
+      The whole symbol's color, icon and text. Leave it out to draw in the text color around it.
+  icon_color:
+    type: color
+    note: Optional. Only when the icon is marked out with a color of its own; color still covers the text.
+  text_color:
+    type: color
+    note: Optional. Only when the text is marked out with a color of its own; color still covers the icon.
+  style:
+    type: preset
+    note: The inline preset that formats the symbol (default domain, the one BODY, MIND and EGO use).
+  summary:
+    type: text
+    note: The glossary entry's text.

@@ -5,7 +5,7 @@ public sealed class FieldSpec
 {
     /// <summary>The field types a schema may use.</summary>
     public static readonly string[] Types =
-        ["id", "string", "text", "markup", "color", "int", "roll", "list", "ref", "refs", "choice", "object", "symbol"];
+        ["id", "string", "text", "markup", "color", "int", "roll", "list", "ref", "refs", "choice", "object", "symbol", "preset"];
 
     public required string Name { get; init; }
     public required string Type { get; init; }
@@ -68,6 +68,8 @@ public sealed class Schema
     public required string Prefix { get; init; }
     public required string Folder { get; init; }
     public required string File { get; init; }
+    /// <summary>The heading over this type's entries in the glossary ("Outcomes"), from the schema's label.</summary>
+    public required string Label { get; init; }
     public List<FieldSpec> Fields { get; } = new();
 }
 
@@ -121,7 +123,8 @@ public sealed class DataStore
                 diags.Error(rel, 0, "A schema needs type, prefix and folder.");
                 continue;
             }
-            var schema = new Schema { Type = type, Prefix = prefix, Folder = folder, File = rel };
+            var label = map.Str("label") ?? char.ToUpperInvariant(type[0]) + type[1..] + "s";
+            var schema = new Schema { Type = type, Prefix = prefix, Folder = folder, File = rel, Label = label };
             schema.Fields.AddRange(FieldSpec.ParseAll(map.Map("fields"), rel, "", diags));
             store.Schemas[type] = schema;
         }

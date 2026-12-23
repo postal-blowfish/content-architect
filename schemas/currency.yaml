@@ -1,0 +1,33 @@
+# Schema for currency records: Inspiration, skill points and feature points, each a symbol
+# with its glossary entry. Symbols and the shared placeholder color: Matt, 2026-12-22.
+type: currency
+prefix: currency.
+folder: data/currencies
+label: Currencies
+fields:
+  id:
+    type: id
+    required: true
+  name:
+    type: string
+    required: true
+    note: The text drawn after the icon wherever the currency is referenced.
+  symbol:
+    type: symbol
+    note: The SVG file under symbols/ drawn before the name.
+  color:
+    type: color
+    note: >
+      The whole symbol's color, icon and text. Leave it out to draw in the text color around it.
+  icon_color:
+    type: color
+    note: Optional. Only when the icon is marked out with a color of its own; color still covers the text.
+  text_color:
+    type: color
+    note: Optional. Only when the text is marked out with a color of its own; color still covers the icon.
+  style:
+    type: preset
+    note: The inline preset that formats the symbol (default domain, the one BODY, MIND and EGO use).
+  summary:
+    type: text
+    note: The glossary entry's text.

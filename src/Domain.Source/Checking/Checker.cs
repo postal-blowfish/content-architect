@@ -120,9 +120,11 @@ public static partial class Checker
         }
     }
 
-    /// <summary>What the derived values (resilience and restoration focus) still wait on.</summary>
+    /// <summary>What the derived values (resilience and restoration focus) still wait on, and symbols still without glossary text.</summary>
     static void CheckDerived(SourceRepo repo, DiagnosticBag d)
     {
+        foreach (var rec in repo.Data.Records.Values.Where(r => r.Has("symbol") && r.Get("summary") is null && r.Schema.Fields.Any(f => f.Name == "summary")))
+            d.Info(rec.File, 0, $"{rec.Id} has no summary yet, so its glossary entry has no text.");
         foreach (var dom in repo.Data.OfType("domain"))
             foreach (var (field, focus) in new[] { ("life_pool", "resilience"), ("energy_pool", "restoration") })
                 if (dom.Get(field) is null)
@@ -156,7 +158,7 @@ public static partial class Checker
                 case "int" when !int.TryParse(value.ToString(), out _):
                     d.Error(rec.File, 0, $"{at} should be a whole number, not {value}.");
                     break;
-                case "string" or "text" or "markup" or "color" or "id" or "roll" or "ref" or "choice" or "symbol" when text is null:
+                case "string" or "text" or "markup" or "color" or "id" or "roll" or "ref" or "choice" or "symbol" or "preset" when text is null:
                     d.Error(rec.File, 0, $"{at} should be text.");
                     break;
                 case "color" when !HexColor().IsMatch(text!):
@@ -181,6 +183,12 @@ public static partial class Checker
                     break;
                 case "symbol" when Symbols.TryLoad(repo.Root, text!, out var problem) is null:
                     d.Error(rec.File, 0, $"{at} is {text}, but {problem}.");
+                    break;
+                case "preset" when !repo.Theme.Presets.TryGetValue(text!, out var preset):
+                    d.Error(rec.File, 0, $"{at} is {text}, which isn't a preset in theme.yaml.");
+                    break;
+                case "preset" when repo.Theme.Presets[text!].Kind != PresetKinds.Inline:
+                    d.Error(rec.File, 0, $"{at} is {text}, a {repo.Theme.Presets[text!].Kind} preset; a symbol needs an inline preset, like domain.");
                     break;
             }
         }

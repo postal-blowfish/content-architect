@@ -3,6 +3,7 @@
 type: attribute
 prefix: attr.
 folder: data/attributes
+label: Attributes
 fields:
   id:
     type: id

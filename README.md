@@ -48,7 +48,10 @@ Each schema under `schemas/` lists its fields. A new record type is a new schema
 | `ref`, `refs` | One record ID, or a list; `to:` gives the prefix (or prefixes) it must point at |
 | `choice` | One of `values:` |
 | `symbol` | An SVG file in `symbols/` or a subfolder, like `body.svg` or `attributes/physique.svg`; check confirms it exists and can be drawn |
+| `preset` | The name of an inline preset in theme.yaml, like `domain` (a symbol's `style`) |
 | `object` | Fields of its own, under `fields:` |
+
+A schema's `label:` is the heading over its entries in the glossary ("Outcomes").
 
 `required: true` makes a field required. A `ref` with `default_per_target: true` means every
 record it can point at needs one record of this type with the same slug pointing back

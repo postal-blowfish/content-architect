@@ -65,6 +65,9 @@ public static class PageAssets
 
         .glossary { margin-top: 6rem; clear: both; }
         .glossary dl { margin: 0; }
+        .glossary-group { margin: 1.6rem 0 0.4rem; }
+        .sample-line { margin: 0.5rem 0; }
+        .sample-label { font-weight: 600; margin-right: 0.3em; }
         .glossary-entry { padding: 0.7rem 0.9rem; border-left: 4px solid var(--domain-color, #bfa877); margin: 0.8rem 0; border-radius: 3px; }
         .glossary-entry:target { background: #f4edda; }
         .glossary-entry dt { font-family: var(--role-header-font); font-weight: 700; color: var(--domain-color, inherit); }

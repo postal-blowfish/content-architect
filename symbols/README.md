@@ -25,14 +25,14 @@ Symbols in a subfolder are named with their folder: `symbol: attributes/physique
   Attribute records name these, and they have no color of their own: each attribute draws in
   its domain's color, so recoloring BODY recolors Physique and Talent too. First drafts; the
   hand and the knight are rough freehand.
-- **`outcomes/`** (Matt, 2026-12-22): the six result tiers. No records name them yet, so the
-  colors below are only noted here. Every shape has to read in black and white.
+- **`outcomes/`** (Matt, 2026-12-22): the six result tiers, named by the `outcome.` records in
+  `data/outcomes/`. Every shape has to read in black and white.
 - **`currency/`** (Matt, 2026-12-22): Inspiration a coin with a slot, Skill point a square token
-  with a keyhole, Feature a fir tree. Cut-outs are real holes, so they show the page color. No
-  records name them yet; all three share one color.
+  with a keyhole, Feature a fir tree, named by the `currency.` records in `data/currencies/`.
+  Cut-outs are real holes, so they show the page color. All three share one color.
 
-Placeholder colors for the symbols without records (exact shades are Matt's to set later,
-in the editor):
+Placeholder colors, set on the outcome and currency records (exact shades are Matt's to set
+later, in the editor):
 
 | Symbol | File | Color |
 |---|---|---|
@@ -45,4 +45,15 @@ in the editor):
 | Inspiration, Skill point, Feature | `currency/*.svg` | `#2a9fc9` (sky blue) |
 
 `check` confirms every file here can be drawn, named by a record or not, and the JSON bundle
-carries all of them, so the game and helper can draw the outcomes and currencies already.
+carries all of them.
+
+## Symbols and the glossary
+
+Any record with a `symbol` field is a symbol: references to it (`@[outcome.messy]`) draw the icon
+and the name in its color, and it gets a glossary entry, whose text is its `summary`. Its address
+is its place in the glossary: entries are grouped by type, under each schema's `label`. A symbol
+that isn't a rules record is a `term.` record (`data/terms/`).
+
+- `color` colors the whole symbol, icon and text. To mark out one part with a color of its own,
+  add `icon_color` or `text_color`; `color` still covers the rest.
+- `style` names the inline preset that formats it (default `domain`).

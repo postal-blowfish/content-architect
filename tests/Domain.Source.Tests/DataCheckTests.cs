@@ -170,8 +170,19 @@ public class DataCheckTests
     [Fact]
     public void A_symbol_file_no_record_names_is_still_checked()
     {
-        var diags = CheckAfter(r => File.WriteAllText(Path.Combine(r, "symbols", "outcomes", "messy.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M0 0\"/></svg>"));
-        Assert.Contains(diags, d => d.Severity == Severity.Error && d.File == "symbols/outcomes/messy.svg" && d.Message.Contains("needs a viewBox"));
+        var diags = CheckAfter(r => File.WriteAllText(Path.Combine(r, "symbols", "outcomes", "unused.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M0 0\"/></svg>"));
+        Assert.Contains(diags, d => d.Severity == Severity.Error && d.File == "symbols/outcomes/unused.svg" && d.Message.Contains("needs a viewBox"));
+    }
+
+    [Fact]
+    public void A_symbols_style_must_be_an_inline_preset()
+    {
+        var missing = CheckAfter(r => File.AppendAllText(Path.Combine(r, "data", "outcomes", "messy.yaml"), "style: shiny\n"));
+        Assert.Contains(missing, d => d.Severity == Severity.Error && d.Message.Contains("outcome.messy.style is shiny, which isn't a preset"));
+        var wrongKind = CheckAfter(r => File.AppendAllText(Path.Combine(r, "data", "outcomes", "messy.yaml"), "style: sidebar\n"));
+        Assert.Contains(wrongKind, d => d.Severity == Severity.Error && d.Message.Contains("needs an inline preset"));
+        var fine = CheckAfter(r => File.AppendAllText(Path.Combine(r, "data", "outcomes", "messy.yaml"), "style: domain\n"));
+        Assert.DoesNotContain(fine, d => d.Severity == Severity.Error);
     }
 
     [Fact]

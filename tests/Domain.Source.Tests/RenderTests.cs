@@ -113,7 +113,51 @@ public class RenderTests
         Assert.Contains("<use href=\"#symbol-attributes-physique\"/></svg><span class=\"word\">Physique</span>", physique);
         Assert.Matches("href=\"#glossary-attr.empathy\"[^>]*--domain-color: #3a8a4c", html);   // EGO's green
         Assert.Single(Regex.Matches(html, "<symbol id=\"symbol-attributes-physique\" viewBox="));
-        Assert.Matches("id=\"glossary-attr.physique\" style=\"--domain-color: #0a7d3c\"", html);
+        Assert.Matches("id=\"glossary-attr.physique\"[^>]* style=\"--domain-color: #0a7d3c\"", html);
+    }
+
+    [Fact]
+    public void Outcomes_and_currencies_draw_as_symbols_with_glossary_groups()
+    {
+        var root = TestRepo.Copy();
+        var passage = Path.Combine(root, "text", "ch01-branching", "unique.passage");
+        File.WriteAllText(passage, File.ReadAllText(passage) + "\nA @[outcome.messy] result costs @[currency.inspiration]. ^p.tst2\n");
+
+        var html = Render(root);
+        Assert.Matches("<a class=\"domain-ref preset-domain\" href=\"#glossary-outcome.messy\"[^>]*--domain-color: #cf6420[^>]*>" +
+                       "<svg class=\"glyph symbol\"[^>]*><use href=\"#symbol-outcomes-messy\"/></svg><span class=\"word\">Messy</span></a>", html);
+        Assert.Contains("href=\"#glossary-currency.inspiration\"", html);
+        var glossary = html[html.IndexOf("id=\"glossary\"", StringComparison.Ordinal)..];
+        Assert.Contains("<h3 class=\"header glossary-group\">Outcomes</h3>", glossary);
+        Assert.Contains("<h3 class=\"header glossary-group\">Currencies</h3>", glossary);
+        Assert.True(glossary.IndexOf(">Currencies<", StringComparison.Ordinal) < glossary.IndexOf(">Domains<", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_symbol_can_mark_out_its_icon_or_its_text_with_a_color_of_its_own()
+    {
+        var root = TestRepo.Copy();
+        var body = Path.Combine(root, "data", "domains", "body.yaml");
+        File.WriteAllText(body, File.ReadAllText(body) + "icon_color: \"#112233\"\n");
+        var mind = Path.Combine(root, "data", "domains", "mind.yaml");
+        File.WriteAllText(mind, File.ReadAllText(mind) + "text_color: \"#445566\"\n");
+
+        var html = Render(root);
+        var bodyRef = Regex.Match(html, "<a class=\"domain-ref preset-domain\" href=\"#glossary-domain.body\"[^>]*>(.*?)</a>").Value;
+        Assert.Contains("--domain-color: #b0442c", bodyRef);                    // the word keeps the whole symbol's color
+        Assert.Matches("<svg class=\"glyph symbol\"[^>]*style=\"[^\"]*; color: #112233\"", bodyRef);
+        var mindRef = Regex.Match(html, "<a class=\"domain-ref preset-domain\" href=\"#glossary-domain.mind\"[^>]*>(.*?)</a>").Value;
+        Assert.Contains("<span class=\"word\" style=\"color: #445566\">MIND</span>", mindRef);
+        Assert.DoesNotContain("; color:", mindRef);
+    }
+
+    [Fact]
+    public void The_symbol_sample_shows_every_symbol_and_its_glossary_entry()
+    {
+        var html = HtmlRenderer.RenderSymbolSample(SourceRepo.Load(TestRepo.RealRoot));
+        Assert.Equal(18, Regex.Matches(html, "<a class=\"domain-ref").Count);   // 3 domains, 6 attributes, 6 outcomes, 3 currencies
+        Assert.Equal(18, Regex.Matches(html, "class=\"glossary-entry\"").Count);
+        Assert.Contains("<use href=\"#symbol-currency-skill-point\"/>", html);
     }
 
     [Fact]

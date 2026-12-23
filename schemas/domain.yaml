@@ -4,6 +4,7 @@
 type: domain
 prefix: domain.
 folder: data/domains
+label: Domains
 fields:
   id:
     type: id
@@ -25,6 +26,15 @@ fields:
     type: color
     required: true
     note: The color of the domain's word and symbol everywhere. Change it here, any time.
+  icon_color:
+    type: color
+    note: Optional. Only when the icon is marked out with a color of its own; color still covers the word.
+  text_color:
+    type: color
+    note: Optional. Only when the word is marked out with a color of its own; color still covers the icon.
+  style:
+    type: preset
+    note: The inline preset that formats the domain's word and symbol (default domain).
   summary:
     type: text
     required: true

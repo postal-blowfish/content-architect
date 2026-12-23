@@ -318,14 +318,14 @@ public sealed class HtmlRenderer
             glossary.Add(rec);
             if (Mark(rec) is { } mark)
             {
-                // A record with a symbol (BODY, MIND, EGO) draws as symbol + styled word, with its summary on hover.
+                // A record with a symbol (BODY, Physique, Messy) draws as symbol + styled word, with its summary on hover.
                 var word = r.Label ?? rec.Name;
                 var summary = rec.Get("summary");
                 var tip = summary is null ? "" :
                     $"<span class=\"tip\" role=\"tooltip\"><b>{Enc(rec.Name)}</b> {Enc(summary)}</span>";
-                return $"<a class=\"domain-ref preset-domain\" href=\"#glossary-{Attr(rec.Id)}\" data-ref=\"{Attr(rec.Id)}\"" +
+                return $"<a class=\"domain-ref preset-{Attr(StyleOf(rec))}\" href=\"#glossary-{Attr(rec.Id)}\" data-ref=\"{Attr(rec.Id)}\"" +
                        $" style=\"--domain-color: {Attr(ColorOf(rec) ?? "inherit")}\">" +
-                       $"{mark}<span class=\"word\">{Enc(word)}</span>{tip}</a>";
+                       $"{mark}{Word(rec, word)}{tip}</a>";
             }
             return $"<a class=\"ref\" href=\"#glossary-{Attr(rec.Id)}\" data-ref=\"{Attr(rec.Id)}\">{Enc(r.Label ?? rec.Name)}</a>";
         }
@@ -358,15 +358,48 @@ public sealed class HtmlRenderer
     void RenderGlossary(StringBuilder html)
     {
         if (glossary.Count == 0) return;
-        html.Append("<section class=\"glossary\" id=\"glossary\">\n<h2 class=\"headline\">Glossary</h2>\n<dl>\n");
-        foreach (var rec in glossary.OrderBy(r => r.Schema.Type).ThenBy(r => r.Id))
+        html.Append("<section class=\"glossary\" id=\"glossary\">\n<h2 class=\"headline\">Glossary</h2>\n");
+        GlossaryEntries(glossary, html);
+        html.Append("</section>\n");
+    }
+
+    /// <summary>The entries, grouped under each type's label (Domains, Outcomes...), the groups and entries in ID order.</summary>
+    void GlossaryEntries(IEnumerable<Record> records, StringBuilder html)
+    {
+        foreach (var group in records.GroupBy(r => r.Schema).OrderBy(g => g.Key.Label, StringComparer.Ordinal))
         {
-            var color = ColorOf(rec) is { } c ? $" style=\"--domain-color: {Attr(c)}\"" : "";
-            var glyph = Mark(rec) ?? "";
-            html.Append($"<div class=\"glossary-entry\" id=\"glossary-{Attr(rec.Id)}\"{color}>" +
-                        $"<dt>{glyph}{Enc(rec.Name)}</dt><dd>{Enc(rec.Get("summary") ?? rec.Get("text") ?? "")}</dd></div>\n");
+            html.Append($"<h3 class=\"header glossary-group\">{Enc(group.Key.Label)}</h3>\n<dl>\n");
+            foreach (var rec in group.OrderBy(r => r.Id, StringComparer.Ordinal))
+            {
+                var color = ColorOf(rec) is { } c ? $" style=\"--domain-color: {Attr(c)}\"" : "";
+                var glyph = Mark(rec);
+                var name = glyph is null ? Enc(rec.Name) : glyph + Word(rec, rec.Name);
+                html.Append($"<div class=\"glossary-entry\" id=\"glossary-{Attr(rec.Id)}\" data-ref=\"{Attr(rec.Id)}\"{color}>" +
+                            $"<dt>{name}</dt><dd>{Enc(rec.Get("summary") ?? rec.Get("text") ?? "")}</dd></div>\n");
+            }
+            html.Append("</dl>\n");
         }
-        html.Append("</dl>\n</section>\n");
+    }
+
+    /// <summary>
+    /// Every record with a symbol, as a reference in running text and as its glossary entry: the
+    /// format editor's Glossary tab shows this, so a symbol can be seen before any text uses it.
+    /// </summary>
+    public static string RenderSymbolSample(SourceRepo repo, HtmlOptions? options = null)
+    {
+        options ??= new HtmlOptions();
+        var r = new HtmlRenderer(repo, options.Theme);
+        var records = repo.Data.Records.Values.Where(x => x.Has("symbol")).ToList();
+        var body = new StringBuilder();
+        if (records.Count == 0)
+            body.Append("<p class=\"sample-note\">No symbols yet.</p>");
+        foreach (var group in records.GroupBy(x => x.Schema).OrderBy(g => g.Key.Label, StringComparer.Ordinal))
+            body.Append($"<p class=\"body first sample-line\"><span class=\"sample-label\">{Enc(group.Key.Label)}:</span> " +
+                        string.Join(", ", group.OrderBy(x => x.Id, StringComparer.Ordinal).Select(x => r.Ref(new RefLink(x.Id, null)))) + "</p>\n");
+        body.Append("<section class=\"glossary\">\n");
+        r.GlossaryEntries(records, body);
+        body.Append("</section>\n");
+        return r.Document("Symbols", "page sample", r.SymbolDefs() + body, options);
     }
 
     // ---- Symbols --------------------------------------------------------------------
@@ -376,6 +409,15 @@ public sealed class HtmlRenderer
     /// belongs to a domain and has no color of its own (the attributes), its domain's color. So
     /// recoloring BODY recolors Physique and Talent too.
     /// </summary>
+    /// <summary>The inline preset that formats a record's symbol: its style field, else domain.</summary>
+    static string StyleOf(Record rec) => rec.Get("style") ?? "domain";
+
+    /// <summary>The word after the symbol, in its own color when the record marks the text out with one.</summary>
+    static string Word(Record rec, string word) =>
+        rec.Get("text_color") is { } c
+            ? $"<span class=\"word\" style=\"color: {Attr(c)}\">{Enc(word)}</span>"
+            : $"<span class=\"word\">{Enc(word)}</span>";
+
     string? ColorOf(Record rec) =>
         rec.Get("color") ??
         (rec.Get("domain") is { } d && repo.Data.TryGet(d, out var domain) ? domain.Get("color") : null);
@@ -390,11 +432,14 @@ public sealed class HtmlRenderer
         {
             symbols[sym.Slug] = sym;
             var width = (sym.Aspect).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
-            return $"<svg class=\"glyph symbol\" aria-hidden=\"true\" viewBox=\"{Attr(sym.ViewBox)}\" style=\"width: calc(var(--symbol-height) * {width})\">" +
+            return $"<svg class=\"glyph symbol\" aria-hidden=\"true\" viewBox=\"{Attr(sym.ViewBox)}\" style=\"width: calc(var(--symbol-height) * {width}){IconColor(rec)}\">" +
                    $"<use href=\"#symbol-{Attr(sym.Slug)}\"/></svg>";
         }
-        return rec.Get("glyph") is { } g ? $"<span class=\"glyph\" aria-hidden=\"true\">{Enc(g)}</span>" : null;
+        return rec.Get("glyph") is { } g ? $"<span class=\"glyph\" aria-hidden=\"true\"{(IconColor(rec) is { Length: > 0 } ic ? $" style=\"{ic[2..]}\"" : "")}>{Enc(g)}</span>" : null;
     }
+
+    /// <summary>"; color: #..." when the record marks the icon out with a color of its own, else empty.</summary>
+    static string IconColor(Record rec) => rec.Get("icon_color") is { } c ? $"; color: {Attr(c)}" : "";
 
     readonly Dictionary<string, SvgSymbol?> loaded = new();
     SvgSymbol? Load(string name) =>
