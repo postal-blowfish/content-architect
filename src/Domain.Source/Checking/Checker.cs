@@ -10,6 +10,8 @@ public sealed class CheckResult
     public DiagnosticBag Diagnostics { get; } = new();
     /// <summary>Blocks the writer left without an ID; IdWriter can add them.</summary>
     public List<(Passage Passage, Block Block)> MissingIds { get; } = new();
+    /// <summary>Blocks in a chapter's paragraphs.txt that no section or sidebar lists; check without --no-fix places them.</summary>
+    public List<(Chapter Chapter, Block Block)> Unplaced { get; } = new();
     /// <summary>Files that write an alias (@[body]); check without --no-fix writes the full address.</summary>
     public List<(string File, int Uses)> AliasUses { get; } = new();
 }
@@ -50,10 +52,23 @@ public static partial class Checker
 
         foreach (var passage in repo.Passages)
         {
-            var expectedPrefix = passage.Chapter is null ? null : $"passage.{passage.Chapter.Id.Split('.').Last()}.";
+            var expectedPrefix = passage.Chapter is null || passage.IsSection ? null : $"passage.{passage.Chapter.Id.Split('.').Last()}.";
             if (expectedPrefix is not null && passage.Id.Length > 0 && !passage.Id.StartsWith(expectedPrefix))
                 d.Warn(passage.File, 2, $"Passage ID {passage.Id} doesn't start with {expectedPrefix}.");
             CheckBlocks(repo, index, passage, passage.Blocks, parent: null, result);
+        }
+
+        // Blocks in a chapter's paragraphs.txt that no section lists: not built until one does.
+        foreach (var chapter in repo.Book.Chapters.Where(c => c.Loose is { Blocks.Count: > 0 }))
+        {
+            var loose = chapter.Loose!;
+            CheckBlocks(repo, index, loose, loose.Blocks, parent: null, result);
+            foreach (var b in loose.Blocks)
+            {
+                result.Unplaced.Add((chapter, b));
+                d.Warn(loose.File, b.Line, (b.Id is null ? "A new block" : b.Id) +
+                       " isn't in any section, so it isn't built; check places it in the section of the block before it.");
+            }
         }
         return result;
     }

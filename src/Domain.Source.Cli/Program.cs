@@ -18,6 +18,8 @@ const string Usage = """
                        [--title TEXT]              tags; TO defaults to the files as they are now
       domainsrc format [--root DIR] [--port N]     open the format editor for theme.yaml presets
                        [--no-open]
+      domainsrc migrate [--root DIR]               move passage files to the chapter layout: paragraphs.txt
+                                                   plus section and sidebar files, keeping every ID
 
     The root is found by walking up from the current folder to the one holding theme.yaml.
     """;
@@ -53,6 +55,19 @@ switch (command)
             return 1;
         }
         return Commands.Notes(root, revs[0], revs.ElementAtOrDefault(1), Opt("--title"));
+    case "migrate":
+        try
+        {
+            var report = Domain.Source.Prose.Migrator.Run(root);
+            Console.WriteLine($"Moved {report.Chapters} chapter(s) to the section layout: {report.Sections} section(s), " +
+                              $"{report.Sidebars} sidebar(s)" + (report.IdsAdded > 0 ? $", after adding {report.IdsAdded} missing ID(s)" : "") + ".");
+            return Commands.Check(root, fix: false);
+        }
+        catch (InvalidOperationException ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 1;
+        }
     case "format":
         var port = int.TryParse(Opt("--port"), out var p) ? p : 5170;
         await new FormatServer(root, port).RunAsync(openBrowser: !Flag("--no-open"));
@@ -83,6 +98,18 @@ namespace Domain.Source.Cli
                 else
                 {
                     Console.WriteLine($"{result.MissingIds.Count} block(s) have no ID; run check without --no-fix to add them.");
+                }
+            }
+            if (result.Unplaced.Count > 0)
+            {
+                if (fix)
+                {
+                    var placed = Domain.Source.Prose.SectionFiles.PlaceUnlisted(SourceRepo.Load(root));
+                    Console.WriteLine($"Placed {placed} new block(s) in the section of the block before each.");
+                }
+                else
+                {
+                    Console.WriteLine($"{result.Unplaced.Count} block(s) aren't in any section; run check without --no-fix to place them.");
                 }
             }
             if (result.AliasUses.Count > 0)
@@ -161,7 +188,8 @@ namespace Domain.Source.Cli
         static int Summary(DiagnosticBag diags, SourceRepo repo)
         {
             var passages = repo.Passages.Count();
-            Console.WriteLine($"{repo.Data.Records.Count} records, {repo.Book.Chapters.Count} chapters, {passages} passages: " +
+            var kind = repo.Book.Chapters.All(c => c.UsesSections) ? "sections" : "passages";
+            Console.WriteLine($"{repo.Data.Records.Count} records, {repo.Book.Chapters.Count} chapters, {passages} {kind}: " +
                               $"{diags.ErrorCount} error(s), {diags.WarningCount} warning(s).");
             return diags.HasErrors ? 1 : 0;
         }

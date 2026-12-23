@@ -22,10 +22,11 @@ public static partial class IdWriter
         var used = new SourceIndex(repo).AllIds();
         int added = 0;
 
-        foreach (var group in missing.GroupBy(m => m.Passage))
+        // Sections of one chapter share its paragraphs.txt, so group by file, not by passage.
+        foreach (var group in missing.GroupBy(m => m.Passage.FullPath))
         {
-            var passage = group.Key;
-            var lines = passage.Lines.ToArray();
+            var passages = group.Select(g => g.Passage).Distinct().ToList();
+            var lines = passages[0].Lines.ToArray();
             foreach (var (_, block) in group)
             {
                 var id = block is Heading h ? HeadingId(h, used) : RandomId(used, random);
@@ -34,10 +35,10 @@ public static partial class IdWriter
                 block.Id = id;
                 added++;
             }
-            passage.Lines = lines;
-            var original = File.ReadAllText(passage.FullPath);
+            foreach (var p in passages) p.Lines = lines;
+            var original = File.ReadAllText(group.Key);
             var newline = original.Contains("\r\n") ? "\r\n" : "\n";
-            File.WriteAllText(passage.FullPath, string.Join(newline, lines), new UTF8Encoding(false));
+            File.WriteAllText(group.Key, string.Join(newline, lines), new UTF8Encoding(false));
         }
         return added;
     }

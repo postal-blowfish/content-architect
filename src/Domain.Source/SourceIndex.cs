@@ -37,6 +37,15 @@ public sealed class SourceIndex
                     if (b is Heading h) Add(b.Id, new Target(Heading: h), p.File, b.Line);
                 }
             }
+            // Blocks no section lists aren't built, but their IDs are taken all the same.
+            if (ch.Loose is { } loose)
+                foreach (var b in loose.AllBlocks().Where(b => b.Id is not null))
+                {
+                    if (Blocks.TryGetValue(b.Id!, out var prev))
+                        Duplicates.Add((b.Id!, loose.File, b.Line, $"{prev.Passage.File}:{prev.Block.Line}"));
+                    else
+                        Blocks[b.Id!] = (loose, b);
+                }
         }
     }
 

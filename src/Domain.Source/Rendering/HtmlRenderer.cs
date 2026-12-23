@@ -132,6 +132,11 @@ public sealed class HtmlRenderer
         foreach (var passage in chapter.Passages)
         {
             html.Append($"<div class=\"passage\" id=\"{Attr(passage.Id)}\">\n");
+            if (passage.Headline is { } headline)
+            {
+                html.Append($"<h2 class=\"headline\">{Inlines(InlineParser.Parse(headline))}</h2>\n");
+                state.First = true;
+            }
             RenderBlocks(passage.Blocks, html, state, inContainer: false);
             html.Append("</div>\n");
         }

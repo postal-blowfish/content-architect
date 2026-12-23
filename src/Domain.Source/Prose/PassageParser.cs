@@ -68,6 +68,10 @@ public static partial class PassageParser
         return passage;
     }
 
+    /// <summary>The blocks of a file with no front matter: a chapter's paragraphs.txt.</summary>
+    public static List<Block> ParseBody(string[] lines, string file, DiagnosticBag diags) =>
+        ParseBlocks(lines, 0, lines.Length, file, diags);
+
     static List<Block> ParseBlocks(string[] lines, int start, int end, string file, DiagnosticBag diags)
     {
         var blocks = new List<Block>();
@@ -84,7 +88,7 @@ public static partial class PassageParser
                 int j = i;
                 while (j < end && !lines[j].Contains("-->")) j++;
                 if (j >= end) { diags.Error(file, i + 1, "Comment never closes with -->."); j = end - 1; }
-                blocks.Add(new Comment { Text = string.Join("\n", lines[i..(j + 1)]), Line = i + 1, IdLine = i });
+                blocks.Add(new Comment { Text = string.Join("\n", lines[i..(j + 1)]), Line = i + 1, IdLine = i, EndLine = j });
                 i = j + 1;
                 continue;
             }
@@ -106,6 +110,7 @@ public static partial class PassageParser
                     Id = fence.Groups["id"].Success ? fence.Groups["id"].Value : null,
                     Line = i + 1,
                     IdLine = i,
+                    EndLine = Math.Min(close, end - 1),
                 };
                 container.Children.AddRange(ParseBlocks(lines, i + 1, close, file, diags));
                 blocks.Add(container);
@@ -133,6 +138,7 @@ public static partial class PassageParser
                     Id = id,
                     Line = i + 1,
                     IdLine = i,
+                    EndLine = i,
                 });
                 i++;
                 continue;
@@ -150,6 +156,7 @@ public static partial class PassageParser
                     Id = id,
                     Line = i + 1,
                     IdLine = i,
+                    EndLine = i,
                 });
                 i++;
                 continue;
@@ -176,7 +183,7 @@ public static partial class PassageParser
                 }
                 var (lastText, id) = SplitId(items[^1]);
                 items[^1] = lastText;
-                var list = new ListBlock { Ordered = ordered, Start = startNum, Id = id, Line = first + 1, IdLine = i - 1 };
+                var list = new ListBlock { Ordered = ordered, Start = startNum, Id = id, Line = first + 1, IdLine = i - 1, EndLine = i - 1 };
                 foreach (var it in items) list.Items.Add(InlineParser.Parse(it.Trim()));
                 blocks.Add(list);
                 continue;
@@ -209,6 +216,7 @@ public static partial class PassageParser
                     Id = id,
                     Line = first + 1,
                     IdLine = i - 1,
+                    EndLine = i - 1,
                 });
             }
         }

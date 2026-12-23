@@ -7,8 +7,10 @@ namespace Domain.Source.Styling;
 /// <summary>One place the text names a preset: a [style] tag or a ::: container.</summary>
 public sealed record Usage(Passage Passage, Block Block)
 {
-    public string File => Passage.File;
-    public int Line => Block.Line;
+    /// <summary>A sidebar file's box: the preset is named in the sidebar file, not in the text.</summary>
+    public Sidebar? Sidebar => Block is Container { IdLine: < 0 } c ? Passage.Chapter?.Sidebars.FirstOrDefault(s => s.Id == c.Id) : null;
+    public string File => Sidebar?.File ?? Passage.File;
+    public int Line => Sidebar is null ? Block.Line : 0;
     public override string ToString() => $"{File}:{Line}";
 }
 
@@ -39,10 +41,21 @@ public static class PresetUsage
         int changed = 0;
         var tag = new Regex(@"^(\s*)\[" + Regex.Escape(from) + @"\]");
         var fence = new Regex(@"^(\s*:{3,}\s*)" + Regex.Escape(from) + @"(?=\s|\^|$)");
-        foreach (var group in Find(repo, from).GroupBy(u => u.Passage))
+        var uses = Find(repo, from);
+        foreach (var u in uses.Where(u => u.Sidebar is not null))
         {
-            var passage = group.Key;
-            var lines = passage.Lines.ToArray();
+            var path = Path.Combine(repo.Root, u.Sidebar!.File);
+            var lines = System.IO.File.ReadAllText(path).Replace("\r\n", "\n").TrimEnd('\n').Split('\n').ToList();
+            var at = lines.FindIndex(l => l.StartsWith("preset:"));
+            if (at >= 0) lines[at] = "preset: " + to; else lines.Add("preset: " + to);
+            System.IO.File.WriteAllText(path, string.Join("\n", lines) + "\n", new UTF8Encoding(false));
+            changed++;
+        }
+        // Sections of one chapter share its paragraphs.txt, so group by file, not by passage.
+        foreach (var group in uses.Where(u => u.Sidebar is null).GroupBy(u => u.Passage.FullPath))
+        {
+            var passages = group.Select(g => g.Passage).Distinct().ToList();
+            var lines = passages[0].Lines.ToArray();
             foreach (var u in group)
             {
                 if (u.Block is Paragraph)
@@ -57,10 +70,10 @@ public static class PresetUsage
                 }
                 changed++;
             }
-            passage.Lines = lines;
-            var original = System.IO.File.ReadAllText(passage.FullPath);
+            foreach (var p in passages) p.Lines = lines;
+            var original = System.IO.File.ReadAllText(group.Key);
             var nl = original.Contains("\r\n") ? "\r\n" : "\n";
-            System.IO.File.WriteAllText(passage.FullPath, string.Join(nl, lines), new UTF8Encoding(false));
+            System.IO.File.WriteAllText(group.Key, string.Join(nl, lines), new UTF8Encoding(false));
         }
         return changed;
     }

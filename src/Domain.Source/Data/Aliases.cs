@@ -87,8 +87,10 @@ public static partial class Aliases
     static IEnumerable<string> TextFiles(SourceRepo repo)
     {
         if (repo.Data.Aliases.Count == 0) yield break;
-        foreach (var p in repo.Passages) yield return p.FullPath;
-        foreach (var r in repo.Data.Records.Values) yield return Path.Combine(repo.Root, r.File);
+        var files = repo.Passages.Select(p => p.FullPath)
+            .Concat(repo.Book.Chapters.Where(c => c.Loose is not null).Select(c => c.Loose!.FullPath))
+            .Concat(repo.Data.Records.Values.Select(r => Path.Combine(repo.Root, r.File)));
+        foreach (var f in files.Distinct()) yield return f;
     }
 
     /// <summary>Adds or changes one alias in data/aliases.yaml, keeping the file's comments.</summary>

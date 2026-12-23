@@ -25,6 +25,8 @@ public abstract class Block
     public int Line { get; init; }
     /// <summary>0-based index of the line that carries (or should carry) the trailing ^id.</summary>
     public int IdLine { get; init; }
+    /// <summary>0-based index of the block's last line (a container's closing fence), for moving text whole.</summary>
+    public int EndLine { get; init; }
     /// <summary>Whether this block gets an ID at all.</summary>
     public virtual bool HasId => true;
 }
@@ -74,15 +76,29 @@ public sealed class Comment : Block
 
 // ---- Tree -------------------------------------------------------------------
 
+/// <summary>
+/// A run of blocks in reading order: a passage file (the first layout) or a section (Milestone 3:
+/// a list of paragraph IDs in a section file, with the text in the chapter's paragraphs.txt).
+/// </summary>
 public sealed class Passage
 {
     public required string Id { get; set; }
-    public required string File { get; init; }        // repo-relative
+    /// <summary>The file the blocks' text is in, repo-relative: the .passage file, or the chapter's paragraphs.txt.</summary>
+    public required string File { get; init; }
     public required string FullPath { get; init; }
-    public required string[] Lines { get; set; }      // raw file lines, for the ID writer
+    /// <summary>The raw lines of File, for the ID writer. Sections of one chapter share the same array.</summary>
+    public required string[] Lines { get; set; }
     public List<Block> Blocks { get; } = new();
+    /// <summary>A passage's front matter, or a section file's fields.</summary>
     public Dictionary<string, object?> FrontMatter { get; init; } = new();
     public Chapter? Chapter { get; set; }
+    /// <summary>For a section: its .section file, repo-relative. Null for a passage file.</summary>
+    public string? SectionFile { get; init; }
+    /// <summary>The name shown to people (a section's name, else its first heading or file name).</summary>
+    public string Name { get; init; } = "";
+    /// <summary>A section's headline, drawn above its blocks when set.</summary>
+    public string? Headline { get; init; }
+    public bool IsSection => SectionFile is not null;
 
     public IEnumerable<Block> AllBlocks() => Walk(Blocks);
     static IEnumerable<Block> Walk(IEnumerable<Block> blocks)
@@ -96,6 +112,17 @@ public sealed class Passage
     }
 }
 
+/// <summary>A sidebar file: a container preset and the paragraph IDs it holds, placed where a section lists its ID.</summary>
+public sealed class Sidebar
+{
+    public required string Id { get; init; }
+    public required string File { get; init; }
+    public string Name { get; init; } = "";
+    public string Preset { get; init; } = "sidebar";
+    public List<string> BlockIds { get; } = new();
+    public Dictionary<string, object?> Fields { get; init; } = new();
+}
+
 public sealed class Chapter
 {
     public required string Id { get; init; }
@@ -105,11 +132,23 @@ public sealed class Chapter
     public required string File { get; init; }
     public List<Passage> Passages { get; } = new();
     public string DisplayTitle => Number is null ? Title : $"{Number}: {Title}";
+
+    /// <summary>For a chapter in sections: its paragraphs.txt, repo-relative. Null for passage files.</summary>
+    public string? ParagraphsFile { get; init; }
+    public List<Sidebar> Sidebars { get; } = new();
+    /// <summary>
+    /// Blocks in paragraphs.txt that no section or sidebar lists, in file order, so the check can
+    /// report them, give them IDs, and place them. Not built.
+    /// </summary>
+    public Passage? Loose { get; set; }
+    public bool UsesSections => ParagraphsFile is not null;
 }
 
 public sealed class Book
 {
     public string Id { get; init; } = "book";
     public string Title { get; init; } = "";
+    /// <summary>text/publication.yaml, or text/book.yaml before migrate.</summary>
+    public string File { get; init; } = "text/publication.yaml";
     public List<Chapter> Chapters { get; } = new();
 }
