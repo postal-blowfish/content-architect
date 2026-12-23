@@ -76,10 +76,11 @@ public class ThemeEditingTests
         var repo = SourceRepo.Load(root);
         Assert.DoesNotContain(Checker.Check(repo).Diagnostics, d => d.Severity != Severity.Info);
         Assert.Equal(6, Regex.Matches(HtmlRenderer.RenderPage(repo), "class=\"box preset-margin-note ").Count);
-        Assert.Contains("::: margin-note ^p.", File.ReadAllText(Path.Combine(root, "text", "ch02-essence", "tides.passage")));
+        // Sidebars name their preset in their sidebar file.
+        Assert.Contains("preset: margin-note\n", File.ReadAllText(Path.Combine(root, "text", "ch02-essence", "sidebars", "tides-sidebar.sidebar")));
 
         new ThemeEditor(root).RenamePreset("callout", "key-rule");
-        Assert.Contains("[key-rule] Roll a d12", File.ReadAllText(Path.Combine(root, "text", "ch02-essence", "basic-principle.passage")));
+        Assert.Contains("[key-rule] Roll a d12", File.ReadAllText(Path.Combine(root, "text", "ch02-essence", "paragraphs.txt")));
         Assert.Throws<ThemeEditException>(() => new ThemeEditor(root).RenamePreset("dropword", "opener"));
     }
 

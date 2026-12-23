@@ -7,18 +7,14 @@ namespace Domain.Source.Tests;
 /// <summary>Aliases: @[body] is shorthand for @[domain.body], and check writes the full address.</summary>
 public class AliasTests
 {
-    static string AddLine(string root, string line)
-    {
-        var passage = Path.Combine(root, "text", "ch01-branching", "unique.passage");
-        File.WriteAllText(passage, File.ReadAllText(passage) + "\n" + line + "\n");
-        return passage;
-    }
+    static string AddLine(string root, string line, string id) =>
+        TestRepo.AddBlocks(root, "ch01-branching", "unique", line, id);
 
     [Fact]
     public void An_alias_draws_like_the_full_address()
     {
         var root = TestRepo.Copy();
-        AddLine(root, "Lean on @[body] here. ^p.tst3");
+        AddLine(root, "Lean on @[body] here. ^p.tst3", "p.tst3");
         var repo = SourceRepo.Load(root);
         Assert.DoesNotContain(Checker.Check(repo).Diagnostics, d => d.Severity == Severity.Error);
         var html = HtmlRenderer.RenderPage(repo);
@@ -29,10 +25,10 @@ public class AliasTests
     public void Check_writes_aliases_as_full_addresses_and_leaves_the_rest()
     {
         var root = TestRepo.Copy();
-        var passage = AddLine(root, @"Use @[body], @[ mind |the mind], \@[ego] and @[domain.ego]. ^p.tst4");
+        var passage = AddLine(root, @"Use @[body], @[ mind |the mind], \@[ego] and @[domain.ego]. ^p.tst4", "p.tst4");
         var repo = SourceRepo.Load(root);
         var result = Checker.Check(repo);
-        Assert.Contains(result.AliasUses, u => u.File == "text/ch01-branching/unique.passage" && u.Uses == 2);
+        Assert.Contains(result.AliasUses, u => u.File == "text/ch01-branching/paragraphs.txt" && u.Uses == 2);
 
         Assert.Equal(2, Aliases.ExpandInFiles(repo));
         Assert.EndsWith(@"Use @[domain.body], @[ domain.mind |the mind], \@[ego] and @[domain.ego]. ^p.tst4" + "\n", File.ReadAllText(passage));

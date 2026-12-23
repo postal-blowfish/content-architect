@@ -1,0 +1,6 @@
+# The sidebar box in The Basic Principle. Its paragraphs are in ../paragraphs.txt.
+id: p.b2a7
+name: The Basic Principle sidebar
+preset: sidebar
+blocks:
+  - p.n1gw

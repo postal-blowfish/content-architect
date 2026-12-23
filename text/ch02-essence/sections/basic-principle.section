@@ -1,0 +1,10 @@
+# Section of chapter 2, The Essence of Domain: its blocks in reading order, by ID.
+# The text is in ../paragraphs.txt.
+id: passage.essence.basic-principle
+name: The Basic Principle
+blocks:
+  - h.basic-principle
+  - p.ir83
+  - p.r4qy
+  - p.hu26
+  - p.b2a7

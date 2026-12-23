@@ -1,7 +1,7 @@
 id: chapter.essence
 number: 2
 title: The Essence of Domain
-passages:
+sections:
   - opening
   - basic-principle
   - perfect-rolls

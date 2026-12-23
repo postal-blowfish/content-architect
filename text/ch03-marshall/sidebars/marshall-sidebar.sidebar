@@ -1,0 +1,6 @@
+# The sidebar box in Marshall. Its paragraphs are in ../paragraphs.txt.
+id: p.b06y
+name: Marshall sidebar
+preset: sidebar
+blocks:
+  - p.skkr

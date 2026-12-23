@@ -1,0 +1,11 @@
+# Section of chapter 2, The Essence of Domain: its blocks in reading order, by ID.
+# The text is in ../paragraphs.txt.
+id: passage.essence.tides
+name: "The Tides of Chance: Fortune and Misfortune"
+blocks:
+  - h.tides
+  - p.hghr
+  - p.r5y5
+  - p.yyov
+  - p.tg76
+  - p.a1fz

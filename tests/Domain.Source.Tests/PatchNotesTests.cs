@@ -22,7 +22,7 @@ public class PatchNotesTests
         Edit(root, "data/powers/uppercut.yaml", "cost: 3", "cost: 4");
         Edit(root, "data/powers/uppercut.yaml", "tags: [melee, strike]", "tags: [melee, strike, stun]");
         Edit(root, "data/creatures/ash-wolf.yaml", "stamina: 18", "stamina: 20");
-        Edit(root, "text/ch03-marshall/foes.passage", "A sample creature", "A test creature");
+        Edit(root, "text/ch03-marshall/paragraphs.txt", "A sample creature", "A test creature");
         File.Delete(Path.Combine(root, "data/powers/psion-two.yaml"));
         Edit(root, "data/classes/psion.yaml", ", power.psion-two]", "]");
         File.WriteAllText(Path.Combine(root, "data/dispositions/test.yaml"), "id: disposition.test\nname: Test\nsummary: Test.\n");

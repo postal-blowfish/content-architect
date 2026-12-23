@@ -18,6 +18,24 @@ static class TestRepo
         return dest;
     }
 
+    /// <summary>
+    /// Writes blocks at the end of a chapter's paragraphs.txt and lists the given IDs at the end of
+    /// one of its sections, the way the editor will. Returns the paragraphs.txt path.
+    /// </summary>
+    public static string AddBlocks(string root, string chapter, string section, string text, params string[] ids)
+    {
+        var dir = Path.Combine(root, "text", chapter);
+        var paragraphs = Path.Combine(dir, "paragraphs.txt");
+        File.AppendAllText(paragraphs, "\n" + text + "\n");
+        var sectionFile = Path.Combine(dir, "sections", section + ".section");
+        foreach (var id in ids)
+        {
+            var last = File.ReadAllText(sectionFile).TrimEnd('\n').Split('\n')[^1].TrimStart(' ', '-');
+            Domain.Source.Prose.SectionFiles.InsertBlock(sectionFile, id, last);
+        }
+        return paragraphs;
+    }
+
     static void CopyDir(string from, string to)
     {
         Directory.CreateDirectory(to);

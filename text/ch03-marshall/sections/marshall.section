@@ -1,0 +1,11 @@
+# Section of chapter 3, The Marshall: its blocks in reading order, by ID.
+# The text is in ../paragraphs.txt.
+id: passage.marshall.marshall
+name: Marshall
+blocks:
+  - h.marshall
+  - p.e5u7
+  - p.rq1w
+  - p.om8v
+  - p.e1yg
+  - p.b06y

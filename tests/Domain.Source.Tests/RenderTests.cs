@@ -102,8 +102,7 @@ public class RenderTests
     public void An_attribute_draws_its_symbol_in_its_domains_color()
     {
         var root = TestRepo.Copy();
-        var passage = Path.Combine(root, "text", "ch01-branching", "unique.passage");
-        File.WriteAllText(passage, File.ReadAllText(passage) + "\nRoll @[attr.physique] or @[attr.empathy]. ^p.tst1\n");
+        TestRepo.AddBlocks(root, "ch01-branching", "unique", "Roll @[attr.physique] or @[attr.empathy]. ^p.tst1", "p.tst1");
         var body = Path.Combine(root, "data", "domains", "body.yaml");
         File.WriteAllText(body, File.ReadAllText(body).Replace("#b0442c", "#0a7d3c"));
 
@@ -120,8 +119,7 @@ public class RenderTests
     public void Outcomes_and_currencies_draw_as_symbols_with_glossary_groups()
     {
         var root = TestRepo.Copy();
-        var passage = Path.Combine(root, "text", "ch01-branching", "unique.passage");
-        File.WriteAllText(passage, File.ReadAllText(passage) + "\nA @[outcome.messy] result costs @[currency.inspiration]. ^p.tst2\n");
+        TestRepo.AddBlocks(root, "ch01-branching", "unique", "A @[outcome.messy] result costs @[currency.inspiration]. ^p.tst2", "p.tst2");
 
         var html = Render(root);
         Assert.Matches("<a class=\"domain-ref preset-domain\" href=\"#glossary-outcome.messy\"[^>]*--domain-color: #cf6420[^>]*>" +

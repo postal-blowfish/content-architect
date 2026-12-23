@@ -1,0 +1,6 @@
+# The endnote box in Powers. Its paragraphs are in ../paragraphs.txt.
+id: p.gfg9
+name: Powers endnote
+preset: endnote
+blocks:
+  - p.c562

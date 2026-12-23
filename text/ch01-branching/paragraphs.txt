@@ -1,0 +1,73 @@
+<!-- Every paragraph, list, heading and table of chapter 1, Branching Into New Domains, each ending in its ID.
+     The files in sections/ and sidebars/ list which go where. -->
+
+<!-- Section: What is roleplaying? -->
+
+<!-- sidebar: in sidebars/roleplaying-sidebar.sidebar -->
+
+Dear reader, as you embark on this journey through the tangled forests of Domain, remember: like the mightiest sequoia, understanding grows from the tiniest seed of curiosity. Let's plant that seed together, shall we? ^p.fa1d
+
+# What is roleplaying? ^h.roleplaying
+
+Imagine, if you will, a grand tapestry of tales, woven not by a single hand, but by many - each thread a decision, each color a character's voice. That, my eager apprentice, is the essence of roleplaying in Domain. ^p.wfgm
+
+Here, you and your fellow adventurers will craft stories as intricate as the root systems of ancient trees, with one among you - the Domain Master (DM) - serving as the nurturing soil from which your narrative will sprout and flourish. The DM breathes life into the world around you, while you and your companions control individual characters, your choices branching out to shape the very fabric of the unfolding epic. ^p.qtck
+
+But in Domain, this storytelling takes on new dimensions - quite literally. As you navigate the challenges that await, you'll find your tale colored by the interplay of @[domain.body], @[domain.mind], and @[domain.ego]. These three fundamental forces are the sun, water, and earth that nourish our game world, manifesting in ways both subtle as a dewdrop and profound as an earthquake. ^p.nihq
+
+<!-- Section: What makes Domain unique? -->
+
+# What makes Domain unique? ^h.unique
+
+Domain distinguishes itself through a three-fold approach to character capabilities, much like how a tree grows not just in height, but in width and depth as well. Unlike systems that confine characters to a single trunk of attributes or the rigid branches of classes, Domain allows your creations to flourish across three distinct yet interconnected spheres: ^p.mpj6
+
+1. @[domain.body]: The physical realm, sturdy as the redwood's heartwood, encompassing strength, agility, and endurance.
+2. @[domain.mind]: The cognitive domain, branching like the oak's countless leaves, covering intellect, perception, and knowledge.
+3. @[domain.ego]: The sphere of self, flexible as the birch's slender limbs, governing willpower, charisma, and sense of identity. ^p.oi4t
+
+<!-- sidebar: in sidebars/unique-sidebar.sidebar -->
+
+<!-- art: sketch of three intertwined trees (lives in the page layout, not the prose) -->
+
+@[domain.body], @[domain.mind], @[domain.ego] - a tripod of triumph, a trinity of trials. Like the mighty redwood, the wise oak, and the resilient birch, each offers its own strengths to the forest of possibility. ^p.usn9
+
+This tripartite system allows your character to grow in complexity like a centuries-old tree. A challenge that seems as insurmountable as a sheer cliff face when viewed through the lens of @[domain.body] might yield to the clever application of @[domain.mind], or crumble before the unwavering force of @[domain.ego]. ^p.ljqi
+
+Moreover, Domain introduces a dynamic injury and recovery system that mirrors the intricacy of these three spheres. Characters don't simply shed abstract "hit points" like falling leaves. Instead, they may suffer specific impairments to @[domain.body], @[domain.mind], or @[domain.ego] - each as unique as a tree's gnarled knot, with its own consequences and methods of healing. ^p.php5
+
+<!-- Section: How to use this book -->
+
+# How to use this book ^h.using-this-book
+
+Consider this tome your field guide to the vast wilderness of Domain. Here's how to navigate its winding paths: ^p.quns
+
+:::: table ^p.meci
+::: cell ^p.qcki
+- **Core Rules** (Chapters 2-6): The roots of our system. Familiarize yourself with these before venturing further into the forest.
+- **Character Foundation** (Chapter 3): Here we'll cultivate the seed of your character, nurturing it with the rich soils of DNA, Domains, Abilities, and Backgrounds.
+- **Character Development** (Chapter 4): Watch your sapling grow, branching out with Skills and Features.
+- **Provisioning** (Chapter 5): Equip your character like a tree arming itself against the seasons, with Armor, Weapons, and other vital equipment.
+- **Channeling** (Chapter 6): Delve into the mystical sap of Domain - the basic rules of channeling and various powers. ^p.a5ti
+:::
+::: cell ^p.togh
+- **Adventuring** (Chapter 7): Explore time and maintenance costs, services, weather effects, currency, social encounters, traps, riddles, and in-depth skill applications.
+- **Combat** (Chapter 8): All you need to know about conflict resolution in Domain.
+- **The Rest** (Chapter 9): A guide to the appendices, cataloguing additional resources and quick references. ^p.ms79
+:::
+::: cell ^p.pqvo
+- **The Long Game** (Chapter 10): The art of adventure creation, running the game, building tension, and staying ahead of player challenges.
+- **An Even Longer Game** (Chapter 11): Guidance for higher-level play and world-building.
+- **Making it Yours** (Chapter 12): Customizing rules, creating new items, magic, and game elements.
+- **You Can Be Random Too** (Chapter 13): Tables and tools for generating content on the fly.
+- **Everything Else I Know That Can Help** (Chapter 14): Additional resources, including books, games, and digital content to enhance your Domain experience. ^p.j03j
+:::
+::: cell ^p.b0lx
+- Appendices: Quick references for spells, equipment effects, condition types, and more. ^p.d3hr
+:::
+::::
+
+Keep an eye out for quick-reference charts scattered throughout like helpful trail markers, and don't miss the additional insights sprouting in the margins - they often offer practical applications or deeper roots into specific concepts. ^p.hyx9
+
+<!-- endnote: in sidebars/using-this-book-endnote.sidebar -->
+
+Remember, dear reader, Domain is as flexible as a young sapling. As you grow more familiar with its core, feel free to bend and shape these rules to best suit the unique ecosystem of your gaming group. Now, let us step into the lush realms of @[domain.body], @[domain.mind], and @[domain.ego] - a forest of infinite possibility awaits! ^p.vrao

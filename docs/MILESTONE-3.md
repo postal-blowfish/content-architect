@@ -13,7 +13,21 @@ Slice 1 (symbols and the glossary) is built, on Matt's go-ahead ("Push and start
 - **Black and white:** `build --mono`, and a switch in the format editor's previews.
 - **Glossary panel:** the format editor's Glossary tab, until the window exists (slice 3).
 
-Slices 2 to 6 wait. Outcomes and currencies have no glossary text yet.
+Slice 2 (project structure) is built, on Matt's go-ahead ("Start slice 2"):
+- **Files:** `text/publication.yaml` (was book.yaml); each chapter folder holds
+  `chapter.yaml` (section order), `paragraphs.txt`, `sections/*.section` and
+  `sidebars/*.sidebar`, as P3 describes.
+- **Migrate:** `domainsrc migrate` moved all three chapters (13 sections, 8 sidebars and end
+  notes) with every ID kept; the page and bundle came out byte for byte the same. Tables stay
+  boxes in the paragraph file.
+- **Check:** reports bad, repeated or nested IDs in a section, unused section and sidebar
+  files, and paragraphs no section lists; without --no-fix it places a hand-typed paragraph in
+  the section of the block before it.
+- **Not yet:** layout files (the hardcover pages) wait for the print renderer; section
+  properties beyond name and headline wait for slice 5. Migrated sections keep their
+  `passage.` IDs; new sections' codenames come with the drag box (P5).
+
+Slices 3 to 6 wait. Outcomes and currencies have no glossary text yet.
 
 Matt put the content editor ahead of the data editors on 2026-12-22, so this
 takes the Milestone 3 slot. Valuations and record editors, the old Milestone 3,
@@ -299,6 +313,9 @@ spelling checks, and editing with other people.
 - A new symbol in the Glossary tab can be a term, an outcome, a currency or a domain; attributes
   need a domain and a short name, so they're edited there but not created.
 - Inline presets still can't be created, so for now `style` can only name `domain`.
+- Slice 2: the section order lives in chapter.yaml (`sections:`) until layouts exist, and
+  migrate turned sidebars and end notes into sidebar files but left tables in the paragraph
+  file. The paragraph file keeps a comment line naming each section, for reading it by hand.
 - Aliases live in one file, `data/aliases.yaml`, and `check` rewrites a
   hand-typed alias to the full address.
 - A part marked out with its own color is stored as its own optional field

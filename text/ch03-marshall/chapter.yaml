@@ -4,7 +4,7 @@
 id: chapter.marshall
 number: 3
 title: The Marshall
-passages:
+sections:
   - marshall
   - powers
   - foes

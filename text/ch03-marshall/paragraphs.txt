@@ -1,0 +1,53 @@
+<!-- Every paragraph, list, heading and table of chapter 3, The Marshall, each ending in its ID.
+     The files in sections/ and sidebars/ list which go where. -->
+
+<!-- Section: Marshall -->
+
+# Marshall ^h.marshall
+
+<!-- art: half-page Marshall illustration (lives in the page layout, not the prose) -->
+
+Placeholder text. *You are not the greatest warrior in the field, but without you they don't reach their full potential.* The @[class.marshall] is a @[domain.body] leader that leans on @[domain.ego], and it gets more powerful the less it does itself. ^p.e5u7
+
+[callout] Most of the Marshall's power lands while other people are acting. ^p.rq1w
+
+Playing a Marshall should feel like commanding soldiers: ^p.om8v
+
+- letting an ally move farther, or cancelling difficult terrain for them
+- giving up your own resources to make an ally's attack land
+- adding to an ally's defensive moves ^p.e1yg
+
+<!-- sidebar: in sidebars/marshall-sidebar.sidebar -->
+
+The Marshall's signature move is @[power.uppercut|the uppercut], and its role power is @[power.rallying-call]. Both are described under @[sec.marshall.powers]. ^p.skkr
+
+<!-- Section: Powers -->
+
+## Powers ^sec.marshall.powers
+
+Uppercut costs **{power.uppercut.cost}** @[pool.stamina] and lands with {roll:power.uppercut}. A plain test of nerve is {roll:2d20 + TAL}. ^p.lli5
+
+@@card[power.uppercut] ^p.e6k4
+
+@@card[power.rallying-call] ^p.ehof
+
+:::: table ^p.pj1b
+::: cell ^p.euik
+- **Uppercut:** {power.uppercut.cost} @[pool.stamina] ^p.iw0j
+:::
+::: cell ^p.zmfe
+- **Rallying Call:** {power.rallying-call.cost} @[pool.stamina] ^p.m7zg
+:::
+::::
+
+<!-- endnote: in sidebars/powers-endnote.sidebar -->
+
+Every number in this chapter is a placeholder from the sample data. ^p.c562
+
+<!-- Section: Foes -->
+
+## Foes ^sec.marshall.foes
+
+A sample creature to try the Marshall against: ^p.nbzk
+
+@@statblock[creature.ash-wolf] ^p.cj2r

@@ -11,13 +11,34 @@ Domain Source: the whole Domain RPG, rules data and prose, in one repository. Se
 ```
 data/         one YAML record per file, a folder per type (data/domains/body.yaml)
 schemas/      one schema per record type (schemas/domain.yaml)
-text/         book.yaml gives chapter order; each chapter is a folder of .passage files
+text/         publication.yaml gives the title and chapter order; each chapter is a folder (below)
 theme.yaml    type roles (fonts, sizes) and the named style presets
-symbols/      SVG symbols records point at (the BODY, MIND and EGO symbols)
+symbols/      SVG symbols records point at (domains, attributes, outcomes, currencies)
 fonts/        the three typefaces and their licenses
 src/          Domain.Source (library) and Domain.Source.Cli (the domainsrc tool)
 tests/        xUnit tests
 ```
+
+## Chapters, sections and sidebars
+
+Each chapter is a folder under `text/`:
+
+```
+text/ch03-marshall/
+  chapter.yaml          id, number, title, and the section order
+  paragraphs.txt        every paragraph, list, heading and table, each ending in its ID (^p.k3f9)
+  sections/
+    powers.section      id, name, optional headline, and its blocks' IDs in reading order
+  sidebars/
+    powers-endnote.sidebar   id, name, its container preset, and the IDs it holds
+```
+
+The text lives once, in `paragraphs.txt`; a section is a list of IDs, so a paragraph moves to
+another section of the chapter by moving its ID, and the text stays put. A sidebar (or an end
+note) is drawn where a section lists the sidebar's ID. No section holds another section. A
+paragraph typed into `paragraphs.txt` by hand gets an ID from `check` and joins the section of
+the block before it. `domainsrc migrate` moved the old `.passage` files to this layout
+(2026-12-23), keeping every ID; passage files still load, so older releases work for `notes`.
 
 ## The domainsrc tool
 
@@ -28,6 +49,7 @@ dotnet run --project src/Domain.Source.Cli -- check     # check everything; adds
 dotnet run --project src/Domain.Source.Cli -- build     # check, then write out/index.html and out/domain-source.json
 dotnet run --project src/Domain.Source.Cli -- notes v0.7 # patch notes from a release (git tag) to now
 dotnet run --project src/Domain.Source.Cli -- format    # format editor at http://localhost:5170/
+dotnet run --project src/Domain.Source.Cli -- migrate   # move .passage chapters to the section layout
 dotnet test                                             # run the tests
 ```
 

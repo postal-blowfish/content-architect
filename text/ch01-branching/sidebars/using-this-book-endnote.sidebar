@@ -1,0 +1,6 @@
+# The endnote box in How to use this book. Its paragraphs are in ../paragraphs.txt.
+id: p.z8zl
+name: How to use this book endnote
+preset: endnote
+blocks:
+  - p.vrao

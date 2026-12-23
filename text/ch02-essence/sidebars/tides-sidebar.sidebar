@@ -1,0 +1,6 @@
+# The sidebar box in The Tides of Chance: Fortune and Misfortune. Its paragraphs are in ../paragraphs.txt.
+id: p.a1fz
+name: "The Tides of Chance: Fortune and Misfortune sidebar"
+preset: sidebar
+blocks:
+  - p.ol7l

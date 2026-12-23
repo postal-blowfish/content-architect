@@ -1,0 +1,10 @@
+# Section of chapter 1, Branching Into New Domains: its blocks in reading order, by ID.
+# The text is in ../paragraphs.txt.
+id: passage.branching.roleplaying
+name: "What is roleplaying?"
+blocks:
+  - p.eba5
+  - h.roleplaying
+  - p.wfgm
+  - p.qtck
+  - p.nihq

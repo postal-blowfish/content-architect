@@ -59,7 +59,7 @@ public class RepoTests
     public void Check_reports_broken_references_and_unknown_styles()
     {
         var root = TestRepo.Copy();
-        var path = Path.Combine(root, "text", "ch02-essence", "skills.passage");
+        var path = Path.Combine(root, "text", "ch02-essence", "paragraphs.txt");
         File.AppendAllText(path, "\n[shout] Hello @[domain.soul] and {domain.body.nope}.\n\n::: banner\nx\n:::\n");
         var diags = Checker.Check(SourceRepo.Load(root)).Diagnostics;
         Assert.Contains(diags, d => d.Message.Contains("[shout]"));
@@ -72,7 +72,7 @@ public class RepoTests
     public void Check_adds_missing_ids_to_the_files()
     {
         var root = TestRepo.Copy();
-        var path = Path.Combine(root, "text", "ch02-essence", "skills.passage");
+        var path = Path.Combine(root, "text", "ch02-essence", "paragraphs.txt");
         var baseline = Checker.Check(SourceRepo.Load(root)).MissingIds.Count;
         File.AppendAllText(path, "\nA new paragraph.\n\n## A New Header\n");
         var repo = SourceRepo.Load(root);

@@ -1,0 +1,6 @@
+# The sidebar box in Abilities: Resilience and Coordination. Its paragraphs are in ../paragraphs.txt.
+id: p.j0fr
+name: "Abilities: Resilience and Coordination sidebar"
+preset: sidebar
+blocks:
+  - p.km8r

@@ -1,0 +1,6 @@
+# The sidebar box in What is roleplaying?. Its paragraphs are in ../paragraphs.txt.
+id: p.eba5
+name: "What is roleplaying? sidebar"
+preset: sidebar
+blocks:
+  - p.fa1d

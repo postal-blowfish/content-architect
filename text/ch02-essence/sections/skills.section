@@ -1,0 +1,7 @@
+# Section of chapter 2, The Essence of Domain: its blocks in reading order, by ID.
+# The text is in ../paragraphs.txt.
+id: passage.essence.skills
+name: "Skills: Pillars of Expertise"
+blocks:
+  - h.skills
+  - p.g0va

@@ -1,0 +1,11 @@
+# Section of chapter 1, Branching Into New Domains: its blocks in reading order, by ID.
+# The text is in ../paragraphs.txt.
+id: passage.branching.unique
+name: "What makes Domain unique?"
+blocks:
+  - h.unique
+  - p.mpj6
+  - p.oi4t
+  - p.p3v6
+  - p.ljqi
+  - p.php5

@@ -1,0 +1,72 @@
+<!-- Every paragraph, list, heading and table of chapter 2, The Essence of Domain, each ending in its ID.
+     The files in sections/ and sidebars/ list which go where. -->
+
+<!-- Section: opening -->
+
+Welcome to the core of Domain. Here, we'll explore the fundamental mechanics that will serve as the foundation for all your adventures. These rules are the building blocks from which all the complexity and wonder of Domain will grow. ^p.x2vv
+
+<!-- Section: The Basic Principle -->
+
+# The Basic Principle ^h.basic-principle
+
+At its heart, Domain operates on a simple yet versatile principle: ^p.ir83
+
+[callout] Roll a d12, add your ability modifier, and compare it to a target. ^p.r4qy
+
+This straightforward mechanism is the seed from which all actions and outcomes in Domain will sprout. ^p.hu26
+
+<!-- sidebar: in sidebars/basic-principle-sidebar.sidebar -->
+
+Isn't it remarkable how such a simple action can lead to such complex and exciting outcomes? I never cease to be amazed by it. ^p.n1gw
+
+<!-- Section: Perfect Rolls: Moments of Triumph -->
+
+# Perfect Rolls: Moments of Triumph ^h.perfect-rolls
+
+When fortune favors you and your d12 shows its highest face, you've achieved a perfect roll. Each perfect roll grants you a temporary hero point. These points are the fuel for extraordinary actions, allowing you to perform impressive feats described in various action entries. ^p.af8j
+
+<!-- Section: Skills: Pillars of Expertise -->
+
+# Skills: Pillars of Expertise ^h.skills
+
+Skills in Domain not only provide you with special perks but also grant additional dice when making checks related to that skill. With each rank, your mastery deepens, providing a stronger foundation in your areas of expertise. ^p.g0va
+
+<!-- Section: Domains: The Three Facets of Being -->
+
+# Domains: The Three Facets of Being ^h.domains
+
+Your character is defined by three fundamental domains: ^p.l8lx
+
+- @[domain.body] - The physical realm
+- @[domain.mind] - The intellectual sphere
+- @[domain.ego] - The social aspect ^p.lull
+
+<!-- Section: Abilities: Resilience and Coordination -->
+
+# Abilities: Resilience and Coordination ^h.abilities
+
+From these three domains emerge six abilities: ^p.we9z
+
+- @[domain.body]: Physique, Talent
+- @[domain.mind]: Logic, Attention
+- @[domain.ego]: Empathy, Cunning ^p.o8g8
+
+<!-- sidebar: in sidebars/abilities-sidebar.sidebar -->
+
+These six abilities are like the primary colors on an artist's palette. How you blend and apply them will create the unique masterpiece that is your character. ^p.km8r
+
+<!-- Section: The Tides of Chance: Fortune and Misfortune -->
+
+# The Tides of Chance: Fortune and Misfortune ^h.tides
+
+Fortune and Misfortune are situational modifiers that influence your checks, representing the ebb and flow of chance in the world of Domain. ^p.hghr
+
+**Fortune adds extra dice to your roll**. Multiple sources of Fortune can stack, adding dice up to the rank of the skill being checked. ^p.r5y5
+
+**Misfortune cancels a success**, requiring that two of your rolled results must succeed instead of one. These cancellations work their way down from your highest roll, meaning even a perfect roll might be thwarted by Misfortune. ^p.yyov
+
+**Fortune and Misfortune naturally counteract each other**. If you have 2 Fortunes and 1 Misfortune, you'll roll with 1 Fortune - as if the opposing forces have found equilibrium. ^p.tg76
+
+<!-- sidebar: in sidebars/tides-sidebar.sidebar -->
+
+In my years of study, I've found that Fortune often favors the prepared mind. But never underestimate Misfortune's ability to teach valuable lessons. Some of my greatest insights have come from the most challenging situations. ^p.ol7l
