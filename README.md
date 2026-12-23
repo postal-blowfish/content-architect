@@ -106,7 +106,10 @@ The window has two tabs:
   properties panel in slice 5 (docs/MILESTONE-3.md).
 - **Format:** the format editor below, with all four of its tabs.
 
-A **Black and white** switch shows the preview as `build --mono` draws it. The window finds the
+Drag the handles between the panels to resize them (the tree and properties have one too); the
+sizes are kept for next time. The text panel is dark and set in Inconsolata, as the place where
+the typing goes. **Symbol check** swaps the preview for the symbol check page, and a **Black and
+white** switch shows the preview as `build --mono` draws it. The window finds the
 files from `--root DIR` (the shortcut passes it), the folder it starts in, the folder it sits in,
 or the folder it used last time. `domainsrc edit` shows the same editor in a browser.
 

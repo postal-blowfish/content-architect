@@ -15,24 +15,46 @@ public static class AppPage
 <meta charset="utf-8">
 <title>Domain Source</title>
 <style>
+  @font-face { font-family: 'Inconsolata'; src: url('/fonts/Inconsolata/Inconsolata-Regular.ttf') format('truetype'); font-weight: 400; }
+  @font-face { font-family: 'Inconsolata'; src: url('/fonts/Inconsolata/Inconsolata-Bold.ttf') format('truetype'); font-weight: 700; }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
-  body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: #221c12; background: #f2ede0; display: grid; grid-template-rows: auto 1fr; }
+  body { margin: 0; font: 14px/1.4 system-ui, sans-serif; color: #221c12; background: #8f8164; display: grid; grid-template-rows: auto 1fr; }
   header { display: flex; align-items: center; gap: 1rem; padding: 0.35rem 0.8rem; background: #2b2418; color: #fcf9f1; }
   header h1 { font-size: 0.95rem; margin: 0; font-weight: 600; }
   header .tabs { display: flex; gap: 0.2rem; }
-  header .tabs button { font: inherit; color: #e6dcc4; background: none; border: 1px solid transparent; border-radius: 4px; padding: 0.25rem 0.8rem; cursor: pointer; }
-  header .tabs button.on { background: #fcf9f1; color: #221c12; }
-  header label { display: flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; margin-left: auto; }
+  header button { font: inherit; color: #e6dcc4; background: none; border: 1px solid transparent; border-radius: 4px; padding: 0.25rem 0.8rem; cursor: pointer; }
+  header button.on { background: #fcf9f1; color: #221c12; }
+  header button.tool { border-color: #6b5d3d; font-size: 0.85rem; }
+  header .right { margin-left: auto; display: flex; align-items: center; gap: 0.8rem; }
+  header label { display: flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; }
   #status { font-size: 0.8rem; color: #cfc3a6; }
   .view { display: none; min-height: 0; }
   .view.on { display: grid; }
-  #write { grid-template-columns: 17rem minmax(18rem, 1fr) minmax(24rem, 1.35fr); }
+
+  /* Three panels with handles between them; the sizes are kept between sessions. */
+  #write { --left: 17rem; --middle: 1fr; --props: 15rem;
+           grid-template-columns: var(--left) 7px minmax(14rem, var(--middle)) 7px minmax(16rem, 1.35fr); }
   #format { grid-template-columns: 1fr; }
-  #format iframe, #preview { width: 100%; height: 100%; border: 0; }
-  .left { display: grid; grid-template-rows: 1fr auto; min-height: 0; border-right: 1px solid #d6c9a6; background: #faf7ef; }
-  .panel-title { font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: #7a6a48; margin: 0 0 0.4rem; font-weight: 600; }
-  #tree { overflow: auto; padding: 0.7rem 0.6rem 1rem; }
+  #format iframe { width: 100%; height: 100%; border: 0; }
+  .handle { background: #b9aa84; position: relative; z-index: 2; }
+  .handle:hover, .handle.active { background: #7a2e1c; }
+  .handle.v { cursor: col-resize; }
+  .handle.h { cursor: row-resize; }
+  .handle::after { content: ""; position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%); border-radius: 2px; }
+  .handle.v::after { width: 3px; height: 2.2rem; background: repeating-linear-gradient(#fcf9f1 0 3px, transparent 3px 6px); }
+  .handle.h::after { width: 2.2rem; height: 3px; background: repeating-linear-gradient(90deg, #fcf9f1 0 3px, transparent 3px 6px); }
+  body.dragging iframe { pointer-events: none; }
+  body.dragging { user-select: none; }
+
+  .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; padding: 0.45rem 0.8rem; border-bottom: 1px solid rgba(0,0,0,.12);
+                font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; }
+
+  /* Project tree and properties: parchment, with a divider and handle between them. */
+  .left { display: grid; grid-template-rows: 1fr 7px var(--props); min-height: 0; background: #faf7ef; }
+  .left .panel-head { color: #7a6a48; background: #f1e9d4; }
+  .tree-box, .props-box { display: grid; grid-template-rows: auto 1fr; min-height: 0; }
+  #tree { overflow: auto; padding: 0.5rem 0.6rem 1rem; }
   #tree details { margin: 0.15rem 0 0.35rem; }
   #tree summary { cursor: pointer; font-weight: 600; padding: 0.15rem 0.2rem; border-radius: 3px; }
   #tree ul { list-style: none; margin: 0.1rem 0 0.2rem; padding-left: 0.9rem; }
@@ -43,17 +65,27 @@ public static class AppPage
   #tree li button.on .count { color: #f0d9c8; }
   #tree .group { font-size: 0.78rem; color: #7a6a48; margin: 0.3rem 0 0 0.2rem; }
   #tree .warn { color: #b0442c; font-size: 0.82rem; padding: 0.1rem 0.35rem; }
-  #props { border-top: 1px solid #d6c9a6; padding: 0.7rem 0.8rem 0.9rem; max-height: 40vh; overflow: auto; }
-  #props dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.2rem 0.6rem; margin: 0; font-size: 0.85rem; }
-  #props dt { color: #7a6a48; }
-  #props dd { margin: 0; overflow-wrap: anywhere; }
-  #props .note { font-size: 0.78rem; color: #8c7b58; margin-top: 0.6rem; }
-  .middle { display: grid; grid-template-rows: auto 1fr; min-height: 0; border-right: 1px solid #d6c9a6; background: #fcf9f1; }
-  .middle .bar { padding: 0.6rem 0.9rem 0.4rem; border-bottom: 1px solid #e6dcc4; }
-  .middle .bar h2 { font-size: 1rem; margin: 0; }
-  .middle .bar .file { font-family: ui-monospace, monospace; font-size: 0.78rem; color: #7a6a48; }
-  #text { margin: 0; padding: 0.9rem 1rem 3rem; overflow: auto; white-space: pre-wrap; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #2e261a; }
-  #text .empty { font-family: system-ui, sans-serif; color: #8c7b58; }
+  .props-box { background: #f6f0e1; }
+  #props-body { overflow: auto; padding: 0.6rem 0.8rem 0.9rem; }
+  #props-body dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.2rem 0.6rem; margin: 0; font-size: 0.85rem; }
+  #props-body dt { color: #7a6a48; }
+  #props-body dd { margin: 0; overflow-wrap: anywhere; }
+  #props-body .note { font-size: 0.78rem; color: #8c7b58; margin-top: 0.6rem; }
+
+  /* The manuscript: dark, in a monospaced font, the place where the typing goes. */
+  .middle { display: grid; grid-template-rows: auto 1fr; min-height: 0; background: #1e1a15; color: #e9e1cd; }
+  .middle .panel-head { color: #b8a98a; background: #2a241c; border-bottom-color: #3a3226; }
+  .middle .bar { padding: 0.6rem 1rem 0.5rem; border-bottom: 1px solid #3a3226; }
+  .middle .bar h2 { font-size: 1rem; margin: 0; color: #f4ead6; }
+  .middle .bar .file { font-family: 'Inconsolata', ui-monospace, monospace; font-size: 0.85rem; color: #9c8f74; }
+  #text { margin: 0; padding: 0.9rem 1.1rem 3rem; overflow: auto; white-space: pre-wrap; font: 15px/1.6 'Inconsolata', ui-monospace, Consolas, monospace; color: #e9e1cd; }
+  #text .empty { font-family: system-ui, sans-serif; color: #9c8f74; }
+  #text::selection { background: #7a2e1c; }
+
+  /* The preview: the page as a reader sees it, set on its own backdrop. */
+  .right-panel { display: grid; grid-template-rows: auto 1fr; min-height: 0; background: #d8ccad; }
+  .right-panel .panel-head { color: #5d4f31; background: #cdbf9c; }
+  #preview { width: 100%; height: 100%; border: 0; }
 </style>
 </head>
 <body>
@@ -63,19 +95,26 @@ public static class AppPage
     <button id="tab-write" class="on">Write</button>
     <button id="tab-format">Format</button>
   </div>
-  <span id="status"></span>
-  <label><input type="checkbox" id="mono"> Black and white</label>
+  <div class="right">
+    <span id="status"></span>
+    <button id="symbol-check" class="tool" title="Every symbol beside its word, with guide lines, to check that they line up">Symbol check</button>
+    <label><input type="checkbox" id="mono"> Black and white</label>
+  </div>
 </header>
 <div id="write" class="view on">
   <div class="left">
-    <nav id="tree"><p class="panel-title">Project</p></nav>
-    <section id="props"><p class="panel-title">Properties</p><div id="props-body"></div></section>
+    <section class="tree-box"><div class="panel-head">Project</div><nav id="tree"></nav></section>
+    <div class="handle h" id="handle-props" title="Drag to resize"></div>
+    <section class="props-box"><div class="panel-head">Properties</div><div id="props-body"></div></section>
   </div>
+  <div class="handle v" id="handle-left" title="Drag to resize"></div>
   <div class="middle">
     <div class="bar"><h2 id="text-title">Pick a section</h2><div class="file" id="text-file"></div></div>
     <pre id="text"><span class="empty">Pick a section or sidebar in the project tree to see its text here.</span></pre>
   </div>
-  <iframe id="preview" src="/preview" title="Preview"></iframe>
+  <div class="handle v" id="handle-right" title="Drag to resize"></div>
+  <div class="right-panel"><div class="panel-head"><span id="preview-title">Preview</span></div>
+    <iframe id="preview" src="/preview" title="Preview"></iframe></div>
 </div>
 <div id="format" class="view">
   <iframe id="format-frame" title="Format editor"></iframe>
@@ -126,7 +165,6 @@ public static class AppPage
   function renderTree() {
     var tree = $('tree');
     tree.textContent = '';
-    tree.appendChild(el('p', { className: 'panel-title', textContent: 'Project' }));
     tree.appendChild(el('div', { textContent: project.title, title: project.file, style: 'font-weight:600;margin:0 0 0.3rem 0.2rem' }));
     project.chapters.forEach(function (c) {
       var d = el('details', { open: true }, [el('summary', { textContent: (c.number != null ? c.number + ': ' : '') + c.title, title: c.file })]);
@@ -198,6 +236,53 @@ public static class AppPage
       stamp = t;
     }).catch(function () { status('The editor stopped answering.'); }).then(function () { setTimeout(poll, 1500); });
   }
+
+  // ---- handles: drag to resize the panels; the sizes are kept for next time ----
+  var layout = {};
+  try { layout = JSON.parse(localStorage.getItem('domain-source-layout') || '{}'); } catch (e) { layout = {}; }
+  function applyLayout() {
+    var w = $('write').style;
+    if (layout.left) w.setProperty('--left', layout.left + 'px');
+    if (layout.middle) w.setProperty('--middle', layout.middle + 'px');
+    if (layout.props) w.setProperty('--props', layout.props + 'px');
+  }
+  function drag(handle, onMove) {
+    handle.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      handle.setPointerCapture(e.pointerId);
+      handle.classList.add('active');
+      document.body.classList.add('dragging');
+      function move(ev) { onMove(ev); applyLayout(); }
+      function up() {
+        handle.removeEventListener('pointermove', move);
+        handle.removeEventListener('pointerup', up);
+        handle.classList.remove('active');
+        document.body.classList.remove('dragging');
+        try { localStorage.setItem('domain-source-layout', JSON.stringify(layout)); } catch (e) { }
+      }
+      handle.addEventListener('pointermove', move);
+      handle.addEventListener('pointerup', up);
+    });
+  }
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  drag($('handle-left'), function (ev) { layout.left = clamp(ev.clientX, 160, window.innerWidth - 500); });
+  drag($('handle-right'), function (ev) {
+    var start = $('handle-left').getBoundingClientRect().right;
+    layout.middle = clamp(ev.clientX - start, 220, window.innerWidth - start - 260);
+  });
+  drag($('handle-props'), function (ev) {
+    var box = document.querySelector('.left').getBoundingClientRect();
+    layout.props = clamp(box.bottom - ev.clientY, 80, box.height - 120);
+  });
+  applyLayout();
+
+  // ---- symbol check: every symbol beside its word, in the preview panel ----
+  $('symbol-check').addEventListener('click', function () {
+    var f = $('preview'), checking = f.src.indexOf('/symbol-check') >= 0;
+    f.src = checking ? '/preview' : '/symbol-check';
+    $('symbol-check').className = checking ? 'tool' : 'tool on';
+    $('preview-title').textContent = checking ? 'Preview' : 'Symbol check';
+  });
 
   loadProject().then(function () {
     var first = project.chapters.length && project.chapters[0].sections[0];

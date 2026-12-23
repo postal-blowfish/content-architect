@@ -39,3 +39,11 @@ When the app starts using these fonts, its exports need to carry this file and t
 A printed book or PDF that only uses the fonts doesn't have to credit them, but a line on the copyright
 page is good practice, for example:
 "Set in Source Serif 4, Cinzel and Source Sans 3, used under the SIL Open Font License 1.1."
+
+## The editor's typing font
+
+**Inconsolata** (`Inconsolata/`, Regular and Bold) is the monospaced font of the editor window's
+text panel, the place where the typing goes (Matt's suggestion, 2026-12-23). It isn't part of the
+book's design language and is never used in the products. Designed by Raph Levien.
+Copyright 2006 The Inconsolata Project Authors (https://github.com/cyrealtype/Inconsolata), SIL Open
+Font License 1.1 (`Inconsolata/OFL.txt`). The files are Google Fonts' static Regular and Bold.
