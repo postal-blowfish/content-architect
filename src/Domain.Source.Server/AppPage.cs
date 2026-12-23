@@ -1,10 +1,11 @@
 namespace Domain.Source.Server;
 
 /// <summary>
-/// The editor's main page (Milestone 3, slice 3): the project tree and the selected item's
-/// properties on the left, its text in the middle, and the live preview on the right; the Format
-/// tab holds the format editor. The text panel shows the saved markup for now: writing in it is
-/// slice 4, and the properties become editable with the inspector in slice 5.
+/// The editor's main page (Milestone 3): the project tree and the picked item's properties on the
+/// left (slice 5: inherited values and where they come from, edited in place), its text in the
+/// middle (slice 4: written block by block), and the live preview on the right, whose Boxes switch
+/// outlines every item, picks one by click and makes a section by drag (slice 5). The Format tab
+/// holds the format editor.
 /// </summary>
 public static class AppPage
 {
@@ -72,6 +73,23 @@ public static class AppPage
   #props-body dt { color: #7a6a48; }
   #props-body dd { margin: 0; overflow-wrap: anywhere; }
   #props-body .note { font-size: 0.78rem; color: #8c7b58; margin-top: 0.6rem; }
+  #props-body h3 { font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: #7a6a48; margin: 0.9rem 0 0.3rem; }
+  .prop { display: grid; grid-template-columns: 6.2rem 1fr auto; align-items: center; gap: 0.1rem 0.4rem; margin: 0.22rem 0; font-size: 0.85rem; }
+  .prop > label { color: #7a6a48; }
+  .prop.own > label { color: #221c12; font-weight: 600; }
+  .prop input, .prop select { font: inherit; font-size: 0.85rem; width: 100%; min-width: 0; padding: 0.12rem 0.3rem; border: 1px solid #d3c49d; border-radius: 3px; background: #fffdf7; color: #221c12; }
+  .prop input::placeholder { color: #a89a78; }
+  .prop .ro { color: #8c7b58; overflow-wrap: anywhere; }
+  .prop .reset { all: unset; cursor: pointer; color: #b0442c; font-size: 0.9rem; padding: 0 0.2rem; border-radius: 3px; }
+  .prop .reset:hover { background: #efe4c4; }
+  .prop .from { grid-column: 2 / 4; font-size: 0.72rem; color: #a08f69; margin-top: -0.05rem; }
+  .prop .swatch { display: inline-block; width: 0.8rem; height: 0.8rem; border: 1px solid #a8925c; border-radius: 2px; vertical-align: -0.1rem; margin-right: 0.25rem; }
+  #tree .chap { all: unset; cursor: pointer; border-radius: 3px; padding: 0 0.2rem; }
+  #tree .chap:hover { background: #efe4c4; }
+  #tree .chap.on { background: #7a2e1c; color: #fff; }
+  #tree .pub { all: unset; display: block; font-weight: 600; margin: 0 0 0.3rem 0; padding: 0.1rem 0.2rem; border-radius: 3px; cursor: pointer; }
+  #tree .pub:hover { background: #efe4c4; }
+  #tree .pub.on { background: #7a2e1c; color: #fff; }
 
   /* The manuscript: dark, in a monospaced font, the place where the typing goes. */
   .middle { display: grid; grid-template-rows: auto 1fr; min-height: 0; background: #1e1a15; color: #e9e1cd; }
@@ -99,9 +117,18 @@ public static class AppPage
   #picker .addr { font: 11px ui-monospace, monospace; color: #8c7b58; margin-left: 0.4rem; }
 
   /* The preview: the page as a reader sees it, set on its own backdrop. */
-  .right-panel { display: grid; grid-template-rows: auto 1fr; min-height: 0; background: #d8ccad; }
+  .right-panel { display: grid; grid-template-rows: auto auto 1fr; min-height: 0; background: #d8ccad; }
   .right-panel .panel-head { color: #5d4f31; background: #cdbf9c; }
   #preview { width: 100%; height: 100%; border: 0; }
+  .right-panel .panel-head button { font: 11px system-ui, sans-serif; letter-spacing: 0; text-transform: none; color: #5d4f31; background: #e6dcc0;
+                                    border: 1px solid #a8925c; border-radius: 4px; padding: 0.1rem 0.6rem; cursor: pointer; }
+  .right-panel .panel-head button.on { background: #2c64a8; color: #fff; border-color: #2c64a8; }
+  .right-panel .panel-tools { display: flex; gap: 0.4rem; align-items: center; }
+  #make-bar { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.8rem; background: #2c64a8; color: #fff; font-size: 0.85rem; }
+  #make-bar[hidden] { display: none; }
+  #make-bar span { flex: 1; }
+  #make-bar button { font: inherit; font-size: 0.8rem; border: 1px solid #fff; border-radius: 4px; background: #fff; color: #2c64a8; padding: 0.15rem 0.7rem; cursor: pointer; }
+  #make-bar button.quiet { background: none; color: #fff; }
 </style>
 </head>
 <body>
@@ -130,7 +157,9 @@ public static class AppPage
     <div id="text"><div class="empty">Pick a section or sidebar in the project tree to write in it here.</div></div>
   </div>
   <div class="handle v" id="handle-right" title="Drag to resize"></div>
-  <div class="right-panel"><div class="panel-head"><span id="preview-title">Preview</span></div>
+  <div class="right-panel"><div class="panel-head"><span id="preview-title">Preview</span>
+      <span class="panel-tools"><button id="boxes" title="Outline every chapter, section, sidebar and block; click one to pick it, drag over paragraphs to make a section">Boxes</button></span></div>
+    <div id="make-bar" hidden><span id="make-text"></span><button id="make-go">Make section</button><button id="make-cancel" class="quiet">Cancel</button></div>
     <iframe id="preview" src="/preview" title="Preview"></iframe></div>
 </div>
 <div id="menu" class="float" hidden></div>
@@ -167,7 +196,7 @@ public static class AppPage
 
   // ---- project tree ----
   function loadProject() {
-    return getJson('/api/project').then(function (p) { project = p; renderTree(); if (selected) select(selected.id, true); });
+    return getJson('/api/project').then(function (p) { project = p; renderTree(); if (selected) select(selected.id, true); if (typeof inspect !== 'undefined') inspect.relabel(); });
   }
   function item(id) {
     var found = null;
@@ -184,9 +213,12 @@ public static class AppPage
   function renderTree() {
     var tree = $('tree');
     tree.textContent = '';
-    tree.appendChild(el('div', { textContent: project.title, title: project.file, style: 'font-weight:600;margin:0 0 0.3rem 0.2rem' }));
+    tree.appendChild(el('button', { className: 'pub' + (props.current() === project.id ? ' on' : ''), textContent: project.title, title: project.file,
+      onclick: function () { props.show(project.id); renderTree(); } }));
     project.chapters.forEach(function (c) {
-      var d = el('details', { open: true }, [el('summary', { textContent: (c.number != null ? c.number + ': ' : '') + c.title, title: c.file })]);
+      var name = el('button', { className: 'chap' + (props.current() === c.id ? ' on' : ''), textContent: (c.number != null ? c.number + ': ' : '') + c.title, title: c.file,
+        onclick: function (ev) { ev.preventDefault(); props.show(c.id); renderTree(); } });
+      var d = el('details', { open: true }, [el('summary', {}, [name])]);
       d.appendChild(el('ul', {}, c.sections.map(entry)));
       if (c.sidebars.length) {
         d.appendChild(el('div', { className: 'group', textContent: 'Sidebars and notes' }));
@@ -200,30 +232,90 @@ public static class AppPage
   // ---- selection: text, properties, preview ----
   function select(id, quiet) {
     var found = item(id);
-    if (!found) { selected = null; renderTree(); return; }
+    if (!found) { selected = null; renderTree(); return Promise.resolve(); }
+    var same = selected && selected.id === id;
     selected = found.item;
+    if (!quiet) props.show(id);
+    else if (!editor.active()) props.refresh();
     renderTree();
     $('text-title').textContent = selected.name;
     $('text-file').textContent = selected.file;
-    if (!quiet || !editor.busy()) editor.open(selected.kind === 'passage' ? null : id, found.chapter);
-    if (!editor.active()) renderProps(found);
+    var opened = (!quiet || !editor.busy()) && !(same && !quiet && editor.isOpen(id)) ? editor.open(selected.kind === 'passage' ? null : id, found.chapter) : Promise.resolve();
     if (!quiet) scrollPreview(id);
+    return opened || Promise.resolve();
   }
-  function renderProps(found) {
-    var s = found.item, c = found.chapter, rows = [
-      ['Kind', s.kind === 'sidebar' ? 'Sidebar' : s.kind === 'section' ? 'Section' : 'Passage (old layout)'],
-      ['Name', s.name], ['ID', s.id]];
-    if (s.headline) rows.push(['Headline', s.headline]);
-    if (s.preset) rows.push(['Preset', s.preset]);
-    rows.push(['Blocks', s.blocks + ''], ['Chapter', c.title], ['File', s.file]);
-    if (c.paragraphsFile) rows.push(['Text in', c.paragraphsFile]);
-    var dl = el('dl');
-    rows.forEach(function (r) { dl.appendChild(el('dt', { textContent: r[0] })); dl.appendChild(el('dd', { textContent: r[1] })); });
-    var body = $('props-body');
-    body.textContent = '';
-    body.appendChild(dl);
-    body.appendChild(el('div', { className: 'note', textContent: 'Changing properties here comes with the inspector (slice 5); for now edit the files.' }));
-  }
+
+  // ---- properties: each one's own value, or what it inherits and from where ----
+  var props = (function () {
+    var current = null, seq = 0;
+    function post(body) {
+      return fetch('/api/props', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Domain-Editor': '1' }, body: JSON.stringify(body) })
+        .then(function (r) { return r.ok ? r.json() : r.text().then(function (t) { throw new Error(t); }); });
+    }
+    function show(id) {
+      current = id;
+      var mine = ++seq;
+      return getJson('/api/props?id=' + encodeURIComponent(id)).then(function (d) { if (mine === seq) draw(d); })
+        .catch(function () { if (mine === seq) showRows([['ID', id]], 'Nothing has this ID any more.'); });
+    }
+    function inherited(f) {
+      if (f.inherited == null || f.inherited === '') return f.from === 'theme' ? 'the page default' : 'none';
+      return f.inherited;
+    }
+    function control(f, d) {
+      var own = f.value != null && f.value !== '';
+      if (!f.editable) return el('span', { className: 'ro', textContent: inherited(f) });
+      var input;
+      if (f.choices) {
+        input = el('select');
+        var blankLabel = f.group === 'format' ? 'inherit (' + inherited(f) + ')' : f.key === 'preset' ? 'body text' : '';
+        if (f.group === 'format' || f.canReset || (f.key === 'preset' && d.kind === 'paragraph')) input.appendChild(el('option', { value: '', textContent: blankLabel }));
+        f.choices.filter(function (c) { return c !== ''; }).forEach(function (c) { input.appendChild(el('option', { value: c, textContent: c })); });
+        input.value = own ? f.value : '';
+      } else {
+        input = el('input', { type: 'text', value: own ? f.value : '', placeholder: f.group === 'format' ? inherited(f) : '' });
+        input.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') input.blur(); if (ev.key === 'Escape') { input.value = own ? f.value : ''; input.blur(); } });
+      }
+      input.addEventListener('change', function () { set(d, f, input.value); });
+      return input;
+    }
+    function set(d, f, v) {
+      v = v.trim();
+      if (f.group === 'item' && !v && !f.canReset && !(f.key === 'preset' && d.kind === 'paragraph')) { status(f.label + " can't be empty."); show(d.id); return; }
+      return post({ id: d.id, key: f.key, value: v === '' ? null : v })
+        .then(function (res) { status(res.message); }, function (e) { status(e.message); })
+        .then(function () { return show(d.id); });
+    }
+    function row(f, d) {
+      var own = f.value != null && f.value !== '';
+      var r = el('div', { className: 'prop' + (own && f.group === 'format' ? ' own' : '') });
+      r.dataset.key = f.key;
+      r.appendChild(el('label', { textContent: f.label }));
+      r.appendChild(control(f, d));
+      r.appendChild(own && f.canReset ? el('button', { className: 'reset', textContent: '\u00d7', title: 'Take this away, so it inherits again',
+        onclick: function () { set(d, f, ''); } }) : el('span'));
+      if (f.group === 'format' && f.from) {
+        var from = el('div', { className: 'from' });
+        if (f.type === 'color' && f.inherited) from.appendChild(el('span', { className: 'swatch', style: 'background:' + f.inherited }));
+        from.appendChild(document.createTextNode((own ? 'instead of ' + inherited(f) + ', ' : '') + 'from ' + f.from));
+        r.appendChild(from);
+      }
+      return r;
+    }
+    function draw(d) {
+      var body = $('props-body');
+      body.textContent = '';
+      var dl = el('dl');
+      d.info.forEach(function (r) { dl.appendChild(el('dt', { textContent: r.label })); dl.appendChild(el('dd', { textContent: r.value })); });
+      body.appendChild(dl);
+      var item = d.fields.filter(function (f) { return f.group === 'item'; });
+      var format = d.fields.filter(function (f) { return f.group === 'format'; });
+      if (item.length) { body.appendChild(el('h3', { textContent: 'Properties' })); item.forEach(function (f) { body.appendChild(row(f, d)); }); }
+      if (format.length) { body.appendChild(el('h3', { textContent: 'Format' })); format.forEach(function (f) { body.appendChild(row(f, d)); }); }
+      if (d.note) body.appendChild(el('div', { className: 'note', textContent: d.note }));
+    }
+    return { show: show, refresh: function () { if (current) return show(current); }, current: function () { return current; }, forget: function () { current = null; } };
+  })();
   function showRows(rows, note) {
     var dl = el('dl');
     rows.forEach(function (r) { dl.appendChild(el('dt', { textContent: r[0] })); dl.appendChild(el('dd', { textContent: r[1] })); });
@@ -547,11 +639,17 @@ public static class AppPage
     // ---- properties of the active block ----
     function showBlock(b) {
       if (!b) { showRows([['Kind', 'New paragraph'], ['In', selected ? selected.name : '']], 'It is saved when you leave it, or press Enter at its end.'); return; }
-      var rows = [['Kind', KIND[b.kind] || b.kind], ['ID', b.id]];
-      if (b.style) rows.push(['Style', b.style]);
-      rows.push(['In', b.owner === owner && selected ? selected.name : b.owner]);
-      if (chapter && chapter.paragraphsFile) rows.push(['Text in', chapter.paragraphsFile + ', line ' + b.line]);
-      showRows(rows, 'Changing properties here comes with the inspector (slice 5).');
+      props.show(b.id);
+      renderTree();
+    }
+    /** Marks a block picked in the preview, scrolls to it and shows its properties, without opening it for writing. */
+    function pick(id) {
+      if (!root) return;
+      root.querySelectorAll('.blk.active').forEach(function (x) { if (!act || x !== act.ta.parentNode) x.classList.remove('active'); });
+      var e = find(id);
+      if (e) { e.classList.add('active'); e.scrollIntoView({ block: 'center' }); }
+      props.show(id);
+      renderTree();
     }
 
     function setMode(m) {
@@ -565,11 +663,195 @@ public static class AppPage
 
     return {
       open: function (id, ch) { return run(function () { return open(id, ch); }); },
+      pick: function (id) { return run(function () { pick(id); }); },
+      isOpen: function (id) { return owner === id && !!data; },
       active: function () { return !!act; },
       busy: function () { return !!act; },
       refresh: function () { if (!act && owner) return run(load); },
       forgetAddresses: function () { addresses = null; pageCss = null; },
     };
+  })();
+
+  // ---- the inspector: boxes round everything in the preview, pick by click, a section by drag ----
+  var inspect = (function () {
+    var on = false, drag = null, picked = [];
+    var CSS_TEXT = [
+      'body.inspect [data-inspect] { outline: 1px dashed rgba(122, 46, 28, .45); outline-offset: 2px; position: relative; }',
+      'body.inspect .chapter[data-inspect] { outline-color: rgba(44, 100, 168, .55); outline-offset: 6px; }',
+      'body.inspect .passage[data-inspect] { outline-color: rgba(58, 138, 76, .6); outline-offset: 4px; }',
+      'body.inspect [data-inspect]::before { content: attr(data-inspect); position: absolute; top: -1.05em; left: 0; z-index: 6; font: 10px/1.25 system-ui, sans-serif;',
+      '  letter-spacing: 0; text-transform: none; font-style: normal; font-weight: 400; background: #7a2e1c; color: #fff; padding: 0 4px; border-radius: 2px; opacity: .78; pointer-events: none; white-space: nowrap; text-indent: 0; }',
+      'body.inspect .chapter[data-inspect]::before { background: #2c64a8; top: -1.3em; left: auto; right: -6px; }',
+      'body.inspect .passage[data-inspect]::before { background: #3a8a4c; left: auto; right: -4px; }',
+      'body.inspect .inspect-hover { outline: 2px solid #b0442c !important; }',
+      'body.inspect .inspect-picked { outline: 2px solid #2c64a8 !important; background-color: rgba(44, 100, 168, .09); }',
+      'body.inspect { user-select: none; }',
+      'body.inspect a { cursor: default; }',
+      '#inspect-band { position: absolute; z-index: 40; border: 1px dashed #2c64a8; background: rgba(44, 100, 168, .1); pointer-events: none; }',
+      '#inspect-tip { position: fixed; z-index: 41; max-width: 20rem; font: 11px/1.35 system-ui, sans-serif; background: #fcf9f1; color: #221c12;',
+      '  border: 1px solid #a8925c; border-radius: 5px; padding: 0.35rem 0.55rem; box-shadow: 0 4px 12px rgba(0,0,0,.25); pointer-events: none; }',
+      '#inspect-tip b { font-weight: 600; } #inspect-tip .k { color: #8c7b58; }',
+    ].join('\n');
+    var KINDS = { P: 'paragraph', H2: 'headline', H3: 'header', UL: 'list', OL: 'list', ASIDE: 'sidebar' };
+
+    function doc() { var f = $('preview'); return f.src.indexOf('/symbol-check') < 0 ? f.contentDocument : null; }
+    function names() {
+      var n = {};
+      if (project) project.chapters.forEach(function (c) {
+        n[c.id] = { kind: 'chapter', name: (c.number != null ? c.number + ': ' : '') + c.title };
+        c.sections.forEach(function (s) { n[s.id] = { kind: 'section', name: s.name }; });
+        c.sidebars.forEach(function (s) { n[s.id] = { kind: 'sidebar', name: s.name, preset: s.preset }; });
+      });
+      return n;
+    }
+    function kindOf(e, n) {
+      if (n[e.id]) return n[e.id].kind;
+      if (e.classList.contains('card')) return e.classList.contains('statblock') ? 'stat block' : 'card';
+      if (e.classList.contains('grid')) return 'table';
+      if (e.classList.contains('preset-cell')) return 'cell';
+      return KINDS[e.tagName] || 'block';
+    }
+    function presetOf(e) {
+      var m = /(?:^|\s)preset-([a-z0-9-]+)/.exec(e.className || '');
+      return m ? m[1] : null;
+    }
+    function label(d) {
+      var n = names();
+      d.querySelectorAll('.chapter[id], .passage[id], .chapter [id]').forEach(function (e) {
+        if (e.closest('.card') && !e.classList.contains('card')) return;   // a card's own rows aren't blocks
+        if (e.closest('.title')) return;
+        var k = kindOf(e, n), item = n[e.id];
+        e.setAttribute('data-inspect', item ? k + ' \u00b7 ' + item.name : e.id + ' \u00b7 ' + k + (presetOf(e) && k !== 'table' && k !== 'cell' ? ' [' + presetOf(e) + ']' : ''));
+      });
+    }
+    function attach() {
+      var d = doc();
+      if (!d || !d.body) return;
+      if (!d.getElementById('inspect-css')) {
+        var st = d.createElement('style'); st.id = 'inspect-css'; st.textContent = CSS_TEXT; d.head.appendChild(st);
+        d.addEventListener('mousemove', onMove, true);
+        d.addEventListener('mouseleave', function () { hover(null); });
+        d.addEventListener('pointerdown', onDown, true);
+        d.addEventListener('pointermove', onDrag, true);
+        d.addEventListener('pointerup', onUp, true);
+        d.addEventListener('click', function (ev) { if (on) { ev.preventDefault(); ev.stopPropagation(); } }, true);
+      }
+      d.body.classList.toggle('inspect', on);
+      if (on) label(d);
+      picked = picked.filter(function (id) { var e = d.getElementById(id); if (e) e.classList.add('inspect-picked'); return !!e; });
+    }
+    function target(ev) {
+      var t = ev.target;
+      return t && t.closest ? t.closest('[data-inspect]') : null;
+    }
+    function tip(e, ev) {
+      var d = doc(), t = d.getElementById('inspect-tip');
+      if (!e) { if (t) t.remove(); return; }
+      if (!t) { t = d.createElement('div'); t.id = 'inspect-tip'; d.body.appendChild(t); }
+      var n = names(), item = n[e.id], k = kindOf(e, n);
+      var lines = ['<b>' + esc(item ? item.name : k) + '</b> <span class="k">' + esc(k) + ' \u00b7 ' + esc(e.id) + '</span>'];
+      var preset = presetOf(e);
+      if (preset && k !== 'cell') lines.push('<span class="k">preset</span> ' + esc(preset));
+      var own = e.getAttribute('style');
+      if (own && k !== 'table') lines.push('<span class="k">its own format</span> ' + esc(own.replace(/var\(--role-([a-z]+)-[a-z]+\)/g, '$1 role')));
+      if (k === 'chapter' || k === 'section' || k === 'sidebar' || k === 'paragraph') lines.push('<span class="k">click to pick, its properties show on the left</span>');
+      t.innerHTML = lines.join('<br>');
+      var w = d.defaultView;
+      t.style.left = Math.min(ev.clientX + 14, w.innerWidth - 260) + 'px';
+      t.style.top = (ev.clientY + 16) + 'px';
+    }
+    function esc(x) { return String(x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    var hovered = null;
+    function hover(e, ev) {
+      if (hovered && hovered !== e) hovered.classList.remove('inspect-hover');
+      hovered = e;
+      if (e) e.classList.add('inspect-hover');
+      tip(e, ev);
+    }
+    function onMove(ev) { if (!on || drag) return; hover(target(ev), ev); }
+
+    // ---- picking ----
+    function pickEl(e) {
+      if (!e) return;
+      if (e.classList.contains('preset-cell')) e = e.parentElement.closest('[data-inspect]') || e;   // a cell is edited with its table
+      var n = names(), item = n[e.id];
+      if (item && item.kind === 'chapter') { props.show(e.id); renderTree(); return; }
+      if (item && item.kind === 'section') { select(e.id); return; }
+      var section = e.closest('.passage');
+      var owner = section ? section.id : e.getAttribute('data-in');
+      if (!owner) { var holder = e.closest('[data-in]'); owner = holder && holder.getAttribute('data-in'); }
+      if (!owner) { props.show(e.id); return; }
+      select(owner).then(function () { editor.pick(e.id); });
+    }
+
+    // ---- the drag box: snaps to whole blocks of one chapter ----
+    function topBlocks(d) {
+      return Array.prototype.slice.call(d.querySelectorAll('.passage > [id]'));
+    }
+    function onDown(ev) {
+      if (!on || ev.button !== 0) return;
+      var w = doc().defaultView;
+      drag = { x: ev.clientX + w.scrollX, y: ev.clientY + w.scrollY, moved: false, target: target(ev) };
+      ev.preventDefault();
+    }
+    function onDrag(ev) {
+      if (!drag) return;
+      var d = doc(), w = d.defaultView, x = ev.clientX + w.scrollX, y = ev.clientY + w.scrollY;
+      if (!drag.moved && Math.abs(x - drag.x) + Math.abs(y - drag.y) < 7) return;
+      drag.moved = true;
+      hover(null);
+      var band = d.getElementById('inspect-band');
+      if (!band) { band = d.createElement('div'); band.id = 'inspect-band'; d.body.appendChild(band); }
+      var box = { left: Math.min(x, drag.x), top: Math.min(y, drag.y), right: Math.max(x, drag.x), bottom: Math.max(y, drag.y) };
+      band.style.left = box.left + 'px'; band.style.top = box.top + 'px';
+      band.style.width = (box.right - box.left) + 'px'; band.style.height = (box.bottom - box.top) + 'px';
+      var hits = topBlocks(d).filter(function (e) {
+        var r = e.getBoundingClientRect();
+        var l = r.left + w.scrollX, t = r.top + w.scrollY;
+        return l < box.right && l + r.width > box.left && t < box.bottom && t + r.height > box.top;
+      });
+      if (hits.length) {
+        var chapter = hits[0].closest('.chapter');
+        hits = hits.filter(function (e) { return e.closest('.chapter') === chapter; });
+      }
+      mark(hits.map(function (e) { return e.id; }));
+    }
+    function onUp(ev) {
+      if (!drag) return;
+      var d = drag;
+      drag = null;
+      var band = doc().getElementById('inspect-band');
+      if (band) band.remove();
+      if (!d.moved) { mark([]); pickEl(d.target); return; }
+      if (!picked.length) { offer(null); return; }
+      offer(picked.slice());
+    }
+    function mark(ids) {
+      var d = doc();
+      picked.forEach(function (id) { var e = d && d.getElementById(id); if (e) e.classList.remove('inspect-picked'); });
+      picked = ids;
+      picked.forEach(function (id) { var e = d.getElementById(id); if (e) e.classList.add('inspect-picked'); });
+    }
+    function offer(ids) {
+      if (!ids) { $('make-bar').hidden = true; return; }
+      $('make-text').textContent = 'Make a new section from ' + (ids.length === 1 ? 'this block' : 'these ' + ids.length + ' blocks') + '?';
+      $('make-bar').hidden = false;
+      $('make-go').onclick = function () {
+        $('make-bar').hidden = true;
+        fetch('/api/section/new', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Domain-Editor': '1' }, body: JSON.stringify({ ids: ids }) })
+          .then(function (r) { return r.ok ? r.json() : r.text().then(function (t) { throw new Error(t); }); })
+          .then(function (res) { status(res.message); mark([]); return loadProject().then(function () { select(res.ids[0]); }); })
+          .catch(function (e) { status(e.message); });
+      };
+    }
+    $('make-cancel').addEventListener('click', function () { $('make-bar').hidden = true; mark([]); });
+    $('boxes').addEventListener('click', function () {
+      on = !on;
+      $('boxes').className = on ? 'on' : '';
+      if (!on) { mark([]); hover(null); $('make-bar').hidden = true; }
+      attach();
+    });
+    return { attach: attach, on: function () { return on; }, relabel: function () { var d = doc(); if (on && d) label(d); } };
   })();
 
   // ---- preview: redraws when any source file changes ----
@@ -580,7 +862,7 @@ public static class AppPage
     });
   }
   $('mono').addEventListener('change', applyMono);
-  $('preview').addEventListener('load', function () { applyMono(); });
+  $('preview').addEventListener('load', function () { applyMono(); inspect.attach(); });
   function reloadPreview() {
     var f = $('preview'), y = f.contentWindow ? f.contentWindow.scrollY : 0;
     f.addEventListener('load', function once() { f.removeEventListener('load', once); f.contentWindow.scrollTo(0, y); });
