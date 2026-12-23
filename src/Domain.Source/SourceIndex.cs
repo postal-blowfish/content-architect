@@ -51,7 +51,10 @@ public sealed class SourceIndex
         Targets[id] = t;
     }
 
-    public Target? Resolve(string id) => Targets.GetValueOrDefault(id);
+    /// <summary>What an ID or an alias points at (an alias like body resolves as domain.body).</summary>
+    public Target? Resolve(string id) =>
+        Targets.GetValueOrDefault(id) ??
+        (repo.Data.Aliases.TryGetValue(id, out var full) ? Targets.GetValueOrDefault(full) : null);
 
     /// <summary>Splits "domain.body.name" into the record "domain.body" and the field "name".</summary>
     public (Record? Record, string? Field) ResolveValue(string path)

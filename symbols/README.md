@@ -57,3 +57,5 @@ that isn't a rules record is a `term.` record (`data/terms/`).
 - `color` colors the whole symbol, icon and text. To mark out one part with a color of its own,
   add `icon_color` or `text_color`; `color` still covers the rest.
 - `style` names the inline preset that formats it (default `domain`).
+- Shorthand names live in `data/aliases.yaml` (`body: domain.body`). Typing `@[body]` works
+  anywhere an address does, and `check` rewrites it to `@[domain.body]`.

@@ -93,6 +93,8 @@ public sealed class DataStore
 {
     public Dictionary<string, Schema> Schemas { get; } = new();
     public Dictionary<string, Record> Records { get; } = new();
+    /// <summary>Shorthand names and the addresses they stand for, from data/aliases.yaml.</summary>
+    public Dictionary<string, string> Aliases { get; private set; } = new();
 
     public bool TryGet(string id, out Record record) => Records.TryGetValue(id, out record!);
 
@@ -152,6 +154,7 @@ public sealed class DataStore
                 store.Records[id] = new Record { Id = id, Schema = schema, File = rel, Fields = map };
             }
         }
+        store.Aliases = Data.Aliases.Load(root, diags);
         return store;
     }
 }

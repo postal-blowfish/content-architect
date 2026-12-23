@@ -1,5 +1,6 @@
 ﻿using Domain.Source;
 using Domain.Source.Checking;
+using Domain.Source.Data;
 using Domain.Source.Cli;
 using Domain.Source.Releases;
 using Domain.Source.Rendering;
@@ -9,7 +10,8 @@ const string Usage = """
 
     Usage:
       domainsrc check  [--root DIR] [--no-fix]     check records, IDs, references and styles;
-                                                   adds missing paragraph IDs unless --no-fix
+                                                   adds missing paragraph IDs and writes aliases
+                                                   as full addresses unless --no-fix
       domainsrc build  [--root DIR] [--out DIR]    check, then write the HTML page and the JSON bundle
                                                    (default out/)
       domainsrc notes  FROM [TO] [--root DIR]      patch notes between two releases: git revisions such as
@@ -81,6 +83,18 @@ namespace Domain.Source.Cli
                 else
                 {
                     Console.WriteLine($"{result.MissingIds.Count} block(s) have no ID; run check without --no-fix to add them.");
+                }
+            }
+            if (result.AliasUses.Count > 0)
+            {
+                if (fix)
+                {
+                    var expanded = Aliases.ExpandInFiles(repo);
+                    Console.WriteLine($"Wrote {expanded} alias(es) as full addresses, like @[body] as @[domain.body].");
+                }
+                else
+                {
+                    Console.WriteLine($"{result.AliasUses.Sum(u => u.Uses)} reference(s) use an alias; run check without --no-fix to write the full addresses.");
                 }
             }
             return Summary(result.Diagnostics, repo);

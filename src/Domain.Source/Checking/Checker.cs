@@ -10,6 +10,8 @@ public sealed class CheckResult
     public DiagnosticBag Diagnostics { get; } = new();
     /// <summary>Blocks the writer left without an ID; IdWriter can add them.</summary>
     public List<(Passage Passage, Block Block)> MissingIds { get; } = new();
+    /// <summary>Files that write an alias (@[body]); check without --no-fix writes the full address.</summary>
+    public List<(string File, int Uses)> AliasUses { get; } = new();
 }
 
 /// <summary>
@@ -38,6 +40,7 @@ public static partial class Checker
         var index = new SourceIndex(repo);
         CheckRecords(repo, index, d);
         CheckSymbolFiles(repo, d);
+        CheckAliases(repo, index, result);
         CheckFeatures(repo, d);
         CheckDerived(repo, d);
         CheckTheme(repo, d);
@@ -195,6 +198,27 @@ public static partial class Checker
         foreach (var key in values.Keys)
             if (specs.All(f => f.Name != key))
                 d.Warn(rec.File, 0, $"{rec.Id} has field {(path + key)[(rec.Id.Length + 1)..]}, which schema {schemaFile} doesn't list.");
+    }
+
+    /// <summary>
+    /// Every alias has a lowercase name with no dot (so it can't look like an address) and points
+    /// at something that exists. Text that writes an alias is listed so check can expand it.
+    /// </summary>
+    static void CheckAliases(SourceRepo repo, SourceIndex index, CheckResult result)
+    {
+        var d = result.Diagnostics;
+        foreach (var (name, target) in repo.Data.Aliases)
+        {
+            if (!Aliases.NameShape().IsMatch(name))
+                d.Error(Aliases.File, 0, $"Alias {name} should be lowercase letters, digits and hyphens, with no dot.");
+            else if (index.Targets.ContainsKey(name))
+                d.Error(Aliases.File, 0, $"Alias {name} is already the address of something else.");
+            if (!index.Targets.ContainsKey(target))
+                d.Error(Aliases.File, 0, $"Alias {name} points at {target}, which doesn't exist.");
+        }
+        result.AliasUses.AddRange(Aliases.FindUses(repo));
+        foreach (var (file, uses) in result.AliasUses)
+            d.Info(file, 0, $"{uses} reference(s) written with an alias; check writes the full address.");
     }
 
     /// <summary>

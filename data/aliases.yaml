@@ -1,0 +1,7 @@
+# Shorthand for symbol addresses (Matt, 2026-12-22): typing @[body] means @[domain.body].
+# The full address is the main form: `domainsrc check` rewrites @[body] in the text to
+# @[domain.body], so saved files always hold the full address. One alias per line,
+# lowercase letters, digits and hyphens, then the address it stands for.
+body: domain.body
+mind: domain.mind
+ego: domain.ego

@@ -24,14 +24,16 @@ tests/        xUnit tests
 Needs the .NET 10 SDK. From the repository root:
 
 ```
-dotnet run --project src/Domain.Source.Cli -- check     # check everything; adds missing paragraph IDs
+dotnet run --project src/Domain.Source.Cli -- check     # check everything; adds missing paragraph IDs, expands aliases
 dotnet run --project src/Domain.Source.Cli -- build     # check, then write out/index.html and out/domain-source.json
 dotnet run --project src/Domain.Source.Cli -- notes v0.7 # patch notes from a release (git tag) to now
 dotnet run --project src/Domain.Source.Cli -- format    # format editor at http://localhost:5170/
 dotnet test                                             # run the tests
 ```
 
-`check --no-fix` reports missing IDs without writing them. `build --out DIR` writes elsewhere.
+`check --no-fix` reports missing IDs and aliases without writing them. An alias is shorthand
+from `data/aliases.yaml`: `@[body]` means `@[domain.body]`, and check rewrites it to the full
+address, so saved files always hold the full form. `build --out DIR` writes elsewhere.
 `format --port N --no-open` picks the port and skips opening a browser.
 `notes FROM TO` compares two releases; `--title "Domain Rules 0.8"` sets the heading.
 
