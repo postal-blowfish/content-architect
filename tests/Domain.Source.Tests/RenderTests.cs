@@ -77,7 +77,7 @@ public class RenderTests
         Assert.All(refs, m =>
         {
             Assert.Contains("--domain-color: #0a7d3c", m.Value);
-            Assert.Matches("<svg class=\"glyph symbol\" aria-hidden=\"true\" viewBox=\"110 56 80 112\"[^>]*><use href=\"#symbol-body\"/></svg><span class=\"word\">BODY</span>", m.Value);
+            Assert.Matches("<svg class=\"glyph symbol\" aria-hidden=\"true\" style=\"[^\"]*\"><use href=\"#symbol-body\"[^>]*/></svg><span class=\"word\">BODY</span>", m.Value);
         });
         Assert.DoesNotContain("#b0442c", html);
     }
@@ -109,7 +109,7 @@ public class RenderTests
         var html = Render(root);
         var physique = Regex.Match(html, "<a class=\"domain-ref preset-domain\" href=\"#glossary-attr.physique\"[^>]*>(.*?)</a>").Value;
         Assert.Contains("--domain-color: #0a7d3c", physique);   // BODY's color, changed: attributes follow it
-        Assert.Contains("<use href=\"#symbol-attributes-physique\"/></svg><span class=\"word\">Physique</span>", physique);
+        Assert.Contains("<use href=\"#symbol-attributes-physique\" xlink:href=\"#symbol-attributes-physique\" width=\"100%\" height=\"100%\"/></svg><span class=\"word\">Physique</span>", physique);
         Assert.Matches("href=\"#glossary-attr.empathy\"[^>]*--domain-color: #3a8a4c", html);   // EGO's green
         Assert.Single(Regex.Matches(html, "<symbol id=\"symbol-attributes-physique\" viewBox="));
         Assert.Matches("id=\"glossary-attr.physique\"[^>]* style=\"--domain-color: #0a7d3c\"", html);
@@ -123,7 +123,7 @@ public class RenderTests
 
         var html = Render(root);
         Assert.Matches("<a class=\"domain-ref preset-domain\" href=\"#glossary-outcome.messy\"[^>]*--domain-color: #cf6420[^>]*>" +
-                       "<svg class=\"glyph symbol\"[^>]*><use href=\"#symbol-outcomes-messy\"/></svg><span class=\"word\">Messy</span></a>", html);
+                       "<svg class=\"glyph symbol\"[^>]*><use href=\"#symbol-outcomes-messy\"[^>]*/></svg><span class=\"word\">Messy</span></a>", html);
         Assert.Contains("href=\"#glossary-currency.inspiration\"", html);
         var glossary = html[html.IndexOf("id=\"glossary\"", StringComparison.Ordinal)..];
         Assert.Contains("<h3 class=\"header glossary-group\">Outcomes</h3>", glossary);
@@ -155,7 +155,7 @@ public class RenderTests
         var html = HtmlRenderer.RenderSymbolSample(SourceRepo.Load(TestRepo.RealRoot));
         Assert.Equal(18, Regex.Matches(html, "<a class=\"domain-ref").Count);   // 3 domains, 6 attributes, 6 outcomes, 3 currencies
         Assert.Equal(18, Regex.Matches(html, "class=\"glossary-entry\"").Count);
-        Assert.Contains("<use href=\"#symbol-currency-skill-point\"/>", html);
+        Assert.Contains("<use href=\"#symbol-currency-skill-point\"", html);
     }
 
     [Fact]
@@ -172,6 +172,20 @@ public class RenderTests
     }
 
     [Fact]
+    public void A_symbol_is_placed_by_its_own_viewbox_once_and_keeps_its_files_paint()
+    {
+        var html = HtmlRenderer.RenderSymbolTest(SourceRepo.Load(TestRepo.RealRoot));
+        // The box round a reference has no viewBox of its own: giving it the file's viewBox too drew
+        // the symbol shifted by the viewBox's origin (BODY, MIND and EGO by different amounts).
+        Assert.DoesNotMatch("<svg class=\"glyph symbol\"[^>]*viewBox", html);
+        Assert.Contains("<symbol id=\"symbol-body\" viewBox=\"97 60 106 106\">", html);   // square, centred on the drop
+        // The outcomes set fill="none" stroke="currentColor" on their own <svg>; that paint is kept.
+        Assert.Matches("<symbol id=\"symbol-outcomes-expert\" viewBox=\"-36 -36 72 72\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"6\"", html);
+        Assert.Equal(18, Regex.Matches(html, "<symbol id=").Count);
+        Assert.Equal(54, Regex.Matches(html, "<a class=\"domain-ref").Count);   // every symbol at three sizes
+    }
+
+    [Fact]
     public void A_record_without_a_symbol_falls_back_to_its_text_glyph()
     {
         var root = TestRepo.Copy();
@@ -181,7 +195,7 @@ public class RenderTests
         var html = Render(root);
         Assert.Contains("<span class=\"glyph\" aria-hidden=\"true\">♦</span><span class=\"word\">BODY</span>", html);
         Assert.DoesNotContain("symbol-body", html);
-        Assert.Contains("<use href=\"#symbol-mind\"/>", html);
+        Assert.Contains("<use href=\"#symbol-mind\"", html);
     }
 
     [Fact]

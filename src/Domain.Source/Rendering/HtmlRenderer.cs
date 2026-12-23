@@ -393,6 +393,30 @@ public sealed class HtmlRenderer
     }
 
     /// <summary>
+    /// A page for checking that every symbol sits level with its word: each symbol beside its word
+    /// at three sizes, with a dashed box round the symbol, a line at the text's baseline and one
+    /// through the middle of its capital letters, where every symbol's middle should sit.
+    /// </summary>
+    public static string RenderSymbolTest(SourceRepo repo, HtmlOptions? options = null)
+    {
+        options ??= new HtmlOptions();
+        var r = new HtmlRenderer(repo, options.Theme);
+        var body = new StringBuilder("<h1 class=\"title\"><span class=\"title-fit\">Symbol check</span></h1>\n" +
+            "<p class=\"body first\">Each symbol's dashed box should be the same size, sit the same distance from its word, " +
+            "and have its middle on the red line through the middle of the capitals. The grey line is the baseline.</p>\n");
+        var records = repo.Data.Records.Values.Where(x => x.Has("symbol"))
+                          .OrderBy(x => x.Schema.Label, StringComparer.Ordinal).ThenBy(x => x.Id, StringComparer.Ordinal);
+        foreach (var group in records.GroupBy(x => x.Schema))
+        {
+            body.Append($"<h2 class=\"headline\">{Enc(group.Key.Label)}</h2>\n");
+            foreach (var size in new[] { "16px", "26px", "44px" })
+                body.Append($"<p class=\"symtest\" style=\"font-size: {size}\"><span class=\"capline\"></span><span class=\"baseline\"></span>" +
+                            string.Join(" ", group.Select(x => r.Ref(new RefLink(x.Id, null)))) + " HxH</p>\n");
+        }
+        return r.Document("Symbol check", "page sample symbol-test", r.SymbolDefs() + body, options);
+    }
+
+    /// <summary>
     /// Every record with a symbol, as a reference in running text and as its glossary entry: the
     /// format editor's Glossary tab shows this, so a symbol can be seen before any text uses it.
     /// </summary>
@@ -443,8 +467,11 @@ public sealed class HtmlRenderer
         {
             symbols[sym.Slug] = sym;
             var width = (sym.Aspect).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
-            return $"<svg class=\"glyph symbol\" aria-hidden=\"true\" viewBox=\"{Attr(sym.ViewBox)}\" style=\"width: calc(var(--symbol-height) * {width}){IconColor(rec)}\">" +
-                   $"<use href=\"#symbol-{Attr(sym.Slug)}\"/></svg>";
+            // The <symbol> carries the file's viewBox; the outer svg has none of its own, so the drawing
+            // fills the box once instead of being offset by the viewBox's origin a second time.
+            // xlink:href as well as href, for older web views.
+            return $"<svg class=\"glyph symbol\" aria-hidden=\"true\" style=\"width: calc(var(--symbol-height) * {width}){IconColor(rec)}\">" +
+                   $"<use href=\"#symbol-{Attr(sym.Slug)}\" xlink:href=\"#symbol-{Attr(sym.Slug)}\" width=\"100%\" height=\"100%\"/></svg>";
         }
         return rec.Get("glyph") is { } g ? $"<span class=\"glyph\" aria-hidden=\"true\"{(IconColor(rec) is { Length: > 0 } ic ? $" style=\"{ic[2..]}\"" : "")}>{Enc(g)}</span>" : null;
     }

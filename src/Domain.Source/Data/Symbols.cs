@@ -141,13 +141,23 @@ public static class Symbols
             }
             inner.Append(copy.ToString(SaveOptions.DisableFormatting));
         }
+        // Paint set on the file's own <svg> (fill="none" stroke="currentColor" on the outcome symbols)
+        // applies to everything in it, so it moves onto a group round the drawing; without it the
+        // outcomes' rings would draw as filled discs.
+        var paint = svg.Attributes()
+            .Where(a => !a.IsNamespaceDeclaration && a.Name.Namespace == XNamespace.None &&
+                        a.Name.LocalName is not ("viewBox" or "width" or "height" or "x" or "y" or "id" or "version" or "preserveAspectRatio" or "style" or "class"))
+            .Select(a => $" {a.Name.LocalName}=\"{System.Security.SecurityElement.Escape(a.Value)}\"")
+            .ToList();
+        var drawing = paint.Count == 0 ? inner.ToString() : $"<g{string.Concat(paint)}>{inner}</g>";
+
         return new SvgSymbol
         {
             Name = name,
             Slug = slug,
             ViewBox = string.Join(' ', parts.Select(p => p.ToString(System.Globalization.CultureInfo.InvariantCulture))),
             Aspect = parts[2] / parts[3],
-            Inner = inner.ToString(),
+            Inner = drawing,
             Source = source,
         };
     }

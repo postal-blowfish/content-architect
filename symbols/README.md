@@ -15,6 +15,12 @@ color: "#b0442c"
 To add a symbol, drop an `.svg` file in this folder (shapes filled with `currentColor`, and a
 `viewBox`), then name it in a record. `check` confirms the file exists and can be drawn.
 
+Every symbol draws in a square box the height of the capitals, centred on them. So make the
+`viewBox` square and centred on the drawing, with the drawing filling most of it: the domains
+were squared that way on 2026-12-23 (only their viewBox changed). `build` writes
+`out/symbol-check.html`, and the editor shows the same page, with every symbol beside its word
+at three sizes and guide lines, to check that they line up.
+
 ## Folders
 
 Symbols in a subfolder are named with their folder: `symbol: attributes/physique.svg`.

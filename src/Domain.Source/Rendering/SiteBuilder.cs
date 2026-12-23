@@ -10,6 +10,8 @@ public static class SiteBuilder
         var page = HtmlRenderer.RenderPage(repo, new HtmlOptions { Mono = mono });
         var pagePath = Path.Combine(outDir, "index.html");
         File.WriteAllText(pagePath, page);
+        // The symbol check page: every symbol beside its word, with guides, to see that they line up.
+        File.WriteAllText(Path.Combine(outDir, "symbol-check.html"), HtmlRenderer.RenderSymbolTest(repo, new HtmlOptions { Mono = mono }));
 
         var fontsIn = Path.Combine(repo.Root, "fonts");
         var fontsOut = Path.Combine(outDir, "fonts");

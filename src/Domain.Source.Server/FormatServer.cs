@@ -115,6 +115,9 @@ public sealed class FormatServer(string root, int port)
                 case ("GET", "/api/theme"):
                     SendJson(res, ThemeInfo());
                     break;
+                case ("GET", "/symbol-check"):
+                    Send(res, HtmlRenderer.RenderSymbolTest(Repo(), Options()), "text/html");
+                    break;
                 case ("GET", "/symbols"):
                     Send(res, HtmlRenderer.RenderSymbolSample(Repo(), Options()), "text/html");
                     break;
