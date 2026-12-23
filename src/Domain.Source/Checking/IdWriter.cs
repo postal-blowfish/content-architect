@@ -43,7 +43,7 @@ public static partial class IdWriter
         return added;
     }
 
-    static string HeadingId(Heading h, HashSet<string> used)
+    public static string HeadingId(Heading h, HashSet<string> used)
     {
         var slug = NonSlug().Replace(h.PlainText.ToLowerInvariant(), "-").Trim('-');
         if (slug.Length == 0) slug = "heading";
@@ -53,7 +53,7 @@ public static partial class IdWriter
         return id;
     }
 
-    static string RandomId(HashSet<string> used, Random random)
+    public static string RandomId(HashSet<string> used, Random random)
     {
         while (true)
         {
