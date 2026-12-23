@@ -5,7 +5,8 @@ namespace Domain.Source.Server;
 /// left (slice 5: inherited values and where they come from, edited in place; slice 6: a Preset
 /// tab beside it with the preset's box diagram), its text in the
 /// middle (slice 4: written block by block), and the live preview on the right, whose Boxes switch
-/// outlines every item, picks one by click and makes a section by drag (slice 5). The Format tab
+/// outlines every item, picks one by click and makes a section by drag (slice 5), and whose head
+/// sizes it to a context and switches the reading theme (slice 7). The Format tab
 /// holds the format editor.
 /// </summary>
 public static class AppPage
@@ -144,7 +145,16 @@ public static class AppPage
   /* The preview: the page as a reader sees it, set on its own backdrop. */
   .right-panel { display: grid; grid-template-rows: auto auto 1fr; min-height: 0; background: #d8ccad; }
   .right-panel .panel-head { color: #5d4f31; background: #cdbf9c; }
-  #preview { width: 100%; height: 100%; border: 0; }
+  #preview { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
+  /* A context draws the page at its own width; the space it doesn't fill is shaded. */
+  #stage { position: relative; min-height: 0; overflow: auto; }
+  #stage.sized { background: repeating-linear-gradient(45deg, #cdbf9c 0 9px, #c5b690 9px 18px); }
+  #sizer { width: 100%; height: 100%; }
+  #stage.sized #sizer { position: relative; margin: 0.9rem auto; box-shadow: 0 2px 10px rgba(0,0,0,.3); overflow: hidden; }
+  #stage.sized #preview { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .right-panel .panel-head select { font: 11px system-ui, sans-serif; letter-spacing: 0; text-transform: none; color: #5d4f31; background: #e6dcc0;
+                                    border: 1px solid #a8925c; border-radius: 4px; padding: 0.05rem 0.2rem; }
+  #preview-size { font-weight: 400; text-transform: none; letter-spacing: 0; color: #7a6a48; margin-left: 0.4rem; }
   .right-panel .panel-head button { font: 11px system-ui, sans-serif; letter-spacing: 0; text-transform: none; color: #5d4f31; background: #e6dcc0;
                                     border: 1px solid #a8925c; border-radius: 4px; padding: 0.1rem 0.6rem; cursor: pointer; }
   .right-panel .panel-head button.on { background: #2c64a8; color: #fff; border-color: #2c64a8; }
@@ -183,10 +193,13 @@ public static class AppPage
     <div id="text"><div class="empty">Pick a section or sidebar in the project tree to write in it here.</div></div>
   </div>
   <div class="handle v" id="handle-right" title="Drag to resize"></div>
-  <div class="right-panel"><div class="panel-head"><span id="preview-title">Preview</span>
-      <span class="panel-tools"><button id="boxes" title="Outline every chapter, section, sidebar and block; click one to pick it, drag over paragraphs to make a section">Boxes</button></span></div>
+  <div class="right-panel"><div class="panel-head"><span><span id="preview-title">Preview</span><span id="preview-size"></span></span>
+      <span class="panel-tools"><select id="context" title="Draw the page as it reads in one place: a hardcover page, a tablet, a phone, the helper app"><option value="">Fit the panel</option></select>
+        <select id="scheme" title="The reading theme: light, dark, or whichever the computer is set to"><option value="light">Light</option><option value="device">As the computer is set</option></select>
+        <button id="lock" title="Keep the panel's width when you pick a context; the page scales to fit">Lock width</button>
+        <button id="boxes" title="Outline every chapter, section, sidebar and block; click one to pick it, drag over paragraphs to make a section">Boxes</button></span></div>
     <div id="make-bar" hidden><span id="make-text"></span><button id="make-go">Make section</button><button id="make-cancel" class="quiet">Cancel</button></div>
-    <iframe id="preview" src="/preview" title="Preview"></iframe></div>
+    <div id="stage"><div id="sizer"><iframe id="preview" src="/preview" title="Preview"></iframe></div></div></div>
 </div>
 <div id="menu" class="float" hidden></div>
 <div id="picker" class="float" hidden></div>
@@ -909,6 +922,77 @@ public static class AppPage
     };
   })();
 
+  // ---- contexts and reading themes: the page as it reads on a phone, a tablet, a printed page ----
+  var display = (function () {
+    var contexts = [];
+    function ctx() { var n = $('context').value; return contexts.filter(function (c) { return c.name === n; })[0] || null; }
+    function url() { var c = ctx(); return '/preview' + (c ? '?context=' + encodeURIComponent(c.name) : ''); }
+    function fit() {
+      var c = ctx(), stage = $('stage'), sizer = $('sizer'), f = $('preview');
+      stage.classList.toggle('sized', !!c);
+      if (!c) { sizer.style.width = sizer.style.height = ''; f.style.width = f.style.height = f.style.transform = ''; $('preview-size').textContent = ''; return; }
+      var room = Math.max(120, stage.clientWidth - 28), s = Math.min(1, room / c.width);
+      var h = c.height || Math.max(300, (stage.clientHeight - 28) / s);
+      f.style.width = c.width + 'px'; f.style.height = h + 'px';
+      f.style.transform = s < 1 ? 'scale(' + s + ')' : '';
+      sizer.style.width = Math.round(c.width * s) + 'px'; sizer.style.height = Math.round(h * s) + 'px';
+      $('preview-size').textContent = '\u00b7 ' + c.label + ', ' + c.width + ' px' + (s < 1 ? ' at ' + Math.round(s * 100) + '%' : '');
+    }
+    function widen() {
+      // Unless the width is locked, the panel takes the context's width (as far as the window allows).
+      var c = ctx();
+      if (!c || layout.lock) return;
+      var start = $('handle-left').getBoundingClientRect().right;
+      layout.middle = clamp(window.innerWidth - start - 7 - (c.width + 30), 220, window.innerWidth - start - 260);
+      applyLayout();
+      try { localStorage.setItem('domain-source-layout', JSON.stringify(layout)); } catch (e) { }
+    }
+    function scheme() {
+      var d = $('preview').contentDocument, h = d && d.documentElement;
+      if (!h) return;
+      Array.prototype.slice.call(h.classList).forEach(function (c) { if (c.indexOf('scheme-') === 0) h.classList.remove(c); });
+      var v = $('scheme').value;
+      if (v !== 'device') h.classList.add('scheme-' + v);
+    }
+    function save() {
+      layout.context = $('context').value; layout.scheme = $('scheme').value;
+      try { localStorage.setItem('domain-source-layout', JSON.stringify(layout)); } catch (e) { }
+    }
+    $('context').addEventListener('change', function () {
+      save(); widen();
+      if ($('preview').src.indexOf('/symbol-check') < 0) $('preview').src = url();
+      fit();
+    });
+    $('scheme').addEventListener('change', function () { save(); scheme(); });
+    $('lock').addEventListener('click', function () {
+      layout.lock = !layout.lock;
+      $('lock').className = layout.lock ? 'on' : '';
+      $('lock').textContent = layout.lock ? 'Width locked' : 'Lock width';
+      try { localStorage.setItem('domain-source-layout', JSON.stringify(layout)); } catch (e) { }
+    });
+    window.addEventListener('resize', fit);
+    function load() {
+      return getJson('/api/display').then(function (d) {
+        contexts = d.contexts;
+        var sel = $('context');
+        while (sel.options.length > 1) sel.remove(1);
+        contexts.forEach(function (c) { sel.appendChild(el('option', { value: c.name, textContent: c.label + ' (' + c.width + ' px)' })); });
+        var sch = $('scheme');
+        while (sch.options.length > 2) sch.remove(2);
+        d.schemes.filter(function (n) { return n !== 'light'; }).forEach(function (n) {
+          sch.insertBefore(el('option', { value: n, textContent: n.charAt(0).toUpperCase() + n.slice(1) }), sch.options[sch.options.length - 1]);
+        });
+        if (layout.context && contexts.some(function (c) { return c.name === layout.context; })) sel.value = layout.context;
+        if (layout.scheme && Array.prototype.some.call(sch.options, function (o) { return o.value === layout.scheme; })) sch.value = layout.scheme;
+        $('lock').className = layout.lock ? 'on' : '';
+        $('lock').textContent = layout.lock ? 'Width locked' : 'Lock width';
+        if (ctx() && $('preview').src.indexOf('/symbol-check') < 0 && $('preview').src.indexOf('context=') < 0) $('preview').src = url();
+        fit();
+      }).catch(function () { });
+    }
+    return { load: load, fit: fit, scheme: scheme, url: url };
+  })();
+
   // ---- the inspector: boxes round everything in the preview, pick by click, a section by drag ----
   var inspect = (function () {
     var on = false, drag = null, picked = [];
@@ -1099,7 +1183,7 @@ public static class AppPage
     });
   }
   $('mono').addEventListener('change', applyMono);
-  $('preview').addEventListener('load', function () { applyMono(); inspect.attach(); });
+  $('preview').addEventListener('load', function () { applyMono(); display.scheme(); inspect.attach(); });
   function reloadPreview() {
     var f = $('preview'), y = f.contentWindow ? f.contentWindow.scrollY : 0;
     f.addEventListener('load', function once() { f.removeEventListener('load', once); f.contentWindow.scrollTo(0, y); });
@@ -1128,6 +1212,7 @@ public static class AppPage
     if (layout.props) w.setProperty('--props', layout.props + 'px');
   }
   function drag(handle, onMove) {
+    handle.addEventListener('pointerup', function () { if (typeof display !== 'undefined') display.fit(); });
     handle.addEventListener('pointerdown', function (e) {
       e.preventDefault();
       handle.setPointerCapture(e.pointerId);
@@ -1160,11 +1245,12 @@ public static class AppPage
   // ---- symbol check: every symbol beside its word, in the preview panel ----
   $('symbol-check').addEventListener('click', function () {
     var f = $('preview'), checking = f.src.indexOf('/symbol-check') >= 0;
-    f.src = checking ? '/preview' : '/symbol-check';
+    f.src = checking ? display.url() : '/symbol-check';
     $('symbol-check').className = checking ? 'tool' : 'tool on';
     $('preview-title').textContent = checking ? 'Preview' : 'Symbol check';
   });
 
+  display.load();
   loadProject().then(function () {
     var first = project.chapters.length && project.chapters[0].sections[0];
     if (first) select(first.id, true);

@@ -118,3 +118,45 @@ presets:
     font_weight: 700
     size: 0.92em
     letter_spacing: 0.04em
+
+# Where the publication is read (Matt's notes, 2026-12-23). The editor's preview sizes the page
+# to one, and the page follows its rules there. Placeholder sizes until the print renderer and
+# the helper app exist.
+#   width / height: CSS pixels (96 to the inch)   font_scale: the whole page's type, 1 = as set
+#   sidebars: page (the page's width decides: beside the text when there's room) or inline
+contexts:
+  hardcover:
+    label: Hardcover page
+    width: 816                 # 8.5 x 11 in until the trim size is chosen
+    height: 1056
+  tablet:
+    label: Tablet
+    width: 820
+  phone:
+    label: Phone
+    width: 390
+    font_scale: 0.95
+    sidebars: inline
+  app:
+    label: Helper app rulebook
+    width: 480
+    sidebars: inline
+
+# Reading themes. The colors above are the light one; each scheme here swaps them for others.
+# dark is drawn when the reader's device is set to dark, so every viewer shows the same dark
+# version. Placeholder colors: tune them in the preview with its Dark switch.
+schemes:
+  dark:
+    "#e9e1cc": "#12100d"       # backdrop
+    "#fcf9f1": "#1f1b16"       # page
+    "#221c12": "#e6dccb"       # ink
+    "#2b2418": "#e9e0cc"       # dark text in presets and the tooltip
+    "#4a3f2a": "#d8ccb0"       # sidebar text
+    "#f4edda": "#2c261d"       # sidebar and roll button
+    "#efe6cf": "#2a2419"       # callout
+    "#f8f2e2": "#26211a"       # card
+    "#faf6ea": "#231f19"       # table cell
+    "#bfa877": "#7d6a43"       # borders
+    "#d8caa4": "#5a4c33"       # cell borders
+    "#7a6a48": "#b3a27c"       # labels
+    "#7a2e1c": "#e08a6e"       # drop word

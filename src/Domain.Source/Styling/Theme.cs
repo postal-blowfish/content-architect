@@ -66,6 +66,16 @@ public sealed partial class Theme
     public Dictionary<string, FontFamily> Fonts { get; } = new();
     public Dictionary<string, Role> Roles { get; } = new();
     public Dictionary<string, Preset> Presets { get; } = new();
+    /// <summary>
+    /// Where the publication is read (Milestone 3, P10): a hardcover page, a tablet, a phone, the
+    /// helper app. Each has a width in CSS pixels and the rules the page follows there.
+    /// </summary>
+    public Dictionary<string, Dictionary<string, string>> Contexts { get; } = new();
+    /// <summary>
+    /// Reading themes beyond the light one the theme describes: each swaps the theme's colors
+    /// for others. "dark" is drawn when the reader's device asks for dark.
+    /// </summary>
+    public Dictionary<string, Dictionary<string, string>> Schemes { get; } = new();
 
     /// <summary>The five roles SPEC.md defines. Their names are fixed; their settings are not.</summary>
     public static readonly string[] RoleNames = ["title", "headline", "header", "body", "table"];
@@ -94,6 +104,10 @@ public sealed partial class Theme
             theme.Roles[name] = new Role { Name = name, Props = Flatten(value) };
         foreach (var (name, value) in map.Map("presets") ?? new())
             theme.Presets[name] = new Preset { Name = name, Props = Flatten(value) };
+        foreach (var (name, value) in map.Map("contexts") ?? new())
+            theme.Contexts[name] = Flatten(value);
+        foreach (var (name, value) in map.Map("schemes") ?? new())
+            theme.Schemes[name] = Flatten(value);
         return theme;
     }
 
@@ -108,6 +122,8 @@ public sealed partial class Theme
         foreach (var (k, f) in Fonts) copy.Fonts[k] = new FontFamily { Name = k, Props = Apply(f.Props, drafts.Fonts.GetValueOrDefault(k)) };
         foreach (var (k, r) in Roles) copy.Roles[k] = new Role { Name = k, Props = Apply(r.Props, drafts.Roles.GetValueOrDefault(k)) };
         foreach (var (k, p) in Presets) copy.Presets[k] = new Preset { Name = k, Props = Apply(p.Props, drafts.Presets.GetValueOrDefault(k)) };
+        foreach (var (k, c) in Contexts) copy.Contexts[k] = c;
+        foreach (var (k, c) in Schemes) copy.Schemes[k] = c;
         return copy;
     }
 

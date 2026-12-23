@@ -190,8 +190,21 @@ public sealed class FormatServer(string root, int port)
                     Send(res, ProjectOutline.LastChange(root).ToString(), "text/plain");
                     break;
                 case ("GET", "/preview"):
-                    Send(res, HtmlRenderer.RenderPage(Repo(), Options()), "text/html");
+                {
+                    var o = Options();
+                    Send(res, HtmlRenderer.RenderPage(Repo(), new HtmlOptions { FontBase = o.FontBase, Theme = o.Theme, Scheme = o.Scheme, Context = req.QueryString["context"] }), "text/html");
                     break;
+                }
+                case ("GET", "/api/display"):
+                {
+                    var theme = Repo().Theme;
+                    SendJson(res, new
+                    {
+                        contexts = Display.Contexts(theme).Select(c => new { name = c.Name, label = c.Label, width = c.Width, height = c.Height }),
+                        schemes = theme.Schemes.Keys.Prepend("light"),
+                    });
+                    break;
+                }
                 case ("GET", "/sample"):
                     Send(res, HtmlRenderer.RenderSample(Repo(), req.QueryString["preset"] ?? "", Options()), "text/html");
                     break;
@@ -344,7 +357,9 @@ public sealed class FormatServer(string root, int port)
         ThemeDrafts d;
         lock (gate) d = drafts;
         var repo = Repo();
-        return new HtmlOptions { FontBase = "/fonts/", Theme = repo.Theme.With(d) };
+        // The editor's previews start in the light theme whatever the computer's setting; the
+        // preview's switch shows the others.
+        return new HtmlOptions { FontBase = "/fonts/", Theme = repo.Theme.With(d), Scheme = "light" };
     }
 
     /// <summary>Runs a change to the files, then rechecks and rebuilds, and reports the outcome.</summary>

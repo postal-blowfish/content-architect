@@ -20,6 +20,10 @@ public sealed class HtmlOptions
     /// The page's own colors stay in the file, so the format editor can switch it off and on.
     /// </summary>
     public bool Mono { get; init; }
+    /// <summary>A context from theme.yaml (hardcover, phone...): the editor's preview draws the page as it reads there.</summary>
+    public string? Context { get; init; }
+    /// <summary>Hold the page to one reading theme ("light", "dark"); null lets the reader's device choose.</summary>
+    public string? Scheme { get; init; }
 }
 
 /// <summary>Renders the prose tree as one screen HTML page, drawing references from the data records.</summary>
@@ -95,7 +99,7 @@ public sealed class HtmlRenderer
 
     string Document(string title, string mainClass, string body, HtmlOptions options, string mainAttrs = "") => $"""
         <!DOCTYPE html>
-        <html lang="en">
+        <html lang="en"{(options.Scheme is { } scheme && System.Text.RegularExpressions.Regex.IsMatch(scheme, "^[a-z][a-z0-9-]*$") ? $" class=\"scheme-{scheme}\"" : "")}>
         <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -106,6 +110,9 @@ public sealed class HtmlRenderer
         <style>
         {PageAssets.BaseCss}
         </style>
+        <style id="scheme-css">
+        {Display.SchemesCss(theme, ThemeCss.Generate(theme, options.FontBase) + PageAssets.BaseCss)}
+        </style>{(options.Context is null ? "" : $"\n<style id=\"context-css\">\n{Display.ContextCss(theme, options.Context)}</style>")}
         </head>
         <body{(options.Mono ? " class=\"mono\"" : "")}>
         <main class="{mainClass}"{mainAttrs}>

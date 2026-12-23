@@ -273,6 +273,8 @@ public static partial class Checker
                 if (Formats.Problem(repo.Theme, key, value) is { } problem) d.Error(file, 0, $"format: {problem}");
             }
         }
+        foreach (var (message, error) in Rendering.Display.Problems(repo.Theme))
+            if (error) d.Error("theme.yaml", 0, message); else d.Warn("theme.yaml", 0, message);
         One(repo.Book.File, repo.Book.Format);
         foreach (var c in repo.Book.Chapters)
         {

@@ -58,7 +58,27 @@ public static class BundleWriter
             ["records"] = records,
             ["symbols"] = SymbolFiles(repo),
             ["prose"] = new JsonObject { ["chapters"] = chapters },
+            ["display"] = DisplayInfo(repo),
         };
+    }
+
+    /// <summary>
+    /// Where the publication is read and its reading themes (theme.yaml's contexts: and schemes:),
+    /// so the helper app and the game size their rulebook view and draw the same dark version.
+    /// </summary>
+    static JsonObject DisplayInfo(SourceRepo repo)
+    {
+        var contexts = new JsonObject();
+        foreach (var c in Display.Contexts(repo.Theme))
+            contexts[c.Name] = new JsonObject { ["label"] = c.Label, ["width"] = c.Width, ["height"] = c.Height, ["font_scale"] = c.Scale, ["sidebars"] = c.Sidebars };
+        var schemes = new JsonObject();
+        foreach (var (name, swaps) in repo.Theme.Schemes)
+        {
+            var colors = new JsonObject();
+            foreach (var (from, to) in swaps) colors[from] = to;
+            schemes[name] = colors;
+        }
+        return new JsonObject { ["contexts"] = contexts, ["schemes"] = schemes };
     }
 
     /// <summary>
