@@ -27,7 +27,19 @@ Slice 2 (project structure) is built, on Matt's go-ahead ("Start slice 2"):
   properties beyond name and headline wait for slice 5. Migrated sections keep their
   `passage.` IDs; new sections' codenames come with the drag box (P5).
 
-Slices 3 to 6 wait. Outcomes and currencies have no glossary text yet.
+Slice 3 (the window) is built, on Matt's go-ahead ("Push and start slice 3"):
+- **The window:** `src/Domain.Source.App`, a Photino window (WebView2 on Windows) that starts
+  the editor's server on a free local port and closes it with the window.
+  `tools/install-editor-shortcut.ps1` builds it and makes the desktop shortcut.
+- **Panels:** project tree, properties, text and live preview in a Write tab; the format
+  editor as the Format tab. The text panel shows the saved markup and the properties are read
+  only until slices 4 and 5.
+- **Shared server:** the editor's server and pages moved to `src/Domain.Source.Server`, used by
+  the window and by `domainsrc edit` (the same editor in a browser) and `domainsrc format`.
+- **Not checked here:** the window itself was built but not opened, since this machine has no
+  screen; the pages behind it were run against a copy of the repo.
+
+Slices 4 to 6 wait. Outcomes and currencies have no glossary text yet.
 
 Matt put the content editor ahead of the data editors on 2026-12-22, so this
 takes the Milestone 3 slot. Valuations and record editors, the old Milestone 3,
@@ -316,6 +328,9 @@ spelling checks, and editing with other people.
 - Slice 2: the section order lives in chapter.yaml (`sections:`) until layouts exist, and
   migrate turned sidebars and end notes into sidebar files but left tables in the paragraph
   file. The paragraph file keeps a comment line naming each section, for reading it by hand.
+- Slice 3: the window runs the pages from a server on this computer only, rather than serving
+  them to the web view directly, so the browser version and the window are the same pages.
+  The preview checks for changed files every 1.5 seconds.
 - Aliases live in one file, `data/aliases.yaml`, and `check` rewrites a
   hand-typed alias to the full address.
 - A part marked out with its own color is stored as its own optional field

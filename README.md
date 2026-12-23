@@ -15,7 +15,9 @@ text/         publication.yaml gives the title and chapter order; each chapter i
 theme.yaml    type roles (fonts, sizes) and the named style presets
 symbols/      SVG symbols records point at (domains, attributes, outcomes, currencies)
 fonts/        the three typefaces and their licenses
-src/          Domain.Source (library) and Domain.Source.Cli (the domainsrc tool)
+src/          Domain.Source (library), Domain.Source.Cli (the domainsrc tool),
+              Domain.Source.Server (the editor's pages and local server), Domain.Source.App (the editor window)
+tools/        install-editor-shortcut.ps1 (builds the editor window and puts a shortcut on the desktop)
 tests/        xUnit tests
 ```
 
@@ -48,7 +50,8 @@ Needs the .NET 10 SDK. From the repository root:
 dotnet run --project src/Domain.Source.Cli -- check     # check everything; adds missing paragraph IDs, expands aliases
 dotnet run --project src/Domain.Source.Cli -- build     # check, then write out/index.html and out/domain-source.json
 dotnet run --project src/Domain.Source.Cli -- notes v0.7 # patch notes from a release (git tag) to now
-dotnet run --project src/Domain.Source.Cli -- format    # format editor at http://localhost:5170/
+dotnet run --project src/Domain.Source.Cli -- edit      # the editor in a browser, at http://localhost:5170/
+dotnet run --project src/Domain.Source.Cli -- format    # the format editor alone, at http://localhost:5170/format
 dotnet run --project src/Domain.Source.Cli -- migrate   # move .passage chapters to the section layout
 dotnet test                                             # run the tests
 ```
@@ -58,7 +61,7 @@ from `data/aliases.yaml`: `@[body]` means `@[domain.body]`, and check rewrites i
 address, so saved files always hold the full form. `build --out DIR` writes elsewhere, and `build --mono` draws the page in black and white
 (every symbol, word and colored element in the text color, backgrounds in grays) for
 black-and-white print, a monochrome display, or a reader who'd rather not have color.
-`format --port N --no-open` picks the port and skips opening a browser.
+`edit` and `format` take `--port N --no-open` to pick the port and skip opening a browser.
 `notes FROM TO` compares two releases; `--title "Domain Rules 0.8"` sets the heading.
 
 ## Schema field types
@@ -82,6 +85,30 @@ A schema's `label:` is the heading over its entries in the glossary ("Outcomes")
 `required: true` makes a field required. A `ref` with `default_per_target: true` means every
 record it can point at needs one record of this type with the same slug pointing back
 (every species has a default subspecies).
+
+## The editor window
+
+The Domain Source editor runs in a window of its own, opened from a desktop shortcut like any
+program, with no browser tab or server to start. To build it and make the shortcut (Windows,
+.NET 10 SDK), run once from the repository, and again after pulling changes:
+
+```
+powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1
+```
+
+The window has two tabs:
+
+- **Write:** the project tree (the publication, its chapters, their sections in reading order,
+  and their sidebars and end notes) with the picked item's properties under it, the item's text
+  in the middle, and the live preview on the right, scrolled to it. The preview redraws whenever
+  a file changes, from the editor or any text editor. For now the text panel shows the saved
+  markup and the properties are read only: writing in the window comes in slice 4 and the
+  properties panel in slice 5 (docs/MILESTONE-3.md).
+- **Format:** the format editor below, with all four of its tabs.
+
+A **Black and white** switch shows the preview as `build --mono` draws it. The window finds the
+files from `--root DIR` (the shortcut passes it), the folder it starts in, the folder it sits in,
+or the folder it used last time. `domainsrc edit` shows the same editor in a browser.
 
 ## The format editor
 

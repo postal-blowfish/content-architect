@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The Domain Source editor window: the editor's pages in a window of their own (WebView2 on
+       Windows, through Photino), with no browser tab and no server to start by hand. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Domain.Source\Domain.Source.csproj" />
+    <ProjectReference Include="..\Domain.Source.Server\Domain.Source.Server.csproj" />
+    <PackageReference Include="Photino.NET" Version="4.0.16" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>DomainSource</AssemblyName>
+    <RootNamespace>Domain.Source.App</RootNamespace>
+  </PropertyGroup>
+
+</Project>
