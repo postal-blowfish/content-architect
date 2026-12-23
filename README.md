@@ -101,8 +101,7 @@ The window has two tabs:
 - **Write:** the project tree (the publication, its chapters, their sections in reading order,
   and their sidebars and end notes) with the picked item's properties under it, the item's text
   in the middle, and the live preview on the right, scrolled to it. The preview redraws whenever
-  a file changes, from the editor or any text editor. The properties are read only until
-  slice 5 (docs/MILESTONE-3.md).
+  a file changes, from the editor or any text editor.
 - **Format:** the format editor below, with all four of its tabs.
 
 Drag the handles between the panels to resize them (the tree and properties have one too); the
@@ -119,7 +118,26 @@ heading to link. Right-click with text selected for cut, copy, paste, bold, ital
 symbol; right-click with nothing selected to cut, copy, duplicate or delete the whole block, or
 paste a cut or copied one after it (a cut block moves with its ID, a copy gets new IDs). Every
 change is saved straight into `paragraphs.txt` and the section or sidebar file, then checked and
-built. **Symbol check** swaps the preview for the symbol check page, and a **Black and
+built.
+
+The properties panel shows the picked item: the publication or a chapter (click its name in the
+tree), a section or sidebar, or the block being written. Its name, headline or preset can be
+changed there, and under **Format** every formatting property (font role, size, slant, alignment,
+line height, text color, background, border, corners, padding, columns) shows the item's own value
+in bold, or, faded, the value it takes from above and where that comes from ("from chapter 3: The
+Marshall", "from preset sidebar", "from theme"). Typing a value sets it for that item only, in a
+`format:` map in its file; the × takes it away so it inherits again. Text properties pass down
+(a chapter's font role reaches its paragraphs); box properties (background, border, padding,
+columns) stay on the box they're set on, as on a web page. A paragraph shows what it inherits and
+changes it through its preset.
+
+**Boxes**, over the preview, outlines every chapter, section, sidebar and block with its kind and
+name or ID. Hovering one shows its preset and its own format; clicking one picks it: the tree,
+the text panel and the properties panel all go to it. Dragging over paragraphs picks whole
+blocks, and **Make section** turns them into a new section (`sec.marshall.4`, named "Section 4"
+until renamed). The run has to start or end a section, or run from the end of one into the start
+of the next, so the reading order stays the same; anything else is turned down with the reason.
+**Symbol check** swaps the preview for the symbol check page, and a **Black and
 white** switch shows the preview as `build --mono` draws it. The window finds the
 files from `--root DIR` (the shortcut passes it), the folder it starts in, the folder it sits in,
 or the folder it used last time. `domainsrc edit` shows the same editor in a browser.

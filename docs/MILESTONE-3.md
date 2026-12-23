@@ -55,7 +55,28 @@ next slice"):
 - **Not checked here:** the panel was driven by a script against a copy of the repo (edit,
   new paragraph, `@` picker, duplicate, cut and paste after, mode switch), not on a screen.
 
-Slices 5 and 6 wait. Outcomes and currencies have no glossary text yet.
+Slice 5 (the inspector) is built, on Matt's go-ahead ("Start slice 5"):
+- **Formatting that passes down (P6):** the publication, each chapter, section and sidebar can
+  hold a `format:` map in its own file with only what it changes, using the theme's preset keys
+  (role, size, font_style, text_align, line_height, color, background, border_width,
+  border_color, border_radius, padding, columns). The page draws each as a style on that
+  element; `check` reports a key it doesn't know and a value it can't use.
+- **The properties panel:** every property with the item's own value, or the inherited one faded
+  with where it comes from; typing sets an override, the × resets it. Names, headlines, a
+  sidebar's preset and a paragraph's preset are edited there too.
+- **Boxes in the preview (P9):** a Boxes switch outlines and labels everything; hover shows the
+  preset and the item's own format; click picks it in the tree, text and properties.
+- **Sections by drag box (P5):** dragging over paragraphs snaps to whole blocks and offers
+  Make section; the new section gets `sec.<chapter>.<n>` and the blocks leave their old section.
+- **Not yet:** a paragraph has no overrides of its own (it changes through its preset); renaming
+  a section's codename from its headline, with the old one kept as an alias; layouts as a level
+  between chapter and section, which wait for the print renderer; the text panel's formatted
+  view doesn't draw a section's overrides yet (the preview does).
+- **Not checked here:** driven by a script against a copy of the repo (chapter and section
+  overrides set and reset, headline and presets, boxes labelled, picking a sidebar paragraph and
+  an end note, a two-paragraph drag made into a section); not on a screen.
+
+Slice 6 waits. Outcomes and currencies have no glossary text yet.
 
 Matt put the content editor ahead of the data editors on 2026-12-22, so this
 takes the Milestone 3 slot. Valuations and record editors, the old Milestone 3,
@@ -415,6 +436,11 @@ spelling checks, and editing with other people.
   first said, so what Matt sees there matches the preview; clicking a block opens its markup in
   a dark box, so the typing still happens where the codes are visible. Enter at the very end of a
   block starts a new paragraph; Enter anywhere else is a line break.
+- Slice 5: box properties (background, border, padding, columns) don't pass down, because on
+  the page they don't: a chapter's background is behind its sections, not copied onto each. The
+  panel shows them as "none" below the level that sets them. A drag box that would leave the
+  text out of order (a run from the middle of a section) or empty a section is turned down
+  rather than splitting the section in three. A new section is named "Section N" until renamed.
 - Aliases live in one file, `data/aliases.yaml`, and `check` rewrites a
   hand-typed alias to the full address.
 - A part marked out with its own color is stored as its own optional field
