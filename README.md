@@ -131,6 +131,16 @@ Marshall", "from preset sidebar", "from theme"). Typing a value sets it for that
 columns) stay on the box they're set on, as on a web page. A paragraph shows what it inherits and
 changes it through its preset.
 
+The **Preset** tab beside Properties shows the preset the picked item draws with (a sidebar's,
+a callout paragraph's, a table's), or any other picked from its list, with how many places use
+it. Boxes, paragraphs and tables get a box diagram like a browser's F12 view: the border's
+thickness and corner rounding, the padding on each of its four sides, and a margin box's width.
+Type a value, or drag a side of the border or the padding outward or inward; the preview follows
+the drag and theme.yaml is saved when you let go. The preset's other properties are listed under
+it, each with a × to take it off, and **+ Add a property** adds one with a starting value. A
+change here reaches everything that uses the preset. New presets, renames, deletes, roles and
+fonts stay in the Format tab.
+
 **Boxes**, over the preview, outlines every chapter, section, sidebar and block with its kind and
 name or ID. Hovering one shows its preset and its own format; clicking one picks it: the tree,
 the text panel and the properties panel all go to it. Dragging over paragraphs picks whole

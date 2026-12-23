@@ -76,7 +76,20 @@ Slice 5 (the inspector) is built, on Matt's go-ahead ("Start slice 5"):
   overrides set and reset, headline and presets, boxes labelled, picking a sidebar paragraph and
   an end note, a two-paragraph drag made into a section); not on a screen.
 
-Slice 6 waits. Outcomes and currencies have no glossary text yet.
+Slice 6 (elements) is built, on Matt's go-ahead ("Start slice 6"):
+- **The preset panel (P7):** a Preset tab beside Properties opens on the picked item's preset
+  (or any other, from its list) and edits it in theme.yaml one property at a time, keeping the
+  Format tab's unsaved edits.
+- **The box diagram:** border thickness and corners, padding on all four sides, and a margin
+  box's width, as in a browser's F12 view; typed, or dragged with the preview following the drag
+  and the value saved on release.
+- **Not yet:** margins and a border with different sides (the theme draws one border all round);
+  new presets, renames and deletes stay in the Format tab.
+- **Not checked here:** driven by a script against a copy of the repo (typed and dragged
+  padding, dragged border, a property removed and one added, the panel following a picked
+  paragraph's preset); not on a screen.
+
+Slice 7 waits. Outcomes and currencies have no glossary text yet.
 
 Matt put the content editor ahead of the data editors on 2026-12-22, so this
 takes the Milestone 3 slot. Valuations and record editors, the old Milestone 3,
@@ -436,6 +449,9 @@ spelling checks, and editing with other people.
   first said, so what Matt sees there matches the preview; clicking a block opens its markup in
   a dark box, so the typing still happens where the codes are visible. Enter at the very end of a
   block starts a new paragraph; Enter anywhere else is a line break.
+- Slice 6: a change in the preset panel saves straight to theme.yaml, like the properties panel,
+  rather than waiting for a Save button as the Format tab does; a drag shows in the preview as it
+  moves and saves once on release. The Format tab stays for creating, renaming and deleting.
 - Slice 5: box properties (background, border, padding, columns) don't pass down, because on
   the page they don't: a chapter's background is behind its sections, not copied onto each. The
   panel shows them as "none" below the level that sets them. A drag box that would leave the
