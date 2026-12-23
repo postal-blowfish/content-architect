@@ -46,6 +46,7 @@ public static partial class Checker
         CheckFeatures(repo, d);
         CheckDerived(repo, d);
         CheckTheme(repo, d);
+        CheckFormats(repo, d);
 
         foreach (var (id, file, line, other) in index.Duplicates)
             d.Error(file, line, $"ID {id} is already used at {other}.");
@@ -259,6 +260,26 @@ public static partial class Checker
             d.Error(rec.File, 0, $"{at} is {id}, but it should name a {prefixes} record.");
         else if (!repo.Data.Records.ContainsKey(id))
             d.Error(rec.File, 0, $"{at} is {id}, which doesn't exist.");
+    }
+
+    /// <summary>The format: maps of the publication, chapters, sections and sidebars (P6).</summary>
+    static void CheckFormats(SourceRepo repo, DiagnosticBag d)
+    {
+        void One(string file, IReadOnlyDictionary<string, string> format)
+        {
+            foreach (var (key, value) in format)
+            {
+                if (Formats.Find(key) is null) { d.Warn(file, 0, $"format: {key} isn't a format property, so it does nothing."); continue; }
+                if (Formats.Problem(repo.Theme, key, value) is { } problem) d.Error(file, 0, $"format: {problem}");
+            }
+        }
+        One(repo.Book.File, repo.Book.Format);
+        foreach (var c in repo.Book.Chapters)
+        {
+            One(c.File, c.Format);
+            foreach (var p in c.Passages.Where(p => p.IsSection)) One(p.SectionFile!, p.Format);
+            foreach (var sb in c.Sidebars) One(sb.File, sb.Format);
+        }
     }
 
     static void CheckTheme(SourceRepo repo, DiagnosticBag d)

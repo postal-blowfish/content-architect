@@ -13,9 +13,10 @@ public sealed record OutlineChapter(string Id, string Title, int? Number, string
 /// </summary>
 public static class ProjectOutline
 {
-    public sealed record Outline(string Title, string File, List<OutlineChapter> Chapters);
+    public sealed record Outline(string Id, string Title, string File, List<OutlineChapter> Chapters);
 
     public static Outline Of(SourceRepo repo) => new(
+        repo.Book.Id,
         repo.Book.Title.Length > 0 ? repo.Book.Title : "Domain",
         repo.Book.File,
         repo.Book.Chapters.Select(c => new OutlineChapter(

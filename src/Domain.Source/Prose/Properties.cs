@@ -1,0 +1,261 @@
+using System.Text.RegularExpressions;
+using Domain.Source.Styling;
+
+namespace Domain.Source.Prose;
+
+/// <summary>A property in the properties panel: its own value, if any, and what it would be without it.</summary>
+/// <param name="Value">The item's own value, or null when it takes the inherited one.</param>
+/// <param name="Inherited">What the property is without the item's own value (null: none).</param>
+/// <param name="From">Where <paramref name="Inherited"/> comes from: "chapter The Marshall", "preset sidebar", "theme".</param>
+/// <param name="Group">"item" for the item's own fields (name, headline, preset), "format" for formatting.</param>
+public sealed record PropField(string Key, string Label, string Type, string[]? Choices, string? Value,
+                               string? Inherited, string? From, bool Editable, bool CanReset, string Group);
+
+public sealed record PropInfo(string Label, string Value);
+
+/// <summary>What the properties panel shows for one item.</summary>
+public sealed record ItemProps(string Kind, string Id, string Name, string? File, List<PropInfo> Info, List<PropField> Fields, string? Note);
+
+/// <summary>
+/// The properties panel (Milestone 3, P6): what an item's properties are and where each comes
+/// from, and changing one. Properties pass down from the theme to the publication, chapter,
+/// section, and the sidebar or paragraph inside it; an item's file holds only what it changes.
+/// </summary>
+public static partial class Properties
+{
+    sealed record Level(string Label, IReadOnlyDictionary<string, string> Values);
+
+    /// <summary>What an item is and where it sits.</summary>
+    sealed record Target(string Kind, string Id, string Name, string? File, Chapter? Chapter, Passage? Section, Sidebar? Sidebar, Block? Block, Container? InBox);
+
+    [GeneratedRegex(@"^\[(?<style>[a-z][a-z0-9-]*)\]\s+")]
+    private static partial Regex StyleTag();
+
+    static Target? Find(SourceRepo repo, string id)
+    {
+        var book = repo.Book;
+        if (id == book.Id || id == "publication")
+            return new Target("publication", book.Id, book.Title.Length > 0 ? book.Title : "Domain", book.File, null, null, null, null, null);
+        foreach (var c in book.Chapters)
+        {
+            if (c.Id == id) return new Target("chapter", c.Id, c.DisplayTitle, c.File, c, null, null, null, null);
+            foreach (var p in c.Passages)
+            {
+                if (p.Id == id) return new Target(p.IsSection ? "section" : "passage", p.Id, p.Name, p.SectionFile ?? p.File, c, p, null, null, null);
+                foreach (var b in p.Blocks)
+                {
+                    if (b is Container { IdLine: < 0 } box)
+                    {
+                        if (box.Id == id && c.Sidebars.FirstOrDefault(s => s.Id == id) is { } sb)
+                            return new Target("sidebar", id, sb.Name, sb.File, c, p, sb, box, null);
+                        if (box.Children.FirstOrDefault(x => x.Id == id) is { } inner)
+                            return new Target(Kind(inner), id, Kind(inner), c.ParagraphsFile, c, p, c.Sidebars.FirstOrDefault(s => s.Id == box.Id), inner, box);
+                    }
+                    else if (b.Id == id) return new Target(Kind(b), id, Kind(b), c.ParagraphsFile ?? p.File, c, p, null, b, null);
+                }
+            }
+            if (c.Sidebars.FirstOrDefault(s => s.Id == id) is { } loose)
+                return new Target("sidebar", id, loose.Name, loose.File, c, null, loose, null, null);
+        }
+        return null;
+    }
+
+    static string Kind(Block b) => b switch
+    {
+        Heading h => h.Level == 1 ? "headline" : "header",
+        Paragraph => "paragraph",
+        ListBlock => "list",
+        Embed e => e.Kind,
+        Container => "table",
+        _ => "block",
+    };
+
+    /// <summary>The levels a property can come from, nearest first, and how many of them belong to the item itself.</summary>
+    static (List<Level> Levels, int Own) Chain(SourceRepo repo, Target t)
+    {
+        var theme = repo.Theme;
+        Level Preset(string name) => new($"preset {name}", theme.Presets.TryGetValue(name, out var p) ? p.Props : new Dictionary<string, string>());
+        var above = new List<Level>();
+        if (t.Section is { } s) above.Add(new($"section {s.Name}", s.Format));
+        if (t.Chapter is { } c) above.Add(new($"chapter {c.DisplayTitle}", c.Format));
+        above.Add(new("the publication", repo.Book.Format));
+
+        switch (t.Kind)
+        {
+            case "publication": return ([new("this publication", repo.Book.Format)], 1);
+            case "chapter": return ([new("this chapter", t.Chapter!.Format), .. above.Skip(1)], 1);
+            case "section" or "passage": return ([new("this section", t.Section!.Format), .. above.Skip(1)], 1);
+            case "sidebar": return ([new("this sidebar", t.Sidebar!.Format), Preset(t.Sidebar.Preset), .. above], 2);
+        }
+        var levels = new List<Level>();
+        int own = 0;
+        if (t.Block is Paragraph { Style: { } style }) { levels.Add(Preset(style)); own = 1; }
+        if (t.Block is Container table) { levels.Add(Preset(table.Name)); own = 1; }
+        if (t.InBox is { } box && t.Sidebar is { } sb) { levels.Add(new($"sidebar {sb.Name}", sb.Format)); levels.Add(Preset(box.Name)); }
+        levels.AddRange(above);
+        return (levels, own);
+    }
+
+    /// <summary>A property's value from the levels, nearest first, with where it came from.</summary>
+    static (string? Value, string? From) Resolve(SourceRepo repo, FormatProp prop, IEnumerable<Level> levels)
+    {
+        foreach (var level in levels)
+        {
+            if (level.Values.TryGetValue(prop.Key, out var v) && v.Length > 0) return (v, level.Label);
+            // A font role brings its size along unless a size is set beside it.
+            if (prop.Key == "size" && level.Values.TryGetValue("role", out var role) &&
+                repo.Theme.Roles.TryGetValue(role, out var r) && r.Get("screen") is { } screen)
+                return (screen, $"{level.Label} (font role {role})");
+        }
+        if (!prop.PassesDown) return (null, null);
+        var body = repo.Theme.Roles.GetValueOrDefault("body");
+        return prop.Key switch
+        {
+            "role" => ("body", "theme"),
+            "size" => (body?.Get("screen"), "theme (font role body)"),
+            _ => (null, "theme"),
+        };
+    }
+
+    /// <summary>The properties of a publication, chapter, section, sidebar or block, or null if nothing has that ID.</summary>
+    public static ItemProps? Describe(SourceRepo repo, string id)
+    {
+        if (Find(repo, id) is not { } t) return null;
+        var theme = repo.Theme;
+        var info = new List<PropInfo> { new("Kind", Label(t.Kind)), new("ID", t.Id) };
+        var fields = new List<PropField>();
+        string? note = null;
+        void Text(string key, string label, string? value, bool canReset) =>
+            fields.Add(new(key, label, "text", null, value, null, null, true, canReset, "item"));
+
+        switch (t.Kind)
+        {
+            case "publication":
+                Text("title", "Title", repo.Book.Title, false);
+                info.Add(new("Chapters", repo.Book.Chapters.Count.ToString()));
+                break;
+            case "chapter":
+                Text("title", "Title", t.Chapter!.Title, false);
+                info.Add(new("Sections", t.Chapter.Passages.Count.ToString()));
+                break;
+            case "section":
+                Text("name", "Name", t.Section!.Name, false);
+                Text("headline", "Headline", t.Section.Headline, true);
+                info.Add(new("Blocks", t.Section.Blocks.Count.ToString()));
+                info.Add(new("Chapter", t.Chapter!.DisplayTitle));
+                break;
+            case "passage":
+                note = "This chapter is in the old passage layout; run domainsrc migrate to edit it here.";
+                break;
+            case "sidebar":
+                Text("name", "Name", t.Sidebar!.Name, false);
+                var boxes = theme.Presets.Values.Where(p => p.Kind == PresetKinds.Container && p.Name != "cell").Select(p => p.Name).Order().ToArray();
+                fields.Add(new("preset", "Preset", "choice", boxes, t.Sidebar.Preset, null, null, true, false, "item"));
+                info.Add(new("Blocks", t.Sidebar.BlockIds.Count.ToString()));
+                info.Add(new("In", t.Section?.Name ?? "no section yet"));
+                break;
+            case "paragraph":
+                var paras = theme.Presets.Values.Where(p => p.Kind == PresetKinds.Paragraph).Select(p => p.Name).Order().Prepend("").ToArray();
+                fields.Add(new("preset", "Preset", "choice", paras, (t.Block as Paragraph)!.Style, "", "body text", true, true, "item"));
+                break;
+        }
+        if (t.Block is not null && t.Kind != "sidebar")
+        {
+            info.Add(new("In", t.InBox is not null ? $"sidebar {t.Sidebar?.Name}" : $"section {t.Section?.Name}"));
+            info.Add(new("Text in", $"{t.File}, line {t.Block.Line}"));
+        }
+        if (t.File is not null && t.Block is null) info.Add(new("File", t.File));
+
+        bool owns = t.Kind is "publication" or "chapter" or "section" or "sidebar";
+        bool shows = owns || t.Kind is "paragraph" or "list" or "table";
+        if (shows)
+        {
+            var (levels, own) = Chain(repo, t);
+            foreach (var prop in Formats.All)
+            {
+                // Box properties stay on the box they're set on: only the item and its preset count.
+                var reach = prop.PassesDown ? levels : levels.Take(own).ToList();
+                string? mine = null;
+                IEnumerable<Level> rest = reach;
+                if (owns)
+                {
+                    mine = levels[0].Values.GetValueOrDefault(prop.Key);
+                    rest = reach.Skip(1);
+                }
+                var (value, from) = Resolve(repo, prop, rest);
+                fields.Add(new(prop.Key, prop.Label, prop.Type, prop.Type == "role" ? theme.Roles.Keys.ToArray() : prop.Choices,
+                               mine, value, from, owns, owns && mine is not null, "format"));
+            }
+            if (!owns) note = "A block takes its formatting from its preset and the section it's in; change it there.";
+        }
+        else if (t.Kind is "headline" or "header")
+            note = $"Headings take their font from the {t.Kind} role in the Format tab.";
+        return new ItemProps(t.Kind, t.Id, t.Name, t.File, info, fields, note);
+    }
+
+    static string Label(string kind) => kind switch
+    {
+        "publication" => "Publication",
+        "chapter" => "Chapter",
+        "section" => "Section",
+        "passage" => "Passage (old layout)",
+        "sidebar" => "Sidebar",
+        "statblock" => "Stat block",
+        _ => char.ToUpperInvariant(kind[0]) + kind[1..],
+    };
+
+    /// <summary>
+    /// Sets one property, or takes the item's own value away when <paramref name="value"/> is null,
+    /// so it inherits again. Returns a line saying what changed.
+    /// </summary>
+    public static string Set(string root, string id, string key, string? value)
+    {
+        var repo = SourceRepo.Load(root);
+        var t = Find(repo, id) ?? throw new BlockEditException($"There's nothing with the ID {id}.");
+        var path = t.File is null ? null : Path.Combine(root, t.File);
+        if (value is not null) value = value.Trim();
+
+        if (Formats.Find(key) is { } prop)
+        {
+            if (t.Kind is not ("publication" or "chapter" or "section" or "sidebar"))
+                throw new BlockEditException($"A {t.Kind} takes its formatting from its preset and its section; change it there.");
+            if (value is { Length: 0 }) value = null;
+            if (value is not null && Formats.Problem(repo.Theme, key, value) is { } problem) throw new BlockEditException(problem);
+            YamlLines.SetNested(path!, "format", key, value);
+            return value is null ? $"{t.Name}: {prop.Label} now inherited" : $"{t.Name}: {prop.Label} set to {value}";
+        }
+
+        string Need(string label) => value is { Length: > 0 } v ? v : throw new BlockEditException($"{label} can't be empty.");
+        switch (t.Kind, key)
+        {
+            case ("publication" or "chapter", "title"):
+                YamlLines.SetTop(path!, "title", Need("The title"));
+                return $"Title set to {value}";
+            case ("section" or "sidebar", "name"):
+                YamlLines.SetTop(path!, "name", Need("The name"));
+                return $"Renamed {t.Name} to {value}";
+            case ("section", "headline"):
+                YamlLines.SetTop(path!, "headline", value is { Length: > 0 } ? value : null);
+                return value is { Length: > 0 } ? $"{t.Name}: headline set" : $"{t.Name}: headline taken off";
+            case ("sidebar", "preset"):
+                if (!repo.Theme.Presets.TryGetValue(Need("The preset"), out var box) || box.Kind != PresetKinds.Container || box.Name == "cell")
+                    throw new BlockEditException($"{value} isn't a box preset.");
+                YamlLines.SetTop(path!, "preset", value);
+                return $"{t.Name} now uses {value}";
+            case ("paragraph", "preset"):
+            {
+                var markup = BlockEditor.Markup(t.Section!, t.Block!);
+                markup = StyleTag().Replace(markup, "", 1);
+                if (value is { Length: > 0 })
+                {
+                    if (!repo.Theme.Presets.TryGetValue(value, out var para) || para.Kind != PresetKinds.Paragraph)
+                        throw new BlockEditException($"{value} isn't a paragraph preset.");
+                    markup = $"[{value}] " + markup;
+                }
+                BlockEditor.Save(root, id, markup);
+                return value is { Length: > 0 } ? $"{id} now uses {value}" : $"{id} is body text again";
+            }
+        }
+        throw new BlockEditException($"A {t.Kind} has no property {key} to change here.");
+    }
+}

@@ -51,8 +51,12 @@ public sealed class HtmlRenderer
         foreach (var chapter in repo.Book.Chapters) RenderChapter(chapter, body);
         RenderGlossary(body);
         var title = repo.Book.Title.Length > 0 ? repo.Book.Title : "Domain";
-        return Document(title, "page", SymbolDefs() + body, options);
+        return Document(title, "page", SymbolDefs() + body, options, StyleAttr(repo.Book.Format));
     }
+
+    /// <summary>A style attribute for formatting overrides, or nothing when there are none.</summary>
+    string StyleAttr(IReadOnlyDictionary<string, string> format) =>
+        Formats.Css(theme, format) is { Length: > 0 } css ? $" style=\"{Attr(css)}\"" : "";
 
     /// <summary>
     /// A small page showing one preset on its own, for the format editor, so a preset can be
@@ -89,7 +93,7 @@ public sealed class HtmlRenderer
         });
     }
 
-    string Document(string title, string mainClass, string body, HtmlOptions options) => $"""
+    string Document(string title, string mainClass, string body, HtmlOptions options, string mainAttrs = "") => $"""
         <!DOCTYPE html>
         <html lang="en">
         <head>
@@ -104,7 +108,7 @@ public sealed class HtmlRenderer
         </style>
         </head>
         <body{(options.Mono ? " class=\"mono\"" : "")}>
-        <main class="{mainClass}">
+        <main class="{mainClass}"{mainAttrs}>
         {body}
         </main>
         <script>
@@ -121,17 +125,19 @@ public sealed class HtmlRenderer
     {
         public bool DropWordDone;
         public bool First = true;           // next body paragraph follows a heading or opens the chapter
-        public List<Container> EndNotes { get; } = new();
+        public List<(Container Box, string Section)> EndNotes { get; } = new();
+        public string Section = "";
     }
 
     void RenderChapter(Chapter chapter, StringBuilder html)
     {
         var state = new ChapterState();
-        html.Append($"<section class=\"chapter\" id=\"{Attr(chapter.Id)}\">\n");
+        html.Append($"<section class=\"chapter\" id=\"{Attr(chapter.Id)}\"{StyleAttr(chapter.Format)}>\n");
         html.Append($"<h1 class=\"title\"><span class=\"title-fit\">{Enc(chapter.DisplayTitle)}</span></h1>\n");
         foreach (var passage in chapter.Passages)
         {
-            html.Append($"<div class=\"passage\" id=\"{Attr(passage.Id)}\">\n");
+            state.Section = passage.Id;
+            html.Append($"<div class=\"passage\" id=\"{Attr(passage.Id)}\"{StyleAttr(passage.Format)}>\n");
             if (passage.Headline is { } headline)
             {
                 html.Append($"<h2 class=\"headline\">{Inlines(InlineParser.Parse(headline))}</h2>\n");
@@ -140,7 +146,7 @@ public sealed class HtmlRenderer
             RenderBlocks(passage.Blocks, html, state, inContainer: false);
             html.Append("</div>\n");
         }
-        foreach (var note in state.EndNotes) RenderContainer(note, html, state);
+        foreach (var (note, section) in state.EndNotes) RenderContainer(note, html, state, section);
         html.Append("</section>\n");
     }
 
@@ -198,7 +204,7 @@ public sealed class HtmlRenderer
                 case Container c:
                     var preset = theme.Presets.GetValueOrDefault(c.Name);
                     if (!inContainer && preset?.Placement == "chapter-end")
-                        state.EndNotes.Add(c);
+                        state.EndNotes.Add((c, state.Section));
                     else
                         RenderContainer(c, html, state);
                     if (!inContainer && preset?.Kind == PresetKinds.Table) state.First = false;
@@ -207,15 +213,19 @@ public sealed class HtmlRenderer
         }
     }
 
-    void RenderContainer(Container c, StringBuilder html, ChapterState state)
+    /// <param name="from">For an end note drawn at the chapter's end: the section that lists it, so the editor can find it.</param>
+    void RenderContainer(Container c, StringBuilder html, ChapterState state, string? from = null)
     {
         var preset = theme.Presets.GetValueOrDefault(c.Name);
         bool isTable = preset?.Kind == PresetKinds.Table;
         var placement = preset?.Placement ?? "inline";
         var tag = isTable ? "div" : "aside";
         var cls = $"box preset-{Attr(c.Name)}" + (isTable ? " grid" : $" placement-{Attr(placement)}");
-        var style = isTable ? $" style=\"--cols: {Math.Max(1, c.Children.Count(b => b is Container))}\"" : "";
-        html.Append($"<{tag} class=\"{cls}\"{style}{IdAttr(c.Id)}>\n");
+        var own = Formats.Css(theme, c.Format);
+        var css = isTable ? $"--cols: {Math.Max(1, c.Children.Count(b => b is Container))}" + (own.Length > 0 ? "; " + own : "") : own;
+        var style = css.Length > 0 ? $" style=\"{Attr(css)}\"" : "";
+        var fromAttr = from is { Length: > 0 } ? $" data-in=\"{Attr(from)}\"" : "";
+        html.Append($"<{tag} class=\"{cls}\"{style}{IdAttr(c.Id)}{fromAttr}>\n");
         RenderBlocks(c.Children, html, state, inContainer: true);
         html.Append($"</{tag}>\n");
     }

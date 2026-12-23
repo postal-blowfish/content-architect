@@ -1,3 +1,5 @@
+using Domain.Source.Styling;
+
 namespace Domain.Source.Prose;
 
 /// <summary>
@@ -30,7 +32,7 @@ public static class BookLoader
         var map = Yaml.TryLoadFile(bookPath, bookRel, diags) ?? new();
         if (File.Exists(Path.Combine(root, "text", "publication.yaml")) && File.Exists(Path.Combine(root, "text", "book.yaml")))
             diags.Warn("text/book.yaml", 0, "text/publication.yaml replaces book.yaml, so this file is ignored.");
-        var book = new Book { Id = map.Str("id") ?? "book", Title = map.Str("title") ?? "", File = bookRel };
+        var book = new Book { Id = map.Str("id") ?? "book", Title = map.Str("title") ?? "", File = bookRel, Format = Formats.Of(map) };
 
         foreach (var folder in map.StrList("chapters"))
         {
@@ -57,6 +59,7 @@ public static class BookLoader
                 Folder = folder,
                 File = chapterRel,
                 ParagraphsFile = sections ? Paths.Rel(root, Path.Combine(dir, ParagraphsFile)) : null,
+                Format = Formats.Of(cm),
             };
             if (cm.Str("id") is null) diags.Error(chapterRel, 0, "Chapter has no id.");
             if (cm.Str("title") is null) diags.Error(chapterRel, 0, "Chapter has no title.");
@@ -115,6 +118,7 @@ public static class BookLoader
         {
             Id = id, File = paraRel, FullPath = paraPath, Lines = lines, FrontMatter = fields,
             Chapter = chapter, SectionFile = sectionRel, Name = name, Headline = fields.Str("headline"),
+            Format = Formats.Of(fields),
         };
 
         // Sidebars first, so sections can place them.
@@ -127,7 +131,7 @@ public static class BookLoader
                 var m = Yaml.TryLoadFile(path, rel, diags);
                 if (m is null) continue;
                 if (m.Str("id") is not { } sid) { diags.Error(rel, 0, "Sidebar has no id."); continue; }
-                var sb = new Sidebar { Id = sid, File = rel, Name = m.Str("name") ?? Path.GetFileNameWithoutExtension(path), Preset = m.Str("preset") ?? "sidebar", Fields = m };
+                var sb = new Sidebar { Id = sid, File = rel, Name = m.Str("name") ?? Path.GetFileNameWithoutExtension(path), Preset = m.Str("preset") ?? "sidebar", Fields = m, Format = Formats.Of(m) };
                 sb.BlockIds.AddRange(m.StrList("blocks"));
                 if (!sidebars.TryAdd(sid, sb)) { diags.Error(rel, 0, $"Sidebar ID {sid} is used by another sidebar file too."); continue; }
                 chapter.Sidebars.Add(sb);
@@ -146,7 +150,7 @@ public static class BookLoader
                 if (allowSidebars && sidebars.TryGetValue(id, out var sb))
                 {
                     used[id] = file;
-                    var box = new Container { Name = sb.Preset, Id = sb.Id, Line = 0, IdLine = -1 };
+                    var box = new Container { Name = sb.Preset, Id = sb.Id, Line = 0, IdLine = -1, Format = sb.Format };
                     box.Children.AddRange(Resolve(sb.BlockIds, sb.File, allowSidebars: false));
                     result.Add(box);
                     continue;

@@ -65,6 +65,8 @@ public sealed class Container : Block
 {
     public required string Name { get; init; }
     public List<Block> Children { get; } = new();
+    /// <summary>A sidebar's formatting overrides (its file's format: map); empty for a box written in the text.</summary>
+    public Dictionary<string, string> Format { get; init; } = new();
 }
 
 /// <summary>&lt;!-- ... --&gt;: ignored by every renderer.</summary>
@@ -99,6 +101,8 @@ public sealed class Passage
     /// <summary>A section's headline, drawn above its blocks when set.</summary>
     public string? Headline { get; init; }
     public bool IsSection => SectionFile is not null;
+    /// <summary>A section's formatting overrides, from its file's format: map.</summary>
+    public Dictionary<string, string> Format { get; init; } = new();
 
     public IEnumerable<Block> AllBlocks() => Walk(Blocks);
     static IEnumerable<Block> Walk(IEnumerable<Block> blocks)
@@ -121,6 +125,7 @@ public sealed class Sidebar
     public string Preset { get; init; } = "sidebar";
     public List<string> BlockIds { get; } = new();
     public Dictionary<string, object?> Fields { get; init; } = new();
+    public Dictionary<string, string> Format { get; init; } = new();
 }
 
 public sealed class Chapter
@@ -142,6 +147,8 @@ public sealed class Chapter
     /// </summary>
     public Passage? Loose { get; set; }
     public bool UsesSections => ParagraphsFile is not null;
+    /// <summary>The chapter's formatting overrides, from chapter.yaml's format: map.</summary>
+    public Dictionary<string, string> Format { get; init; } = new();
 }
 
 public sealed class Book
@@ -150,5 +157,7 @@ public sealed class Book
     public string Title { get; init; } = "";
     /// <summary>text/publication.yaml, or text/book.yaml before migrate.</summary>
     public string File { get; init; } = "text/publication.yaml";
+    /// <summary>The publication's formatting overrides, from publication.yaml's format: map.</summary>
+    public Dictionary<string, string> Format { get; init; } = new();
     public List<Chapter> Chapters { get; } = new();
 }

@@ -1,0 +1,86 @@
+using System.Text;
+
+namespace Domain.Source.Styling;
+
+/// <summary>One property the properties panel can change on a publication, chapter, section or sidebar.</summary>
+/// <param name="Type">text, role, number, color, or choice (with <paramref name="Choices"/>).</param>
+/// <param name="PassesDown">
+/// Whether what's inside takes it (the text's font, size, color, alignment) or it stays on the box
+/// it's set on (background, border, padding, columns), as in CSS.
+/// </param>
+public sealed record FormatProp(string Key, string Label, string Type, bool PassesDown, string[]? Choices = null);
+
+/// <summary>
+/// Formatting overrides (Milestone 3, P6). Each level of the publication (the publication, a
+/// chapter, a section, a sidebar) can hold a <c>format:</c> map in its file with only the
+/// properties it changes; the rest come from the level above it, a preset, or the theme. The keys
+/// are the theme's own preset keys, so a sidebar's preset and its overrides read the same way.
+/// </summary>
+public static class Formats
+{
+    public static readonly FormatProp[] All =
+    [
+        new("role", "Font role", "role", true),
+        new("size", "Size", "text", true),
+        new("font_style", "Slant", "choice", true, ["normal", "italic"]),
+        new("text_align", "Align", "choice", true, ["left", "center", "right", "justify"]),
+        new("line_height", "Line height", "text", true),
+        new("color", "Text color", "color", true),
+        new("background", "Background", "color", false),
+        new("border_width", "Border", "text", false),
+        new("border_color", "Border color", "color", false),
+        new("border_radius", "Corners", "text", false),
+        new("padding", "Padding", "text", false),
+        new("columns", "Columns", "number", false),
+    ];
+
+    public static FormatProp? Find(string key) => All.FirstOrDefault(p => p.Key == key);
+
+    /// <summary>The <c>format:</c> map of a file's fields, as strings.</summary>
+    public static Dictionary<string, string> Of(Dictionary<string, object?>? fields) =>
+        (fields is not null && fields.TryGetValue("format", out var v) && v is Dictionary<string, object?> m ? m : new())
+            .Where(kv => kv.Value is not null and not Dictionary<string, object?> and not List<object?>)
+            .ToDictionary(kv => kv.Key, kv => kv.Value!.ToString()!);
+
+    /// <summary>Why a value can't be set, or null when it can.</summary>
+    public static string? Problem(Theme theme, string key, string value)
+    {
+        if (Find(key) is not { } prop) return $"{key} isn't a format property (they are {string.Join(", ", All.Select(p => p.Key))}).";
+        if (value.Trim().Length == 0) return $"{prop.Label} needs a value; use reset to take it away.";
+        if (!Theme.IsSafeValue(value)) return $"{prop.Label} can't hold ; {{ }} < > quotes or backslashes.";
+        if (prop.Type == "role" && !theme.Roles.ContainsKey(value))
+            return $"There's no font role {value} (the roles are {string.Join(", ", theme.Roles.Keys)}).";
+        if (prop.Type == "number" && !(int.TryParse(value, out var n) && n is >= 1 and <= 6))
+            return $"{prop.Label} is a whole number from 1 to 6.";
+        if (prop.Choices is { } choices && !choices.Contains(value))
+            return $"{prop.Label} is one of {string.Join(", ", choices)}.";
+        return null;
+    }
+
+    /// <summary>The CSS for a set of overrides, for an element's style attribute. Values that can't be set are left out (check reports them).</summary>
+    public static string Css(Theme theme, IReadOnlyDictionary<string, string> format)
+    {
+        if (format.Count == 0) return "";
+        var decl = new List<string>();
+        string? Ok(string key) => format.TryGetValue(key, out var v) && Problem(theme, key, v) is null ? v : null;
+        if (Ok("role") is { } role)
+        {
+            decl.Add($"font-family: var(--role-{role}-font)");
+            decl.Add($"font-weight: var(--role-{role}-weight)");
+            if (theme.Roles[role].Get("screen") is not null) decl.Add($"font-size: var(--role-{role}-size)");
+        }
+        void Map(string key, string property) { if (Ok(key) is { } v) decl.Add($"{property}: {v}"); }
+        Map("size", "font-size");
+        Map("font_style", "font-style");
+        Map("text_align", "text-align");
+        Map("line_height", "line-height");
+        Map("color", "color");
+        Map("background", "background");
+        Map("padding", "padding");
+        Map("border_radius", "border-radius");
+        if (Ok("border_width") is { } bw) decl.Add($"border: {bw} solid {Ok("border_color") ?? "currentColor"}");
+        else if (Ok("border_color") is { } bc) decl.Add($"border-color: {bc}");
+        if (Ok("columns") is { } cols) { decl.Add($"column-count: {cols}"); decl.Add("column-gap: 1.6rem"); }
+        return string.Join("; ", decl);
+    }
+}

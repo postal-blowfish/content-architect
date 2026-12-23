@@ -125,6 +125,25 @@ public sealed class FormatServer(string root, int port)
                 case ("GET", "/api/addresses"):
                     SendJson(res, BlockEditor.Addresses(Repo()).Select(a => new { address = a.Address, name = a.Name, kind = a.Kind }));
                     break;
+                case ("GET", "/api/props"):
+                    if (Properties.Describe(Repo(), req.QueryString["id"] ?? "") is { } props) SendJson(res, props);
+                    else Fail(res, 404, "Nothing has that ID.");
+                    break;
+                case ("POST", "/api/props"):
+                    Write(res, () =>
+                    {
+                        var b = Read<Dictionary<string, string?>>(req);
+                        return Properties.Set(root, b.GetValueOrDefault("id") ?? "", b.GetValueOrDefault("key") ?? "", b.GetValueOrDefault("value"));
+                    });
+                    break;
+                case ("POST", "/api/section/new"):
+                    EditBlocks(res, () =>
+                    {
+                        var b = Read<Dictionary<string, List<string>>>(req);
+                        var id = SectionMaker.Create(root, b.GetValueOrDefault("ids") ?? []);
+                        return ($"Made a new section, {id}", [id]);
+                    });
+                    break;
                 case ("POST", "/api/block/save"):
                     EditBlocks(res, () =>
                     {
