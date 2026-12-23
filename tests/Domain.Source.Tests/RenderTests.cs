@@ -161,6 +161,19 @@ public class RenderTests
     }
 
     [Fact]
+    public void Black_and_white_is_a_switch_on_the_page()
+    {
+        var repo = SourceRepo.Load(TestRepo.RealRoot);
+        var color = HtmlRenderer.RenderPage(repo);
+        var mono = HtmlRenderer.RenderPage(repo, new HtmlOptions { Mono = true });
+        Assert.Contains("<body>", color);
+        Assert.Contains("<body class=\"mono\">", mono);
+        // One rule set turns every color to the ink, so the editor can flip the class without a rebuild.
+        Assert.Contains("body.mono .domain-ref, body.mono .glossary-entry { --domain-color: var(--mono-ink) !important; }", mono);
+        Assert.Equal(color.Replace("<body>", "<body class=\"mono\">"), mono);
+    }
+
+    [Fact]
     public void A_record_without_a_symbol_falls_back_to_its_text_glyph()
     {
         var root = TestRepo.Copy();

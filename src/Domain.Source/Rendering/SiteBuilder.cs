@@ -3,10 +3,11 @@ namespace Domain.Source.Rendering;
 /// <summary>Writes the screen build: index.html plus the font files the theme names and their licenses.</summary>
 public static class SiteBuilder
 {
-    public static string Build(SourceRepo repo, string outDir)
+    /// <param name="mono">Draw the page in black and white (HtmlOptions.Mono).</param>
+    public static string Build(SourceRepo repo, string outDir, bool mono = false)
     {
         Directory.CreateDirectory(outDir);
-        var page = HtmlRenderer.RenderPage(repo);
+        var page = HtmlRenderer.RenderPage(repo, new HtmlOptions { Mono = mono });
         var pagePath = Path.Combine(outDir, "index.html");
         File.WriteAllText(pagePath, page);
 

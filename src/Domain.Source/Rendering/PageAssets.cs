@@ -63,6 +63,13 @@ public static class PageAssets
         .card-text { margin: 0.3rem 0 0; font-family: var(--role-body-font); }
         .embed-placeholder { margin: 1rem 0; padding: 0.8rem; border: 1px dashed #bfa877; font-family: var(--role-table-font); }
 
+        /* Black and white (build --mono, or the editor's switch): one ink for every word and symbol,
+           and grays for backgrounds and borders. The tooltip keeps its own light text. */
+        body.mono { --mono-ink: #221c12; }
+        body.mono main :not(.tip):not(.tip *) { color: var(--mono-ink) !important; }
+        body.mono .domain-ref, body.mono .glossary-entry { --domain-color: var(--mono-ink) !important; }
+        body.mono main { filter: grayscale(1); }
+
         .glossary { margin-top: 6rem; clear: both; }
         .glossary dl { margin: 0; }
         .glossary-group { margin: 1.6rem 0 0.4rem; }

@@ -33,7 +33,9 @@ dotnet test                                             # run the tests
 
 `check --no-fix` reports missing IDs and aliases without writing them. An alias is shorthand
 from `data/aliases.yaml`: `@[body]` means `@[domain.body]`, and check rewrites it to the full
-address, so saved files always hold the full form. `build --out DIR` writes elsewhere.
+address, so saved files always hold the full form. `build --out DIR` writes elsewhere, and `build --mono` draws the page in black and white
+(every symbol, word and colored element in the text color, backgrounds in grays) for
+black-and-white print, a monochrome display, or a reader who'd rather not have color.
 `format --port N --no-open` picks the port and skips opening a browser.
 `notes FROM TO` compares two releases; `--title "Domain Rules 0.8"` sets the heading.
 

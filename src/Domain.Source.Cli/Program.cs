@@ -13,7 +13,7 @@ const string Usage = """
                                                    adds missing paragraph IDs and writes aliases
                                                    as full addresses unless --no-fix
       domainsrc build  [--root DIR] [--out DIR]    check, then write the HTML page and the JSON bundle
-                                                   (default out/)
+                       [--mono]                    (default out/); --mono draws the page in black and white
       domainsrc notes  FROM [TO] [--root DIR]      patch notes between two releases: git revisions such as
                        [--title TEXT]              tags; TO defaults to the files as they are now
       domainsrc format [--root DIR] [--port N]     open the format editor for theme.yaml presets
@@ -44,7 +44,7 @@ switch (command)
     case "check":
         return Commands.Check(root, fix: !Flag("--no-fix"));
     case "build":
-        return Commands.Build(root, Opt("--out") is { } o ? Path.GetFullPath(o) : Path.Combine(root, "out"));
+        return Commands.Build(root, Opt("--out") is { } o ? Path.GetFullPath(o) : Path.Combine(root, "out"), Flag("--mono"));
     case "notes":
         var revs = args.Skip(1).TakeWhile(a => !a.StartsWith("--")).ToArray();
         if (revs.Length is < 1 or > 2)
@@ -100,7 +100,7 @@ namespace Domain.Source.Cli
             return Summary(result.Diagnostics, repo);
         }
 
-        public static int Build(string root, string outDir)
+        public static int Build(string root, string outDir, bool mono)
         {
             var repo = SourceRepo.Load(root);
             var result = Checker.Check(repo);
@@ -112,8 +112,8 @@ namespace Domain.Source.Cli
             }
             if (result.MissingIds.Count > 0)
                 Console.WriteLine($"Note: {result.MissingIds.Count} block(s) have no ID yet; run `domainsrc check` to add them.");
-            var page = SiteBuilder.Build(repo, outDir);
-            Console.WriteLine($"Built {page}");
+            var page = SiteBuilder.Build(repo, outDir, mono);
+            Console.WriteLine($"Built {page}" + (mono ? " in black and white" : ""));
             Console.WriteLine($"Built {BundleWriter.Write(repo, outDir)}");
             return 0;
         }

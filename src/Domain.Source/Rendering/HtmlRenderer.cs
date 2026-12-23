@@ -14,6 +14,12 @@ public sealed class HtmlOptions
     public Theme? Theme { get; init; }
     /// <summary>Extra HTML placed at the end of the body (the format editor's hooks).</summary>
     public string? ExtraBody { get; init; }
+    /// <summary>
+    /// Black and white: every symbol, word and colored element in the plain text color, for
+    /// black-and-white print, a monochrome display, or a reader who'd rather not have color.
+    /// The page's own colors stay in the file, so the format editor can switch it off and on.
+    /// </summary>
+    public bool Mono { get; init; }
 }
 
 /// <summary>Renders the prose tree as one screen HTML page, drawing references from the data records.</summary>
@@ -97,7 +103,7 @@ public sealed class HtmlRenderer
         {PageAssets.BaseCss}
         </style>
         </head>
-        <body>
+        <body{(options.Mono ? " class=\"mono\"" : "")}>
         <main class="{mainClass}">
         {body}
         </main>
