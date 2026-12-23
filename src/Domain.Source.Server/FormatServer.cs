@@ -4,41 +4,74 @@ using System.Text;
 using System.Text.Json;
 using Domain.Source.Checking;
 using Domain.Source.Data;
+using Domain.Source.Prose;
 using Domain.Source.Rendering;
 using Domain.Source.Styling;
 
-namespace Domain.Source.Cli;
+namespace Domain.Source.Server;
 
 /// <summary>
-/// The format editor: a local web page that defines the theme (presets, roles, fonts) with a live
+/// The editor's local web server: the editor (project tree, text, preview, properties) at /, and
+/// the format editor at /format. The domainsrc tool opens it in a browser; the editor window
+/// (Domain.Source.App) shows it in its own window. The format editor: a local web page that defines the theme (presets, roles, fonts) with a live
 /// preview of the real chapter. Property edits are drafts until Save; creating, renaming and deleting
 /// presets and fonts write theme.yaml at once (a rename also updates the text that uses the preset).
 /// </summary>
-sealed class FormatServer(string root, int port)
+public sealed class FormatServer(string root, int port)
 {
     ThemeDrafts drafts = new();
     readonly object gate = new();
     readonly ThemeEditor editor = new(root);
     static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, PropertyNameCaseInsensitive = true };
 
-    public async Task RunAsync(bool openBrowser)
+    HttpListener? listener;
+
+    /// <summary>The server's address once started, like http://localhost:5170/.</summary>
+    public string Url => $"http://localhost:{port}/";
+
+    /// <summary>A free port on this computer, for the editor window, which needs no fixed one.</summary>
+    public static int FreePort()
     {
-        var url = $"http://localhost:{port}/";
-        using var listener = new HttpListener();
-        listener.Prefixes.Add(url);
+        var probe = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+        probe.Start();
+        var free = ((IPEndPoint)probe.LocalEndpoint).Port;
+        probe.Stop();
+        return free;
+    }
+
+    /// <summary>Starts answering requests in the background and returns the address.</summary>
+    public string Start()
+    {
+        listener = new HttpListener();
+        listener.Prefixes.Add(Url);
         listener.Start();
-        Console.WriteLine($"Format editor running at {url}  (Ctrl+C to stop)");
+        _ = Task.Run(async () =>
+        {
+            while (listener.IsListening)
+            {
+                HttpListenerContext ctx;
+                try { ctx = await listener.GetContextAsync(); }
+                catch (Exception) when (!listener.IsListening) { break; }
+                _ = Task.Run(() => Handle(ctx));
+            }
+        });
+        return Url;
+    }
+
+    public void Stop() => listener?.Close();
+
+    /// <summary>Serves until stopped (Ctrl+C), optionally opening a page in the browser.</summary>
+    /// <param name="page">The page to open: "" for the editor, "format" for the format editor on its own.</param>
+    public async Task RunAsync(bool openBrowser, string page = "")
+    {
+        var url = Start() + page;
+        Console.WriteLine($"{(page == "format" ? "Format editor" : "Domain Source editor")} running at {url}  (Ctrl+C to stop)");
         if (openBrowser)
         {
             try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
             catch { /* no browser available: the URL is printed above */ }
         }
-
-        while (listener.IsListening)
-        {
-            var ctx = await listener.GetContextAsync();
-            _ = Task.Run(() => Handle(ctx));
-        }
+        await Task.Delay(Timeout.Infinite);
     }
 
     void Handle(HttpListenerContext ctx)
@@ -58,7 +91,20 @@ sealed class FormatServer(string root, int port)
             switch (req.HttpMethod, path)
             {
                 case ("GET", "/"):
+                    Send(res, AppPage.Html, "text/html");
+                    break;
+                case ("GET", "/format"):
                     Send(res, EditorPage.Html, "text/html");
+                    break;
+                case ("GET", "/api/project"):
+                    SendJson(res, ProjectOutline.Of(Repo()));
+                    break;
+                case ("GET", "/api/markup"):
+                    if (ProjectOutline.Markup(Repo(), req.QueryString["id"] ?? "") is { } markup) Send(res, markup, "text/plain");
+                    else Fail(res, 404, "Nothing has that ID.");
+                    break;
+                case ("GET", "/api/changed"):
+                    Send(res, ProjectOutline.LastChange(root).ToString(), "text/plain");
                     break;
                 case ("GET", "/preview"):
                     Send(res, HtmlRenderer.RenderPage(Repo(), Options()), "text/html");

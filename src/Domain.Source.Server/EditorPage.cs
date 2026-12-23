@@ -1,10 +1,10 @@
-﻿namespace Domain.Source.Cli;
+﻿namespace Domain.Source.Server;
 
 /// <summary>
 /// The format editor's page: Presets, Roles, Fonts and Glossary tabs on the left; a sample of the
 /// selected preset (or every symbol) and the real chapter on the right, both updating live.
 /// </summary>
-static class EditorPage
+public static class EditorPage
 {
     public const string Html = """
 <!DOCTYPE html>

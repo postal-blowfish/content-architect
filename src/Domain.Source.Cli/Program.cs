@@ -2,6 +2,7 @@
 using Domain.Source.Checking;
 using Domain.Source.Data;
 using Domain.Source.Cli;
+using Domain.Source.Server;
 using Domain.Source.Releases;
 using Domain.Source.Rendering;
 
@@ -16,6 +17,9 @@ const string Usage = """
                        [--mono]                    (default out/); --mono draws the page in black and white
       domainsrc notes  FROM [TO] [--root DIR]      patch notes between two releases: git revisions such as
                        [--title TEXT]              tags; TO defaults to the files as they are now
+      domainsrc edit   [--root DIR] [--port N]     open the editor in a browser (project tree, text,
+                       [--no-open]                 preview, properties, and the format editor);
+                                                   the editor window shows the same thing
       domainsrc format [--root DIR] [--port N]     open the format editor for theme.yaml presets
                        [--no-open]
       domainsrc migrate [--root DIR]               move passage files to the chapter layout: paragraphs.txt
@@ -70,7 +74,11 @@ switch (command)
         }
     case "format":
         var port = int.TryParse(Opt("--port"), out var p) ? p : 5170;
-        await new FormatServer(root, port).RunAsync(openBrowser: !Flag("--no-open"));
+        await new FormatServer(root, port).RunAsync(openBrowser: !Flag("--no-open"), page: "format");
+        return 0;
+    case "edit":
+        var editPort = int.TryParse(Opt("--port"), out var ep) ? ep : 5170;
+        await new FormatServer(root, editPort).RunAsync(openBrowser: !Flag("--no-open"));
         return 0;
     default:
         Console.Error.WriteLine($"Unknown command '{command}'.\n");

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The editor's local web server and pages, shared by the domainsrc tool (in a browser)
+       and the Domain Source editor window. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Domain.Source\Domain.Source.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Domain.Source.Server</RootNamespace>
+  </PropertyGroup>
+
+</Project>
