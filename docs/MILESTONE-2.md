@@ -38,8 +38,8 @@ Waiting:
 - `@@table` needs table records; card format records (`cardformat.`) would replace
   the generic card layout.
 - Skill records (skill lists are still counts) and condition records.
-- The short roll names other than PHY and TAL are placeholders, and the check
-  doesn't yet confirm a roll's names are attributes.
+- The check doesn't yet confirm a roll's names are attributes. The short roll
+  names themselves are Matt's (2026-12-23): PHY, TAL, LOG, ATT, EMP, CUN.
 
 ## Goal
 Put real rules into the data layer: records for species, features, powers,
@@ -188,4 +188,4 @@ Uppercut's cost in one YAML file and rebuilding updates the Marshall chapter; an
 `notes` lists the change.
 
 ## Open questions
-- Whether the attribute short names (LOG, ATT, EMP, CUN) are the ones to use.
+None open. Matt answered the last two on 2026-12-23 (the pools and the short roll names).
