@@ -147,6 +147,17 @@ the text panel and the properties panel all go to it. Dragging over paragraphs p
 blocks, and **Make section** turns them into a new section (`sec.marshall.4`, named "Section 4"
 until renamed). The run has to start or end a section, or run from the end of one into the start
 of the next, so the reading order stays the same; anything else is turned down with the reason.
+
+The preview's head also picks a **context**, a place the publication is read: a hardcover page, a
+tablet, a phone or the helper app's rulebook. The page is drawn at that width, with that
+context's rules (a phone's smaller type, sidebars in the text), on a shaded backdrop, scaled down
+when the panel is narrower. Picking one widens the panel to fit unless **Lock width** is on.
+**Fit the panel** goes back to the panel's own width. The theme switch beside it shows the page
+**Light**, **Dark**, or as the computer is set. Contexts and reading themes live in theme.yaml
+(`contexts:` and `schemes:`); a scheme lists each light color and the color that replaces it, and
+the built page draws the dark one whenever the reader's device is set to dark. The JSON bundle
+carries both, for the helper app and the game.
+
 **Symbol check** swaps the preview for the symbol check page, and a **Black and
 white** switch shows the preview as `build --mono` draws it. The window finds the
 files from `--root DIR` (the shortcut passes it), the folder it starts in, the folder it sits in,

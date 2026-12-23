@@ -89,7 +89,23 @@ Slice 6 (elements) is built, on Matt's go-ahead ("Start slice 6"):
   padding, dragged border, a property removed and one added, the panel following a picked
   paragraph's preset); not on a screen.
 
-Slice 7 waits. Outcomes and currencies have no glossary text yet.
+Slice 7 (preview contexts and reading themes) is built, on Matt's go-ahead ("Start slice 7"):
+- **Contexts (P10):** theme.yaml's `contexts:` holds a hardcover page, a tablet, a phone and the
+  helper app's rulebook, each with a width and its rules (height, type scale, sidebars in the
+  margin or in the text). The preview's context switch draws the page at that width on a shaded
+  backdrop, scaled to fit; the panel widens to it unless Lock width is on.
+- **Reading themes:** theme.yaml's `schemes:` lists, for dark, each light color and the color that
+  replaces it. The page carries the swapped colors as CSS: drawn under a class, and for dark also
+  whenever the reader's device is set to dark. The preview's switch shows light, dark, or as the
+  computer is set; the editor starts every preview in light. The JSON bundle carries contexts and
+  schemes.
+- **Not yet:** a section's or chapter's own format colors (set in the properties panel) don't swap
+  in dark; a record's own color (the domains) doesn't either; the hardcover context is a page
+  size, not the print renderer; the dark colors are placeholders to tune.
+- **Not checked here:** driven by a script (contexts listed and picked, the lock, light, dark and
+  device, a redraw keeping both) and the dark page drawn to a picture; not in the window itself.
+
+With slice 7, every slice of Milestone 3 is built. Outcomes and currencies have no glossary text yet.
 
 Matt put the content editor ahead of the data editors on 2026-12-22, so this
 takes the Milestone 3 slot. Valuations and record editors, the old Milestone 3,
@@ -449,6 +465,11 @@ spelling checks, and editing with other people.
   first said, so what Matt sees there matches the preview; clicking a block opens its markup in
   a dark box, so the typing still happens where the codes are visible. Enter at the very end of a
   block starts a new paragraph; Enter anywhere else is a line break.
+- Slice 7: a reading theme is a list of color swaps rather than a second copy of every preset,
+  so a new preset or a color change in the light theme reaches dark too, as long as its colors are
+  in the list (one the list doesn't name stays as it is in dark). The editor's previews start in
+  light whatever the computer's setting, so the page doesn't change under Matt while he works;
+  the built page follows the device.
 - Slice 6: a change in the preset panel saves straight to theme.yaml, like the properties panel,
   rather than waiting for a Save button as the Format tab does; a drag shows in the preview as it
   moves and saves once on release. The Format tab stays for creating, renaming and deleting.
