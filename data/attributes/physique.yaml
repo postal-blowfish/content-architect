@@ -2,5 +2,6 @@
 id: attr.physique
 name: Physique
 short: PHY
+symbol: attributes/physique.svg
 domain: domain.body
 disposition: disposition.grit

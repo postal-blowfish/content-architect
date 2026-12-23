@@ -47,7 +47,7 @@ Each schema under `schemas/` lists its fields. A new record type is a new schema
 | `list` | A list of plain values, like tags |
 | `ref`, `refs` | One record ID, or a list; `to:` gives the prefix (or prefixes) it must point at |
 | `choice` | One of `values:` |
-| `symbol` | An SVG file in `symbols/`, like `body.svg`; check confirms it exists and can be drawn |
+| `symbol` | An SVG file in `symbols/` or a subfolder, like `body.svg` or `attributes/physique.svg`; check confirms it exists and can be drawn |
 | `object` | Fields of its own, under `fields:` |
 
 `required: true` makes a field required. A `ref` with `default_per_target: true` means every

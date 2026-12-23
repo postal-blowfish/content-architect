@@ -2,5 +2,6 @@
 id: attr.logic
 name: Logic
 short: LOG
+symbol: attributes/logic.svg
 domain: domain.mind
 disposition: disposition.grit

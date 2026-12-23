@@ -2,5 +2,6 @@
 id: attr.empathy
 name: Empathy
 short: EMP
+symbol: attributes/empathy.svg
 domain: domain.ego
 disposition: disposition.grit

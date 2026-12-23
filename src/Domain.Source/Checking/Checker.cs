@@ -37,6 +37,7 @@ public static partial class Checker
 
         var index = new SourceIndex(repo);
         CheckRecords(repo, index, d);
+        CheckSymbolFiles(repo, d);
         CheckFeatures(repo, d);
         CheckDerived(repo, d);
         CheckTheme(repo, d);
@@ -186,6 +187,22 @@ public static partial class Checker
         foreach (var key in values.Keys)
             if (specs.All(f => f.Name != key))
                 d.Warn(rec.File, 0, $"{rec.Id} has field {(path + key)[(rec.Id.Length + 1)..]}, which schema {schemaFile} doesn't list.");
+    }
+
+    /// <summary>
+    /// Symbol files no record names yet (the outcomes and currencies) still have to be drawable, so a
+    /// broken file shows up now rather than when a record first points at it. Files a record names
+    /// are checked with that record.
+    /// </summary>
+    static void CheckSymbolFiles(SourceRepo repo, DiagnosticBag d)
+    {
+        var named = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var rec in repo.Data.Records.Values)
+            foreach (var f in rec.Schema.Fields.Where(f => f.Type == "symbol"))
+                if (rec.Get(f.Name) is { } name) named.Add(name.Replace('\\', '/'));
+        foreach (var name in Symbols.AllFiles(repo.Root).Where(n => !named.Contains(n)))
+            if (Symbols.TryLoad(repo.Root, name, out var problem) is null)
+                d.Error($"{Symbols.Folder}/{name}", 0, $"{problem}.");
     }
 
     static void CheckRef(SourceRepo repo, Record rec, string at, FieldSpec f, string id, DiagnosticBag d)

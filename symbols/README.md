@@ -14,3 +14,35 @@ color: "#b0442c"
 
 To add a symbol, drop an `.svg` file in this folder (shapes filled with `currentColor`, and a
 `viewBox`), then name it in a record. `check` confirms the file exists and can be drawn.
+
+## Folders
+
+Symbols in a subfolder are named with their folder: `symbol: attributes/physique.svg`.
+
+- **Top level:** the domains (Matt, 2026-12-22). Colors on each domain record.
+- **`attributes/`** (Matt, 2026-12-22): Physique a mountain, Talent a hand, Logic the
+  therefore sign (∴), Attention a bullseye, Empathy a vesica piscis, Cunning a chess knight.
+  Attribute records name these, and they have no color of their own: each attribute draws in
+  its domain's color, so recoloring BODY recolors Physique and Talent too. First drafts; the
+  hand and the knight are rough freehand.
+- **`outcomes/`** (Matt, 2026-12-22): the six result tiers. No records name them yet, so the
+  colors below are only noted here. Every shape has to read in black and white.
+- **`currency/`** (Matt, 2026-12-22): Inspiration a coin with a slot, Skill point a square token
+  with a keyhole, Feature a fir tree. Cut-outs are real holes, so they show the page color. No
+  records name them yet; all three share one color.
+
+Placeholder colors for the symbols without records (exact shades are Matt's to set later,
+in the editor):
+
+| Symbol | File | Color |
+|---|---|---|
+| Failure | `outcomes/failure.svg` | `#b0442c` (red) |
+| Messy | `outcomes/messy.svg` | `#cf6420` (amber) |
+| Success | `outcomes/success.svg` | `#3a8a4c` (green) |
+| Expert | `outcomes/expert.svg` | `#3a8a4c` (green) |
+| Super | `outcomes/super.svg` | `#a97c12` (gold) |
+| Epic Super | `outcomes/epic-super.svg` | `#a97c12` (gold) |
+| Inspiration, Skill point, Feature | `currency/*.svg` | `#2a9fc9` (sky blue) |
+
+`check` confirms every file here can be drawn, named by a record or not, and the JSON bundle
+carries all of them, so the game and helper can draw the outcomes and currencies already.

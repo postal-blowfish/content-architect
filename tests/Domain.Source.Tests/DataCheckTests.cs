@@ -168,6 +168,13 @@ public class DataCheckTests
     }
 
     [Fact]
+    public void A_symbol_file_no_record_names_is_still_checked()
+    {
+        var diags = CheckAfter(r => File.WriteAllText(Path.Combine(r, "symbols", "outcomes", "messy.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M0 0\"/></svg>"));
+        Assert.Contains(diags, d => d.Severity == Severity.Error && d.File == "symbols/outcomes/messy.svg" && d.Message.Contains("needs a viewBox"));
+    }
+
+    [Fact]
     public void The_real_symbols_pass_the_check()
     {
         var diags = Checker.Check(SourceRepo.Load(TestRepo.RealRoot)).Diagnostics;

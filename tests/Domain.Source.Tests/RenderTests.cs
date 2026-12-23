@@ -99,6 +99,24 @@ public class RenderTests
     }
 
     [Fact]
+    public void An_attribute_draws_its_symbol_in_its_domains_color()
+    {
+        var root = TestRepo.Copy();
+        var passage = Path.Combine(root, "text", "ch01-branching", "unique.passage");
+        File.WriteAllText(passage, File.ReadAllText(passage) + "\nRoll @[attr.physique] or @[attr.empathy]. ^p.tst1\n");
+        var body = Path.Combine(root, "data", "domains", "body.yaml");
+        File.WriteAllText(body, File.ReadAllText(body).Replace("#b0442c", "#0a7d3c"));
+
+        var html = Render(root);
+        var physique = Regex.Match(html, "<a class=\"domain-ref preset-domain\" href=\"#glossary-attr.physique\"[^>]*>(.*?)</a>").Value;
+        Assert.Contains("--domain-color: #0a7d3c", physique);   // BODY's color, changed: attributes follow it
+        Assert.Contains("<use href=\"#symbol-attributes-physique\"/></svg><span class=\"word\">Physique</span>", physique);
+        Assert.Matches("href=\"#glossary-attr.empathy\"[^>]*--domain-color: #3a8a4c", html);   // EGO's green
+        Assert.Single(Regex.Matches(html, "<symbol id=\"symbol-attributes-physique\" viewBox="));
+        Assert.Matches("id=\"glossary-attr.physique\" style=\"--domain-color: #0a7d3c\"", html);
+    }
+
+    [Fact]
     public void A_record_without_a_symbol_falls_back_to_its_text_glyph()
     {
         var root = TestRepo.Copy();

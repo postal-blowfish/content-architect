@@ -49,12 +49,15 @@ public class BundleTests
     }
 
     [Fact]
-    public void The_bundle_carries_the_symbol_files_records_name()
+    public void The_bundle_carries_every_symbol_file()
     {
         var b = Bundle();
         Assert.Equal("body.svg", (string)b["records"]!["domain.body"]!["symbol"]!);
+        Assert.Equal("attributes/physique.svg", (string)b["records"]!["attr.physique"]!["symbol"]!);
         var symbols = b["symbols"]!.AsObject();
-        Assert.Equal(["body.svg", "ego.svg", "mind.svg"], symbols.Select(p => p.Key));
-        Assert.Contains("fill=\"currentColor\"", (string)symbols["body.svg"]!);
+        // The outcomes and currencies have no records yet, but the game and helper can draw them already.
+        Assert.Equal(18, symbols.Count);
+        foreach (var name in new[] { "body.svg", "attributes/physique.svg", "outcomes/messy.svg", "currency/feature.svg" })
+            Assert.Contains("currentColor", (string)symbols[name]!);
     }
 }

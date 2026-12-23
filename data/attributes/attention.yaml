@@ -2,5 +2,6 @@
 id: attr.attention
 name: Attention
 short: ATT
+symbol: attributes/attention.svg
 domain: domain.mind
 disposition: disposition.alacrity

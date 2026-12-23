@@ -63,7 +63,9 @@ public sealed class HtmlRenderer
     string Sample(string name)
     {
         if (!theme.Presets.TryGetValue(name, out var p)) return $"<p class=\"sample-note\">No preset named {Enc(name)}.</p>";
-        var glyphRecord = repo.Data.Records.Values.FirstOrDefault(x => x.Has("symbol") || x.Has("glyph"));
+        // Prefer a record with a color of its own (a domain), so the sample shows BODY rather than an attribute.
+        var glyphRecord = repo.Data.Records.Values.Where(x => x.Has("symbol") || x.Has("glyph"))
+                              .OrderBy(x => x.Has("color") ? 0 : 1).ThenBy(x => x.Id, StringComparer.Ordinal).FirstOrDefault();
         var reference = glyphRecord is null ? "" : $", next to a {Ref(new RefLink(glyphRecord.Id, null))} reference";
         var text = $"Sample text in the <b>{Enc(name)}</b> preset. A second sentence shows how lines wrap{reference}.";
         var cls = $"preset-{Attr(name)}";
@@ -322,7 +324,7 @@ public sealed class HtmlRenderer
                 var tip = summary is null ? "" :
                     $"<span class=\"tip\" role=\"tooltip\"><b>{Enc(rec.Name)}</b> {Enc(summary)}</span>";
                 return $"<a class=\"domain-ref preset-domain\" href=\"#glossary-{Attr(rec.Id)}\" data-ref=\"{Attr(rec.Id)}\"" +
-                       $" style=\"--domain-color: {Attr(rec.Get("color") ?? "inherit")}\">" +
+                       $" style=\"--domain-color: {Attr(ColorOf(rec) ?? "inherit")}\">" +
                        $"{mark}<span class=\"word\">{Enc(word)}</span>{tip}</a>";
             }
             return $"<a class=\"ref\" href=\"#glossary-{Attr(rec.Id)}\" data-ref=\"{Attr(rec.Id)}\">{Enc(r.Label ?? rec.Name)}</a>";
@@ -359,7 +361,7 @@ public sealed class HtmlRenderer
         html.Append("<section class=\"glossary\" id=\"glossary\">\n<h2 class=\"headline\">Glossary</h2>\n<dl>\n");
         foreach (var rec in glossary.OrderBy(r => r.Schema.Type).ThenBy(r => r.Id))
         {
-            var color = rec.Get("color") is { } c ? $" style=\"--domain-color: {Attr(c)}\"" : "";
+            var color = ColorOf(rec) is { } c ? $" style=\"--domain-color: {Attr(c)}\"" : "";
             var glyph = Mark(rec) ?? "";
             html.Append($"<div class=\"glossary-entry\" id=\"glossary-{Attr(rec.Id)}\"{color}>" +
                         $"<dt>{glyph}{Enc(rec.Name)}</dt><dd>{Enc(rec.Get("summary") ?? rec.Get("text") ?? "")}</dd></div>\n");
@@ -368,6 +370,15 @@ public sealed class HtmlRenderer
     }
 
     // ---- Symbols --------------------------------------------------------------------
+
+    /// <summary>
+    /// The color a record's word and symbol draw in: its own color field, or, for a record that
+    /// belongs to a domain and has no color of its own (the attributes), its domain's color. So
+    /// recoloring BODY recolors Physique and Talent too.
+    /// </summary>
+    string? ColorOf(Record rec) =>
+        rec.Get("color") ??
+        (rec.Get("domain") is { } d && repo.Data.TryGet(d, out var domain) ? domain.Get("color") : null);
 
     /// <summary>
     /// The symbol drawn before a record's name: its SVG symbol if it has one (drawn in the text

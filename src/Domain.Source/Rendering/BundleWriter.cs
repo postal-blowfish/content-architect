@@ -62,18 +62,15 @@ public static class BundleWriter
     }
 
     /// <summary>
-    /// The SVG files that records name in their symbol fields, keyed by file name, so the game and
-    /// helper can draw them. Each one draws in the text color (fill="currentColor"); the record's
-    /// color field says which color that is.
+    /// Every SVG file in symbols/, keyed by its path there ("body.svg", "outcomes/messy.svg"), so
+    /// the game and helper can draw them, including symbols no record names yet (the outcomes and
+    /// currencies). Each one draws in the text color (fill="currentColor"); a record's color field,
+    /// or its domain's, says which color that is.
     /// </summary>
     static JsonObject SymbolFiles(SourceRepo repo)
     {
-        var names = new SortedSet<string>(StringComparer.Ordinal);
-        foreach (var rec in repo.Data.Records.Values)
-            foreach (var f in rec.Schema.Fields.Where(f => f.Type == "symbol"))
-                if (rec.Get(f.Name) is { } name) names.Add(name);
         var obj = new JsonObject();
-        foreach (var name in names)
+        foreach (var name in Symbols.AllFiles(repo.Root))
             if (Symbols.TryLoad(repo.Root, name, out _) is { } sym) obj[name] = sym.Source;
         return obj;
     }

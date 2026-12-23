@@ -14,6 +14,12 @@ fields:
     type: string
     required: true
     note: The short name rolls use, like PHY in 2d20 + PHY.
+  symbol:
+    type: symbol
+    note: >
+      The SVG file under symbols/attributes/ drawn before the name wherever the attribute is
+      referenced. Attributes have no color of their own: the symbol and name draw in their
+      domain's color, so recoloring BODY recolors Physique and Talent too.
   domain:
     type: ref
     to: domain.

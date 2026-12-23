@@ -2,5 +2,6 @@
 id: attr.cunning
 name: Cunning
 short: CUN
+symbol: attributes/cunning.svg
 domain: domain.ego
 disposition: disposition.alacrity

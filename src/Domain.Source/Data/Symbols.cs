@@ -7,9 +7,9 @@ namespace Domain.Source.Data;
 /// <summary>One SVG symbol from symbols/, ready to draw: its viewBox and its drawing.</summary>
 public sealed class SvgSymbol
 {
-    /// <summary>The file name under symbols/, like "body.svg".</summary>
+    /// <summary>The file's path under symbols/, like "body.svg" or "outcomes/messy.svg".</summary>
     public required string Name { get; init; }
-    /// <summary>The name without .svg, used for page IDs: "body".</summary>
+    /// <summary>The path without .svg, folders joined by dashes, used for page IDs: "body", "outcomes-messy".</summary>
     public required string Slug { get; init; }
     public required string ViewBox { get; init; }
     /// <summary>Width over height, from the viewBox, so a symbol keeps its shape at any size.</summary>
@@ -37,6 +37,28 @@ public static class Symbols
         var dir = Path.GetFullPath(Path.Combine(root, Folder));
         var full = Path.GetFullPath(Path.Combine(dir, name));
         return full.StartsWith(dir + Path.DirectorySeparatorChar, StringComparison.Ordinal) ? full : null;
+    }
+
+    /// <summary>
+    /// The page ID stem for a symbol file: its path under symbols/ without .svg, with folders
+    /// joined by dashes, so attributes/physique.svg and a top-level physique.svg can't clash.
+    /// </summary>
+    public static string SlugOf(string name)
+    {
+        var path = name.Replace('\\', '/');
+        path = path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) ? path[..^4] : path;
+        return path.Replace('/', '-').ToLowerInvariant();
+    }
+
+    /// <summary>Every .svg file in symbols/ and its subfolders, as paths under symbols/ ("outcomes/messy.svg"), sorted.</summary>
+    public static IReadOnlyList<string> AllFiles(string root)
+    {
+        var dir = Path.Combine(root, Folder);
+        if (!Directory.Exists(dir)) return [];
+        return Directory.EnumerateFiles(dir, "*.svg", SearchOption.AllDirectories)
+                        .Select(f => Path.GetRelativePath(dir, f).Replace('\\', '/'))
+                        .OrderBy(f => f, StringComparer.Ordinal)
+                        .ToList();
     }
 
     /// <summary>Loads a symbol, or explains why it can't be drawn.</summary>
@@ -88,7 +110,7 @@ public static class Symbols
             return null;
         }
 
-        var slug = Path.GetFileNameWithoutExtension(name).ToLowerInvariant();
+        var slug = SlugOf(name);
         var prefix = $"symbol-{slug}-";
         var inner = new StringBuilder();
         foreach (var el in svg.Elements().Where(e => e.Name.LocalName != "metadata"))
