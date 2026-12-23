@@ -50,6 +50,41 @@ exists already" describes the state before it.
 reworked around his decisions; the calls Claude made on its own are listed at
 the end for Matt to overrule.
 
+## Notes from running the editor (Matt, 2026-12-23)
+
+Matt ran the window on his PC. In his words:
+
+> I like the layout but it needs some handles to adjust the panels, and for that matter it could use some feedback elements to delineate where one section ends and another begins.
+
+> It might be nice to have a theme for the look, or maybe just change the look of the three main panels to set them off from each other.
+
+> [Project directory] Would like to have a horizontal divider here as well, though, so it's clear where the scroll will be even when its not there. A handle would be nice, too, but I do like these proportions.
+
+> Properties. [...] I've mentioned having an outline box with an id attached to it, and I still like that idea. But the context part for the properties looks like it would be easily handled in this panel, so I think we can step that back. The other context menus for copy/paste etc are still a good idea.
+
+The manuscript window:
+> Rather than having the ids listed in the window (i assume that's what i'm seeing with "^p.eba5") maybe it would be better to have a mouse over the section fade up an outline, which has that information as part of it. If you click in, then you're editing the text, or if you right click then you have some options to edit the properties of that object.
+
+> The above behavior is definitely what I want for paragraphs. You could mouse over, see the outline and id, and right click gives you access to its properties but also the ability to copy, cut, paste, duplicate, etc. No selection required, just one click and cut/copy the whole object, and paste it somewhere else in complete.
+
+> We should consider a different shading in this window. [...] Inconsolata, or something like that. [...] Could make this panel a little darker, even like a "dark mode" sort of scheme. Sort of set it off as "the place where the typing goes".
+
+The rendering window:
+> First thing to come to mind is options to simulate how it could be rendered on various devices and device themes. How about a toggle that resizes that panel into a specific context and then emulates rendering rules for the same context, so you could go back and forth between the various contexts with a slider or something.
+
+> We could also consider a suite of presentation themes made to match native theme settings on devices, so we could decide what our dark theme looks like and save that as part of the data so our viewers can pick it up and render a consistent "dark version" whenever the device that's viewing it has dark mode as its default theme.
+
+> Although I think the context toggle will always sieze control over this when a change is made, I still think the left edge should have a handle in case we want to resize the panel. We could include a lock on this so I can keep it in place through those changes. Thus, we would want a "background shade" to account for space inside that panel not covered by the toggled context.
+
+Bugs he found: the symbols sat above or below the text's centerline and drifted
+from their words by different amounts; he asked for a test page to check them.
+
+**Done 2026-12-23:** the symbol fix and the symbol check page; handles between
+all panels (the tree and properties too) with visible bars, kept between
+sessions; each panel headed and shaded on its own; the text panel dark and in
+Inconsolata. **Still to do:** the rest goes into slice 4 (P8, below) and a new
+slice 7 (P10).
+
 ## Goals (Matt, 2026-12-22)
 
 How he pictures it:
@@ -273,13 +308,25 @@ Anything more waits until Matt finds something he can't do.
 One editing surface with a switch:
 - **Formatted:** headlines and body in their fonts and sizes, symbols drawn,
   IDs and markup hidden, like a word processor.
-- **Markup:** the plain text exactly as it's saved, markup and IDs showing.
+- **Markup:** the plain text exactly as it's saved, markup showing.
 
-Flipping keeps your place. Right-click on selected text: bold or italic, a
-paragraph preset, link to a record or section, insert a symbol, wrap in a
-sidebar, make a section, copy the paragraph's ID. Typing `@` offers the
-glossary, aliases included, and every record and section. Files are always
-saved in the source format, never as HTML.
+Reworked around Matt's notes of 2026-12-23:
+- **No IDs in the text.** IDs (`^p.eba5`) don't show in either mode. Hovering a
+  paragraph, list, heading or box fades up an outline with its ID and kind on it.
+- **Click to type, right-click for the object.** Clicking in an outlined object
+  edits its text. Right-clicking it, with nothing selected, acts on the whole
+  object: cut, copy, paste (after it), duplicate, delete, and "Properties", which
+  shows it in the properties panel. A whole object cut or copied there pastes
+  complete, ID and all for a move, a new ID for a copy.
+- **Properties live in the properties panel** (Matt: "the context part for the
+  properties looks like it would be easily handled in this panel, so I think we
+  can step that back"). The right-click menu only points there.
+- **On selected text,** right-click offers bold or italic, a paragraph preset,
+  link to a record or section, insert a symbol, and the usual cut, copy, paste.
+- Typing `@` offers the glossary, aliases included, and every record and
+  section. Files are always saved in the source format, never as HTML.
+- The panel stays dark and monospaced in markup mode; formatted mode uses the
+  page's fonts on the same dark ground.
 
 ### P9. Preview with bounding boxes (goal 9)
 A preview panel beside the editor redraws a moment after each keystroke, using
@@ -290,6 +337,16 @@ clicking selects it in the text and the properties panel. Inspect mode is where
 the drag box from P5 lives. The black-and-white switch sits beside the boxes
 toggle. Screen rendering first; a hardcover page preview waits for the print
 renderer.
+
+### P10. Preview contexts and reading themes (Matt's notes, 2026-12-23)
+- **Contexts:** a toggle or slider in the preview's head that resizes the page to
+  a context (hardcover page, tablet, phone, the helper app's rulebook) and applies
+  that context's rendering rules, so Matt can flip between them.
+- **Reading themes:** themes that match a device's own setting (light, dark),
+  defined once and saved with the data, so every viewer draws the same "dark
+  version" when the device prefers dark.
+- **The panel:** its left handle stays, with a lock that keeps the width while
+  contexts change; the space a context doesn't fill shows a background shade.
 
 ## Slices, in order
 1. **Symbols and the glossary** (P2), in the format editor for now, plus the
@@ -305,6 +362,8 @@ renderer.
 5. **Inspector** (P5, P6, P9): bounding boxes, select by click, drag-box
    sections, the properties panel with inheritance.
 6. **Elements** (P7): the preset panel's box diagram; more only as use asks.
+7. **Preview contexts and reading themes** (P10): device contexts, light and
+   dark themes saved with the data, and the lockable preview width.
 
 ## Done when (whole milestone)
 Matt opens the Domain project in the editor window, writes a new section in
