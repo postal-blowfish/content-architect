@@ -39,7 +39,23 @@ Slice 3 (the window) is built, on Matt's go-ahead ("Push and start slice 3"):
 - **Not checked here:** the window itself was built but not opened, since this machine has no
   screen; the pages behind it were run against a copy of the repo.
 
-Slices 4 to 6 wait. Outcomes and currencies have no glossary text yet.
+Slice 4 (writing in the window) is built, on Matt's go-ahead ("push everything and go on to the
+next slice"):
+- **Blocks as objects:** `BlockEditor` saves, adds, deletes, duplicates and moves blocks in
+  `paragraphs.txt` and the section and sidebar lists, giving new blocks new IDs. A block moved to
+  another chapter takes its text with it; a sidebar moves only within its chapter, and deleting
+  one deletes its file and its paragraphs.
+- **The text panel:** formatted and markup modes, the hover outline with ID and kind, click to
+  edit, the right-click menu (selection or whole object, P8), the `@` picker, Enter for a new
+  paragraph. The server got routes for each block change; each change is checked and rebuilt
+  like any other edit.
+- **Not yet:** properties stay read only until slice 5. Table cells still show their own IDs in
+  a table's markup, since a cell isn't drawn as an object of its own yet. Editing is one block
+  at a time; a selection can't span two blocks.
+- **Not checked here:** the panel was driven by a script against a copy of the repo (edit,
+  new paragraph, `@` picker, duplicate, cut and paste after, mode switch), not on a screen.
+
+Slices 5 and 6 wait. Outcomes and currencies have no glossary text yet.
 
 Matt put the content editor ahead of the data editors on 2026-12-22, so this
 takes the Milestone 3 slot. Valuations and record editors, the old Milestone 3,
@@ -329,8 +345,9 @@ Reworked around Matt's notes of 2026-12-23:
   bold or italic, link to a record or section, insert a symbol.
 - Typing `@` offers the glossary, aliases included, and every record and
   section. Files are always saved in the source format, never as HTML.
-- The panel stays dark and monospaced in markup mode; formatted mode uses the
-  page's fonts on the same dark ground.
+- The panel stays dark and monospaced in markup mode. Formatted mode shows the
+  page as it prints, on paper; the block being edited opens as a dark markup box
+  (a call, below).
 
 ### P9. Preview with bounding boxes (goal 9)
 A preview panel beside the editor redraws a moment after each keystroke, using
@@ -394,6 +411,10 @@ spelling checks, and editing with other people.
 - Slice 3: the window runs the pages from a server on this computer only, rather than serving
   them to the web view directly, so the browser version and the window are the same pages.
   The preview checks for changed files every 1.5 seconds.
+- Slice 4: formatted mode draws the page on paper rather than on the dark ground the plan
+  first said, so what Matt sees there matches the preview; clicking a block opens its markup in
+  a dark box, so the typing still happens where the codes are visible. Enter at the very end of a
+  block starts a new paragraph; Enter anywhere else is a line break.
 - Aliases live in one file, `data/aliases.yaml`, and `check` rewrites a
   hand-typed alias to the full address.
 - A part marked out with its own color is stored as its own optional field

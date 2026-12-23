@@ -101,14 +101,25 @@ The window has two tabs:
 - **Write:** the project tree (the publication, its chapters, their sections in reading order,
   and their sidebars and end notes) with the picked item's properties under it, the item's text
   in the middle, and the live preview on the right, scrolled to it. The preview redraws whenever
-  a file changes, from the editor or any text editor. For now the text panel shows the saved
-  markup and the properties are read only: writing in the window comes in slice 4 and the
-  properties panel in slice 5 (docs/MILESTONE-3.md).
+  a file changes, from the editor or any text editor. The properties are read only until
+  slice 5 (docs/MILESTONE-3.md).
 - **Format:** the format editor below, with all four of its tabs.
 
 Drag the handles between the panels to resize them (the tree and properties have one too); the
-sizes are kept for next time. The text panel is dark and set in Inconsolata, as the place where
-the typing goes. **Symbol check** swaps the preview for the symbol check page, and a **Black and
+sizes are kept for next time.
+
+The text panel is where the writing goes. **Formatted** draws the picked section on the page, in
+its fonts with symbols drawn; **Markup** shows the saved text, dark and in Inconsolata. IDs don't
+show in either: hover a block (paragraph, heading, list, table, card, sidebar) to see its outline
+with its ID and kind, and click it to edit its text, in markup, in a dark box. Leaving the box
+saves it. Enter at the end of the text starts a new paragraph after it, a blank line splits it
+into two, emptying it deletes it, and Escape drops the change. Ctrl+B and Ctrl+I wrap the
+selection in bold or italic, and typing `@` offers every symbol, alias, record, section and
+heading to link. Right-click with text selected for cut, copy, paste, bold, italic and a link or
+symbol; right-click with nothing selected to cut, copy, duplicate or delete the whole block, or
+paste a cut or copied one after it (a cut block moves with its ID, a copy gets new IDs). Every
+change is saved straight into `paragraphs.txt` and the section or sidebar file, then checked and
+built. **Symbol check** swaps the preview for the symbol check page, and a **Black and
 white** switch shows the preview as `build --mono` draws it. The window finds the
 files from `--root DIR` (the shortcut passes it), the folder it starts in, the folder it sits in,
 or the folder it used last time. `domainsrc edit` shows the same editor in a browser.
