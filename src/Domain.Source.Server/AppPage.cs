@@ -2,7 +2,8 @@ namespace Domain.Source.Server;
 
 /// <summary>
 /// The editor's main page (Milestone 3): the project tree and the picked item's properties on the
-/// left (slice 5: inherited values and where they come from, edited in place), its text in the
+/// left (slice 5: inherited values and where they come from, edited in place; slice 6: a Preset
+/// tab beside it with the preset's box diagram), its text in the
 /// middle (slice 4: written block by block), and the live preview on the right, whose Boxes switch
 /// outlines every item, picks one by click and makes a section by drag (slice 5). The Format tab
 /// holds the format editor.
@@ -56,6 +57,7 @@ public static class AppPage
   .left { display: grid; grid-template-rows: 1fr 7px var(--props); min-height: 0; background: #faf7ef; }
   .left .panel-head { color: #7a6a48; background: #f1e9d4; }
   .tree-box, .props-box { display: grid; grid-template-rows: auto 1fr; min-height: 0; }
+  .props-box { grid-template-rows: auto 1fr; }
   #tree { overflow: auto; padding: 0.5rem 0.6rem 1rem; }
   #tree details { margin: 0.15rem 0 0.35rem; }
   #tree summary { cursor: pointer; font-weight: 600; padding: 0.15rem 0.2rem; border-radius: 3px; }
@@ -87,6 +89,29 @@ public static class AppPage
   #tree .chap { all: unset; cursor: pointer; border-radius: 3px; padding: 0 0.2rem; }
   #tree .chap:hover { background: #efe4c4; }
   #tree .chap.on { background: #7a2e1c; color: #fff; }
+  .props-box .panel-head { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+  .ptabs { display: flex; gap: 2px; }
+  .ptabs button { all: unset; cursor: pointer; padding: 0.15rem 0.55rem; border-radius: 3px; }
+  .ptabs button.on { background: #7a2e1c; color: #fff; }
+  #preset-body { overflow: auto; padding: 0.6rem 0.8rem 0.9rem; }
+  #preset-body[hidden], #props-body[hidden] { display: none; }
+  #preset-body select.pick { font: inherit; font-size: 0.9rem; font-weight: 600; width: 100%; padding: 0.15rem 0.3rem; border: 1px solid #d3c49d; border-radius: 3px; background: #fffdf7; }
+  #preset-body .meta { font-size: 0.78rem; color: #8c7b58; margin: 0.3rem 0 0.6rem; }
+  /* The box diagram: border round padding round the content, as in a browser's F12 view. */
+  .bx { margin: 0.4rem 0 0.7rem; font-size: 0.72rem; user-select: none; }
+  .bx-border, .bx-pad { position: relative; display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto 1fr auto; align-items: center; justify-items: center; }
+  .bx-border { background: #f3dfb3; border: 1px dashed #a8925c; padding: 0.1rem 0.3rem 0.3rem; }
+  .bx-pad { background: #cfe0c3; border: 1px dashed #6f9460; padding: 0.1rem 0.3rem 0.3rem; width: 100%; }
+  .bx-content { background: #bcd1ea; border: 1px solid #7d9cc4; padding: 0.4rem 0.5rem; min-width: 5.5rem; text-align: center; color: #2c4a6e; }
+  .bx-label { position: absolute; top: 1px; left: 4px; color: #6b5d3d; font-size: 0.66rem; pointer-events: none; }
+  .bx-pad > .bx-label { color: #4a6b3d; }
+  .bx input { width: 3.6rem; font: 11px ui-monospace, monospace; text-align: center; padding: 1px 2px; border: 1px solid transparent; border-radius: 2px; background: rgba(255,255,255,.55); color: #221c12; }
+  .bx input:focus, .bx input:hover { border-color: #a8925c; background: #fffdf7; }
+  .bx .top { grid-column: 2; grid-row: 1; } .bx .bottom { grid-column: 2; grid-row: 3; }
+  .bx .left { grid-column: 1; grid-row: 2; } .bx .right { grid-column: 3; grid-row: 2; }
+  .bx .mid { grid-column: 2; grid-row: 2; width: 100%; }
+  .bx-border.drag-ns, .bx-pad.drag-ns { cursor: ns-resize; } .bx-border.drag-ew, .bx-pad.drag-ew { cursor: ew-resize; }
+  .bx-hint { font-size: 0.7rem; color: #a08f69; margin-top: 0.2rem; }
   #tree .pub { all: unset; display: block; font-weight: 600; margin: 0 0 0.3rem 0; padding: 0.1rem 0.2rem; border-radius: 3px; cursor: pointer; }
   #tree .pub:hover { background: #efe4c4; }
   #tree .pub.on { background: #7a2e1c; color: #fff; }
@@ -148,7 +173,8 @@ public static class AppPage
   <div class="left">
     <section class="tree-box"><div class="panel-head">Project</div><nav id="tree"></nav></section>
     <div class="handle h" id="handle-props" title="Drag to resize"></div>
-    <section class="props-box"><div class="panel-head">Properties</div><div id="props-body"></div></section>
+    <section class="props-box"><div class="panel-head"><span class="ptabs"><button id="ptab-props" class="on">Properties</button><button id="ptab-preset" title="The preset the picked item draws with, as in the Format tab">Preset</button></span></div>
+      <div id="props-body"></div><div id="preset-body" hidden></div></section>
   </div>
   <div class="handle v" id="handle-left" title="Drag to resize"></div>
   <div class="middle">
@@ -313,6 +339,7 @@ public static class AppPage
       if (item.length) { body.appendChild(el('h3', { textContent: 'Properties' })); item.forEach(function (f) { body.appendChild(row(f, d)); }); }
       if (format.length) { body.appendChild(el('h3', { textContent: 'Format' })); format.forEach(function (f) { body.appendChild(row(f, d)); }); }
       if (d.note) body.appendChild(el('div', { className: 'note', textContent: d.note }));
+      if (d.preset && typeof presets !== 'undefined') presets.follow(d.preset);
     }
     return { show: show, refresh: function () { if (current) return show(current); }, current: function () { return current; }, forget: function () { current = null; } };
   })();
@@ -672,6 +699,216 @@ public static class AppPage
     };
   })();
 
+  // ---- the preset panel: the picked item's preset, with a box diagram to drag or type ----
+  var presets = (function () {
+    var theme = null, name = null, live = {};
+    var BOX = ['padding', 'border_width', 'border_color', 'border_radius', 'width'];
+    var STEP = { px: 1, rem: 0.05, em: 0.05, pt: 0.5, '%': 1 };
+
+    function save(changes) {
+      var body = { presets: {}, roles: {}, fonts: {} };
+      body.presets[name] = changes;
+      return fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Domain-Editor': '1' }, body: JSON.stringify(body) })
+        .then(function (r) { return r.ok ? r.json() : r.text().then(function (t) { throw new Error(t); }); })
+        .then(function (res) { status(res.message + ' in theme.yaml'); }, function (e) { status(e.message); })
+        .then(load);
+    }
+    function load() {
+      return getJson('/api/theme').then(function (t) { theme = t; draw(); });
+    }
+    function preset() { return theme && theme.presets.filter(function (p) { return p.name === name; })[0]; }
+    function specs(kind) {
+      return theme.catalog.presets.filter(function (s) { return !s.kinds || s.kinds.indexOf(kind) >= 0; });
+    }
+
+    // ---- lengths: "0.8rem 1rem" <-> four sides, and a nudge by drag ----
+    function sides(v) {
+      var a = (v || '0px').trim().split(/\s+/);
+      return [a[0], a[1] || a[0], a[2] || a[0], a[3] || a[1] || a[0]];
+    }
+    function shorthand(s) {
+      if (s[0] === s[1] && s[1] === s[2] && s[2] === s[3]) return s[0];
+      if (s[0] === s[2] && s[1] === s[3]) return s[0] + ' ' + s[1];
+      if (s[1] === s[3]) return s[0] + ' ' + s[1] + ' ' + s[2];
+      return s.join(' ');
+    }
+    function nudge(v, px) {
+      var m = /^(-?[\d.]+)([a-z%]*)$/.exec((v || '0px').trim());
+      if (!m) return v;
+      var unit = m[2] || 'px', step = STEP[unit] || 0.05;
+      var n = Math.max(0, parseFloat(m[1]) + Math.round(px / 3) * step);
+      var digits = step < 1 ? 2 : 0;
+      return (+n.toFixed(digits)) + unit;
+    }
+
+    // ---- live view in the preview while dragging; saved on release ----
+    function showLive() {
+      var d = $('preview').contentDocument;
+      if (!d || !d.head) return;
+      var st = d.getElementById('preset-live');
+      if (!st) { st = d.createElement('style'); st.id = 'preset-live'; d.head.appendChild(st); }
+      var css = [];
+      if (live.padding) css.push('padding: ' + live.padding);
+      if (live.border_width) css.push('border-width: ' + live.border_width);
+      if (live.border_radius) css.push('border-radius: ' + live.border_radius);
+      if (live.width) css.push('width: ' + live.width);
+      st.textContent = css.length ? '.preset-' + name + ' { ' + css.map(function (c) { return c + ' !important'; }).join('; ') + '; }' : '';
+    }
+
+    function boxInput(key, side, value, cls) {
+      var i = el('input', { className: cls, value: value || '', placeholder: key === 'border_width' ? 'none' : key === 'border_radius' ? 'square' : '0', title: (key === 'border_radius' ? 'corner rounding' : key.replace('_', ' ')) + (side != null ? ' (' + ['top', 'right', 'bottom', 'left'][side] + ')' : '') });
+      i.dataset.key = key;
+      if (side != null) i.dataset.side = side;
+      i.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') i.blur(); });
+      i.addEventListener('change', function () { commitInput(i); });
+      return i;
+    }
+    function commitInput(i) {
+      var p = preset(), key = i.dataset.key, v = i.value.trim();
+      if (key === 'padding') {
+        var s = sides(p.props.padding);
+        s[+i.dataset.side] = v || '0px';
+        v = shorthand(s);
+      }
+      var change = {}; change[key] = v === '' ? null : v;
+      save(change);
+    }
+    function diagram(p) {
+      var pad = sides(p.props.padding || '0px');
+      var padBox = el('div', { className: 'bx-pad' }, [el('span', { className: 'bx-label', textContent: 'padding' }),
+        boxInput('padding', 0, pad[0], 'top'), boxInput('padding', 3, pad[3], 'left'),
+        el('div', { className: 'mid' }, [el('div', { className: 'bx-content' }, p.kind === 'container' && (p.props.placement || 'inline') === 'margin'
+          ? ['width ', boxInput('width', null, p.props.width || '15rem', '')] : ['text'])]),
+        boxInput('padding', 1, pad[1], 'right'), boxInput('padding', 2, pad[2], 'bottom')]);
+      var border = el('div', { className: 'bx-border', style: 'border-radius:' + (p.props.border_radius || '0') }, [el('span', { className: 'bx-label', textContent: 'border' }),
+        boxInput('border_width', null, p.props.border_width, 'top'), el('span', { className: 'left' }), el('div', { className: 'mid' }, [padBox]),
+        el('span', { className: 'right' }), el('span', { className: 'bottom', style: 'color:#6b5d3d' }, ['corners ', boxInput('border_radius', null, p.props.border_radius, '')])]);
+      wireDrag(border, 'border_width', p);
+      wireDrag(padBox, 'padding', p);
+      return el('div', { className: 'bx' }, [border, el('div', { className: 'bx-hint', textContent: 'Type a value, or drag a side of the border or the padding.' })]);
+    }
+    function side(box, ev) {
+      var r = box.getBoundingClientRect();
+      var d = [ev.clientY - r.top, r.right - ev.clientX, r.bottom - ev.clientY, ev.clientX - r.left];
+      return d.indexOf(Math.min.apply(null, d));
+    }
+    function wireDrag(box, key, p) {
+      box.addEventListener('pointermove', function (ev) {
+        if (box.dataset.dragging) return;
+        if (ev.target !== box) { box.classList.remove('drag-ns', 'drag-ew'); return; }
+        var s = side(box, ev);
+        box.classList.toggle('drag-ns', s % 2 === 0); box.classList.toggle('drag-ew', s % 2 === 1);
+      });
+      box.addEventListener('pointerdown', function (ev) {
+        if (ev.target !== box || ev.button !== 0) return;
+        ev.preventDefault(); ev.stopPropagation();
+        var s = side(box, ev), x = ev.clientX, y = ev.clientY;
+        var start = key === 'padding' ? sides(p.props.padding || '0px') : (p.props.border_width || '0px');
+        box.dataset.dragging = '1';
+        if (box.setPointerCapture) box.setPointerCapture(ev.pointerId);
+        document.body.classList.add('dragging');
+        function move(e) {
+          // Outward makes it bigger: up for the top, right for the right side, and so on.
+          var out = [y - e.clientY, e.clientX - x, e.clientY - y, x - e.clientX][s];
+          if (key === 'padding') {
+            var n = start.slice(); n[s] = nudge(start[s], out);
+            live.padding = shorthand(n);
+            box.querySelector('input[data-side="' + s + '"]').value = n[s];
+          } else {
+            live.border_width = nudge(start, out);
+            box.querySelector('input[data-key="border_width"]').value = live.border_width;
+          }
+          showLive();
+        }
+        function up() {
+          box.removeEventListener('pointermove', move);
+          box.removeEventListener('pointerup', up);
+          delete box.dataset.dragging;
+          document.body.classList.remove('dragging');
+          var change = {}; change[key] = live[key];
+          live = {};
+          if (change[key] && change[key] !== (key === 'padding' ? p.props.padding : p.props.border_width)) save(change);
+        }
+        box.addEventListener('pointermove', move);
+        box.addEventListener('pointerup', up);
+      });
+    }
+
+    function row(p, spec) {
+      var v = p.props[spec.key];
+      var r = el('div', { className: 'prop own' });
+      r.dataset.key = spec.key;
+      r.appendChild(el('label', { textContent: spec.key.replace(/_/g, ' '), title: spec.help }));
+      var input;
+      var options = spec.type === 'role' ? theme.roles.map(function (x) { return x.name; })
+                  : spec.type === 'font' ? theme.fonts.map(function (x) { return x.name; }) : spec.options;
+      if (options) {
+        input = el('select');
+        options.forEach(function (o) { input.appendChild(el('option', { value: o, textContent: o })); });
+        input.value = v;
+      } else {
+        input = el('input', { type: 'text', value: v });
+        input.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') input.blur(); });
+      }
+      input.addEventListener('change', function () { var c = {}; c[spec.key] = input.value.trim() || null; save(c); });
+      r.appendChild(input);
+      r.appendChild(spec.key === 'role' ? el('span') : el('button', { className: 'reset', textContent: '\u00d7', title: 'Take this property off the preset',
+        onclick: function () { var c = {}; c[spec.key] = null; save(c); } }));
+      if (spec.type === 'color') { var f = el('div', { className: 'from' }); f.appendChild(el('span', { className: 'swatch', style: 'background:' + v })); f.appendChild(document.createTextNode(spec.help)); r.appendChild(f); }
+      return r;
+    }
+    function draw() {
+      var body = $('preset-body');
+      body.textContent = '';
+      if (!theme) return;
+      if (!name || !preset()) name = theme.presets.length ? theme.presets[0].name : null;
+      var pick = el('select', { className: 'pick' });
+      ['container', 'paragraph', 'table', 'inline'].forEach(function (k) {
+        var list = theme.presets.filter(function (p) { return p.kind === k; });
+        if (!list.length) return;
+        var g = el('optgroup', { label: { container: 'Boxes', paragraph: 'Paragraphs', table: 'Tables', inline: 'Drawn by the renderer' }[k] });
+        list.forEach(function (p) { g.appendChild(el('option', { value: p.name, textContent: p.name })); });
+        pick.appendChild(g);
+      });
+      pick.value = name;
+      pick.addEventListener('change', function () { name = pick.value; draw(); });
+      body.appendChild(pick);
+      var p = preset();
+      if (!p) return;
+      body.appendChild(el('div', { className: 'meta', textContent: p.kind + (p.kind === 'container' ? ', ' + (p.props.placement || 'inline') : '') +
+        ' \u00b7 used ' + p.uses + (p.uses === 1 ? ' time' : ' times') + (p.builtIn ? '. ' + p.builtIn : '.') + ' A change here reaches everything that uses it.' }));
+      var boxed = p.kind !== 'inline';
+      if (boxed) body.appendChild(diagram(p));
+      var all = specs(p.kind), shown = all.filter(function (sp) { return p.props[sp.key] != null && !(boxed && BOX.indexOf(sp.key) >= 0 && sp.key !== 'border_color'); });
+      shown.forEach(function (sp) { body.appendChild(row(p, sp)); });
+      var missing = all.filter(function (sp) { return p.props[sp.key] == null && !(boxed && ['padding', 'border_width', 'border_radius', 'width'].indexOf(sp.key) >= 0); });
+      if (missing.length) {
+        var add = el('select', { className: 'pick', style: 'font-weight:400;margin-top:0.5rem' }, [el('option', { value: '', textContent: '+ Add a property' })]);
+        missing.forEach(function (sp) { add.appendChild(el('option', { value: sp.key, textContent: sp.key.replace(/_/g, ' ') + ': ' + sp.help })); });
+        add.addEventListener('change', function () {
+          var sp = missing.filter(function (x) { return x.key === add.value; })[0];
+          if (sp) { var c = {}; c[sp.key] = sp.default; save(c); }
+        });
+        body.appendChild(add);
+      }
+      body.appendChild(el('div', { className: 'note', textContent: 'New presets, renames and deletes, roles and fonts are in the Format tab.' }));
+    }
+    function showTab(which) {
+      $('props-body').hidden = which !== 'props';
+      $('preset-body').hidden = which !== 'preset';
+      $('ptab-props').className = which === 'props' ? 'on' : '';
+      $('ptab-preset').className = which === 'preset' ? 'on' : '';
+      if (which === 'preset' && !theme) load();
+    }
+    $('ptab-props').addEventListener('click', function () { showTab('props'); });
+    $('ptab-preset').addEventListener('click', function () { showTab('preset'); });
+    return {
+      follow: function (n) { if (n === name) return; name = n; if (theme) draw(); },
+      refresh: function () { if (theme && !$('preset-body').hidden) return load(); theme = null; },
+      current: function () { return name; },
+    };
+  })();
+
   // ---- the inspector: boxes round everything in the preview, pick by click, a section by drag ----
   var inspect = (function () {
     var on = false, drag = null, picked = [];
@@ -874,6 +1111,7 @@ public static class AppPage
         status('Files changed; redrawn ' + new Date().toLocaleTimeString());
         reloadPreview();
         editor.forgetAddresses();
+        presets.refresh();
         loadProject();
       }
       stamp = t;

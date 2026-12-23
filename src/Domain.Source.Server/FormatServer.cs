@@ -262,7 +262,18 @@ public sealed class FormatServer(string root, int port)
                     {
                         var body = Read<ThemeDrafts>(req);
                         editor.Save(body);
-                        lock (gate) drafts = new();
+                        // Only what was saved leaves the drafts, so a save from the preset panel
+                        // keeps the Format tab's unsaved edits.
+                        lock (gate)
+                            foreach (var (section, item, props) in body.All())
+                            {
+                                var bag = section == "presets" ? drafts.Presets : section == "roles" ? drafts.Roles : drafts.Fonts;
+                                if (bag.TryGetValue(item, out var pending))
+                                {
+                                    foreach (var key in props.Keys) pending.Remove(key);
+                                    if (pending.Count == 0) bag.Remove(item);
+                                }
+                            }
                         return $"Saved {string.Join(", ", body.All().Where(x => x.Props.Count > 0).Select(x => x.Item).Distinct())}";
                     });
                     break;

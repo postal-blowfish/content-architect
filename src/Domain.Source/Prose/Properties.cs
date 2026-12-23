@@ -14,7 +14,8 @@ public sealed record PropField(string Key, string Label, string Type, string[]? 
 public sealed record PropInfo(string Label, string Value);
 
 /// <summary>What the properties panel shows for one item.</summary>
-public sealed record ItemProps(string Kind, string Id, string Name, string? File, List<PropInfo> Info, List<PropField> Fields, string? Note);
+/// <param name="Preset">The theme preset the item draws with, if any, for the preset panel.</param>
+public sealed record ItemProps(string Kind, string Id, string Name, string? File, List<PropInfo> Info, List<PropField> Fields, string? Note, string? Preset = null);
 
 /// <summary>
 /// The properties panel (Milestone 3, P6): what an item's properties are and where each comes
@@ -190,7 +191,10 @@ public static partial class Properties
         }
         else if (t.Kind is "headline" or "header")
             note = $"Headings take their font from the {t.Kind} role in the Format tab.";
-        return new ItemProps(t.Kind, t.Id, t.Name, t.File, info, fields, note);
+        var preset = t.Sidebar is not null && t.Kind == "sidebar" ? t.Sidebar.Preset
+                   : t.Block is Paragraph { Style: { } ps } ? ps
+                   : t.Block is Container { IdLine: >= 0 } tb ? tb.Name : null;
+        return new ItemProps(t.Kind, t.Id, t.Name, t.File, info, fields, note, preset);
     }
 
     static string Label(string kind) => kind switch
