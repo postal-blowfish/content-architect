@@ -486,3 +486,6 @@ out/
 
 # Not a build folder: the patch notes code lives here (src/Domain.Source/Releases)
 !src/Domain.Source/Releases/
+
+# Tools downloaded while testing, never part of the repo
+*.whl
