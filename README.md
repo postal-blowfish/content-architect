@@ -63,8 +63,8 @@ record it can point at needs one record of this type with the same slug pointing
 
 ## The format editor
 
-`domainsrc format` defines the whole theme. It has three tabs, and a preview of the selected preset
-and of the real chapter that both update as you type.
+`domainsrc format` defines the whole theme and the symbols. It has four tabs, and a preview of the
+selected preset (or of every symbol) and of the real chapter that both update as you type.
 
 - **Presets:** create one (from the defaults for its kind, or as a copy of another), rename it,
   delete it, change any property, add a property from the list the renderer supports, or remove one.
@@ -74,8 +74,20 @@ and of the real chapter that both update as you type.
 - **Roles:** the five roles from SPEC.md, with their font, weight and print/screen sizes.
 - **Fonts:** font families and the files under `fonts/` that draw them. To use a new typeface, put
   its files (and license) in `fonts/`, add a family, then point a role or preset at it. No code changes.
+- **Glossary:** every symbol, grouped as the glossary groups them. Pick one to change its text,
+  icon, color and glossary text; marking out the icon or the text with a color of its own, and the
+  style preset, sit under "Mark out a part". Colors recolor every use in both previews as you drag
+  the picker, before you save. **New symbol** asks for the address (`term.critical`, or an outcome,
+  currency or domain), text, icon, color and glossary text, and writes the record. An icon can be
+  picked from `symbols/` or added as a new SVG (scripts, images and links are refused). Attributes
+  show their domain's color, which is changed on the domain. Aliases (`crit` for `term.critical`)
+  are added and removed in the same tab.
 
-Property edits are drafts until **Save**. Create, rename and delete are written straight away. Every
+The **Black and white preview** switch under the buttons shows both previews the way
+`build --mono` draws them.
+
+Property edits are drafts until **Save**; in the Glossary tab, **Save symbol** writes the symbol's
+record, changing only its own lines. Create, rename and delete are written straight away. Every
 write changes only the lines involved in theme.yaml (comments stay), reruns the check, and rebuilds `out/`.
 
 ## Markup added for Milestone 1

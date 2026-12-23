@@ -1,9 +1,24 @@
 # Milestone 3 (planned 2026-12-22): the content editor
 
+## Status (2026-12-23)
+Slice 1 (symbols and the glossary) is built, on Matt's go-ahead ("Push and start it"):
+- **Symbols:** any record with a `symbol` field. The 15 symbols Matt drew on 2026-12-22 are in
+  `symbols/attributes`, `outcomes` and `currency`; attributes draw in their domain's color, and
+  the six outcomes and three currencies are `outcome.` and `currency.` records with the
+  placeholder colors. `term.` holds symbols that aren't rules records (none yet).
+- **Colors:** `color` covers the whole symbol; `icon_color` or `text_color` marks out one part.
+  `style` names the inline preset (default `domain`).
+- **Glossary:** grouped under each schema's `label` (Domains, Outcomes, Currencies...).
+- **Aliases:** `data/aliases.yaml` (body, mind, ego); `check` writes the full address.
+- **Black and white:** `build --mono`, and a switch in the format editor's previews.
+- **Glossary panel:** the format editor's Glossary tab, until the window exists (slice 3).
+
+Slices 2 to 6 wait. Outcomes and currencies have no glossary text yet.
+
 Matt put the content editor ahead of the data editors on 2026-12-22, so this
 takes the Milestone 3 slot. Valuations and record editors, the old Milestone 3,
-are now Milestone 4 (docs/MILESTONE-4.md). Planned only, except the symbol
-groundwork listed under "What exists already".
+are now Milestone 4 (docs/MILESTONE-4.md). Slice 1 is built (Status above); "What
+exists already" describes the state before it.
 
 "Goals" and "Decisions" are Matt's, in his words. "Proposals" are Claude's,
 reworked around his decisions; the calls Claude made on its own are listed at
@@ -278,7 +293,12 @@ chapters, record forms (Milestone 4), the change set and publish buttons,
 spelling checks, and editing with other people.
 
 ## Calls Claude made (say if you'd rather otherwise)
-- Symbols that aren't rules records are `term.` records.
+- Symbols that aren't rules records are `term.` records. The outcomes and currencies got types of
+  their own (`outcome.messy`, `currency.inspiration`) rather than `term.`, so the glossary groups
+  them by their address, as Matt described.
+- A new symbol in the Glossary tab can be a term, an outcome, a currency or a domain; attributes
+  need a domain and a short name, so they're edited there but not created.
+- Inline presets still can't be created, so for now `style` can only name `domain`.
 - Aliases live in one file, `data/aliases.yaml`, and `check` rewrites a
   hand-typed alias to the full address.
 - A part marked out with its own color is stored as its own optional field

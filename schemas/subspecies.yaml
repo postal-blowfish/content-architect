@@ -5,6 +5,7 @@
 type: subspecies
 prefix: subspecies.
 folder: data/subspecies
+label: Subspecies
 fields:
   id:
     type: id

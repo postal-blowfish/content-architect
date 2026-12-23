@@ -4,6 +4,7 @@
 type: disposition
 prefix: disposition.
 folder: data/dispositions
+label: Dispositions
 fields:
   id:
     type: id

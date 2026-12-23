@@ -2,6 +2,7 @@
 type: creature
 prefix: creature.
 folder: data/creatures
+label: Creatures
 fields:
   id:
     type: id

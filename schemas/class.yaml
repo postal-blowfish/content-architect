@@ -3,6 +3,7 @@
 type: class
 prefix: class.
 folder: data/classes
+label: Classes
 fields:
   id:
     type: id

@@ -5,6 +5,7 @@
 type: feature
 prefix: feature.
 folder: data/features
+label: Features
 fields:
   id:
     type: id

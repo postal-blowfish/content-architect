@@ -3,6 +3,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using Domain.Source.Checking;
+using Domain.Source.Data;
 using Domain.Source.Rendering;
 using Domain.Source.Styling;
 
@@ -67,6 +68,53 @@ sealed class FormatServer(string root, int port)
                     break;
                 case ("GET", "/api/theme"):
                     SendJson(res, ThemeInfo());
+                    break;
+                case ("GET", "/symbols"):
+                    Send(res, HtmlRenderer.RenderSymbolSample(Repo(), Options()), "text/html");
+                    break;
+                case ("GET", "/api/glossary"):
+                    SendJson(res, GlossaryInfo());
+                    break;
+                case ("POST", "/api/symbol/save"):
+                    Write(res, () =>
+                    {
+                        var edit = Read<SymbolEdit>(req);
+                        var file = SymbolEditor.Save(root, edit);
+                        return (edit.IsNew ? $"Created {edit.Id.Trim()} in " : $"Saved {edit.Id.Trim()} to ") + file;
+                    });
+                    break;
+                case ("POST", "/api/symbol/upload"):
+                    Write(res, () =>
+                    {
+                        var b = Read<Dictionary<string, string?>>(req);
+                        var name = SymbolEditor.AddSymbolFile(root, b.GetValueOrDefault("folder"), b.GetValueOrDefault("fileName") ?? "", b.GetValueOrDefault("svg") ?? "");
+                        return $"Added symbols/{name}";
+                    });
+                    break;
+                case ("POST", "/api/alias/set"):
+                    Write(res, () =>
+                    {
+                        var b = Read<Dictionary<string, string?>>(req);
+                        string name = (b.GetValueOrDefault("name") ?? "").Trim(), target = (b.GetValueOrDefault("target") ?? "").Trim();
+                        var repo = Repo();
+                        var index = new SourceIndex(repo);
+                        if (!Aliases.NameShape().IsMatch(name))
+                            throw new SymbolEditException("An alias is lowercase letters, digits and hyphens, with no dot, like crit.");
+                        if (index.Targets.ContainsKey(name))
+                            throw new SymbolEditException($"{name} is already an address, so it can't be an alias too.");
+                        if (!index.Targets.ContainsKey(target))
+                            throw new SymbolEditException($"There's nothing at {target} for {name} to stand for.");
+                        Aliases.Set(root, name, target);
+                        return $"@[{name}] now stands for @[{target}]";
+                    });
+                    break;
+                case ("POST", "/api/alias/remove"):
+                    Write(res, () =>
+                    {
+                        var name = (Read<Dictionary<string, string?>>(req).GetValueOrDefault("name") ?? "").Trim();
+                        if (!Aliases.Remove(root, name)) throw new SymbolEditException($"There's no alias {name}.");
+                        return $"Removed the alias {name}";
+                    });
                     break;
                 case ("POST", "/api/draft"):
                 {
@@ -202,6 +250,43 @@ sealed class FormatServer(string root, int port)
             kinds = PresetKinds.Creatable,
             fontFiles = editor.FontFiles(),
             drafts = d,
+        };
+    }
+
+    /// <summary>Everything the Glossary tab shows: every symbol, the types a new one can be, icons, styles and aliases.</summary>
+    object GlossaryInfo()
+    {
+        var repo = Repo();
+        var data = repo.Data;
+        var keys = SymbolEditor.Fields.Select(f => f.Key).ToArray();
+        return new
+        {
+            entries = data.Records.Values.Where(r => r.Has("symbol") || r.Has("glyph"))
+                .OrderBy(r => r.Schema.Label, StringComparer.Ordinal).ThenBy(r => r.Id, StringComparer.Ordinal)
+                .Select(r => new
+                {
+                    id = r.Id,
+                    type = r.Schema.Type,
+                    group = r.Schema.Label,
+                    file = r.File,
+                    values = keys.ToDictionary(k => k, k => r.Get(k)),
+                    fields = keys.Where(k => r.Schema.Fields.Any(f => f.Name == k)),
+                    required = r.Schema.Fields.Where(f => f.Required).Select(f => f.Name),
+                    // Attributes have no color of their own: they draw in their domain's.
+                    colorFrom = r.Schema.Fields.Any(f => f.Name == "color") ? null : r.Get("domain"),
+                }),
+            types = SymbolEditor.CreatableTypes(data).Select(s => new
+            {
+                type = s.Type, label = s.Label, prefix = s.Prefix,
+                fields = keys.Where(k => s.Fields.Any(f => f.Name == k)),
+                required = s.Fields.Where(f => f.Required).Select(f => f.Name),
+            }),
+            symbolFiles = Symbols.AllFiles(root),
+            folders = Directory.Exists(Path.Combine(root, Symbols.Folder))
+                ? Directory.GetDirectories(Path.Combine(root, Symbols.Folder)).Select(d => Path.GetFileName(d)).Order().ToList()
+                : new List<string>(),
+            styles = repo.Theme.Presets.Values.Where(p => p.Kind == PresetKinds.Inline && p.Name != "dropword").Select(p => p.Name),
+            aliases = data.Aliases.Select(a => new { name = a.Key, target = a.Value }),
         };
     }
 

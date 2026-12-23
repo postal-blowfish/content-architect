@@ -99,6 +99,17 @@ public static class Symbols
             problem = $"{Folder}/{name} isn't an SVG drawing";
             return null;
         }
+        // Symbols are drawn inside the page, so a file can't bring scripts, embedded HTML or outside links.
+        foreach (var x in svg.DescendantsAndSelf())
+        {
+            if (x.Name.LocalName is "script" or "foreignObject" or "iframe" or "image" ||
+                x.Attributes().Any(a => a.Name.LocalName.StartsWith("on", StringComparison.OrdinalIgnoreCase) ||
+                                        (a.Name.LocalName == "href" && !a.Value.StartsWith('#'))))
+            {
+                problem = $"{Folder}/{name} holds a script, an image or a link, which a symbol can't";
+                return null;
+            }
+        }
         var viewBox = (string?)svg.Attribute("viewBox");
         var parts = viewBox?.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries)
                            .Select(p => double.TryParse(p, System.Globalization.NumberStyles.Float,

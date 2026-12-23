@@ -125,7 +125,7 @@ public sealed class DataStore
                 diags.Error(rel, 0, "A schema needs type, prefix and folder.");
                 continue;
             }
-            var label = map.Str("label") ?? char.ToUpperInvariant(type[0]) + type[1..] + "s";
+            var label = map.Str("label") ?? char.ToUpperInvariant(type[0]) + type[1..] + (type.EndsWith('s') ? "es" : "s");
             var schema = new Schema { Type = type, Prefix = prefix, Folder = folder, File = rel, Label = label };
             schema.Fields.AddRange(FieldSpec.ParseAll(map.Map("fields"), rel, "", diags));
             store.Schemas[type] = schema;

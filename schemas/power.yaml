@@ -2,6 +2,7 @@
 type: power
 prefix: power.
 folder: data/powers
+label: Powers
 fields:
   id:
     type: id

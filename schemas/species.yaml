@@ -5,6 +5,7 @@
 type: species
 prefix: species.
 folder: data/species
+label: Species
 fields:
   id:
     type: id
