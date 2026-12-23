@@ -1,0 +1,73 @@
+# Planned later (started 2026-12-23)
+
+Work Matt has asked to schedule that isn't part of a numbered milestone yet. Each item here is
+planned only; nothing is built. Items move into a milestone when one picks them up.
+
+## Margin references (Matt, 2026-12-23)
+Sidebars and margin notes carry references to the parts of the book where a linked rule is
+written, in every edition. The digital rulebook also shows the rule in a tooltip, but the
+reference is there too, so the print book is as helpful as it can be. Matt expects this to be one
+of the main things the sidebars are used for.
+
+His words:
+> One of the things we can use the margin notes for is references. The digital version of book
+> would have tool tips, but all versions should contain references to sections of the books
+> where the linked rules can be found.
+
+> If we need a less precise version in the meantime we could simply provide a chapter and section.
+> Who knows that might already be good enough.
+
+### How it works
+- **The links already know their target.** Every `@[...]` link in the prose points at a record or
+  a section by its full address (`@[power.uppercut]`, `@[sec.marshall.moves]`), and `check`
+  already resolves each one. The build can look up where that target is written and print the
+  reference itself, so the writer never types one by hand and no reference goes stale when text
+  moves.
+- **Generated, not written:** the margin beside a section gets its references from the links in
+  that section. The only new thing stored is each record's reference home (see Decided).
+- **Every edition:** print, PDF and the digital rulebook all show the reference. The digital
+  rulebook adds the tooltip (the card it already shows on hover) and can make the reference a link.
+
+### Two steps
+1. **Chapter and section (first):** the reference names the chapter and section, like
+   "The Marshall, Signature Moves". This needs no page layout, so it can be built from the
+   source alone, at any time, and works the same in every edition. It may turn out to be enough.
+2. **Page numbers (later, decided later):** "Signature Moves, p. 41". A page number only exists
+   once the print renderer has laid out the pages, so this is the renderer's job and comes with
+   it, beside the page headers, footers and numbers Matt asked for on 2026-12-23. Whether print
+   uses page numbers, chapter and section, or both is Matt's call when the renderer exists.
+
+### Done when (step 1)
+A section that links to a rule written in another section shows, in its sidebar or margin note,
+the chapter and section where that rule is found, in the built page and in the editor's preview.
+Moving the target section to another chapter and rebuilding updates the reference with no edit to
+the linking text.
+
+### Decided (Matt, 2026-12-23)
+- **Links use stable IDs, with no location in them:** every entry, chapter and section has a
+  short ID that never changes, the way `@[power.uppercut]` and `sec.marshall.moves` already work.
+  The writer links by that ID. The build works out the full chapter, section and heading from
+  where the entry sits, so the tooltip reads the entry and the margin prints its place, like
+  "Chapter 3, Area effects". Moving or renaming a section breaks no links. (Matt first suggested
+  a chapter.section.heading ID; he agreed to this instead, since that address would change every
+  time the book is rearranged.)
+- **A record's reference home:** a record like a power lives in the data, but it has to be
+  presented somewhere for the reader. Each record carries a reference home: the place the book
+  presents it. For powers that is the collector chapter that gathers every power, even when a
+  class chapter also prints some of them. References point at the reference home.
+- **How many:** one reference per section for each thing linked, however often the section links
+  it. When several references from a section point into the same chapter, they fold into one
+  reference to that chapter.
+- **Where references go:** every page keeps its margin, even when nothing is in it (art may fill
+  it some day). In print the margin sits on the outer edge, so it changes sides between left and
+  right pages. Only where a layout has no margin, like a narrow phone screen, the references move
+  to the bottom of the page.
+- **Wording:** close to "Chapter 3, Area effects"; the exact form is Matt's to set.
+
+### Still open
+- The exact wording, and which preset draws a reference.
+- The name and shape of the reference home field on each record type.
+
+## Related items flagged before (not planned yet)
+- Page headers, footers and page numbers, for print only (Matt, 2026-12-23; docs/MILESTONE-3.md).
+- The hardcover page's proportions look wrong; to talk over (Matt, 2026-12-23; docs/MILESTONE-3.md).

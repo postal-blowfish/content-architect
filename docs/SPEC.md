@@ -159,6 +159,8 @@ Every node in the tree has a stable ID: chapter, section, passage and paragraph.
 
 A backslash escapes the markers, so `\@` and `\{` print as themselves.
 
+*Planned 2026-12-23: margin references. Sidebars and margin notes in every edition name where a linked rule is written, generated from these links: chapter and section first, page numbers once the print renderer exists. See docs/LATER.md.*
+
 ### Block embeds
 A line that starts with `@@` drops a whole record into the text, drawn the way that output draws it:
 - `@@card[power.uppercut]` for a power card

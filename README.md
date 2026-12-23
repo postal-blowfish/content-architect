@@ -4,7 +4,8 @@ Domain Source: the whole Domain RPG, rules data and prose, in one repository. Se
 [docs/SPEC.md](docs/SPEC.md) for the format. [docs/MILESTONE-1.md](docs/MILESTONE-1.md) (the bs3 test chapter) and
 [docs/MILESTONE-2.md](docs/MILESTONE-2.md) (rules data) are built. [docs/MILESTONE-3.md](docs/MILESTONE-3.md)
 (the content editor, starting with the symbol glossary) is next, then [docs/MILESTONE-4.md](docs/MILESTONE-4.md)
-(valuations and record editors).
+(valuations and record editors). [docs/LATER.md](docs/LATER.md) holds work scheduled for
+later, like margin references.
 
 ## Layout
 
