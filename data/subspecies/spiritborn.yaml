@@ -11,3 +11,4 @@ vision_range: 12
 vision_type: darkvision
 movement: walk
 skills: 5
+features: [feature.elementalist, feature.alertness, feature.surefoot]

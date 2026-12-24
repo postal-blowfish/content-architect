@@ -1,0 +1,7 @@
+# Made in the editor's Records tab.
+id: feature.primal-blood
+name: Primal Blood
+points: 4
+belongs_to: species.spiritborn
+text: |-
+  You may roll Focus in place of the Ego resilience roll to resist charms, suggestions and domination, and those rolls are one step easier. You don’t sleep and can’t be put to sleep. You must still rest, and you gain the benefits of rest twice as fast as those who sleep.

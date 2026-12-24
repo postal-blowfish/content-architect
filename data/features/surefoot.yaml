@@ -1,0 +1,7 @@
+# Made in the editor's Records tab.
+id: feature.surefoot
+name: Surefoot
+points: 1
+belongs_to: subspecies.spiritborn
+text: |-
+  You ignore challenging terrain caused by nature, such as bramble or overgrowth.

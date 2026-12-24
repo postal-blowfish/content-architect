@@ -1,0 +1,7 @@
+# Made in the editor's Records tab.
+id: feature.alertness
+name: Alertness
+points: 2
+belongs_to: subspecies.spiritborn
+text: |-
+  You gain the Alertness perk from the Perception skill, which lets you act during a surprise round while your group is caught off-guard. You must meet the perk’s prerequisites to benefit.

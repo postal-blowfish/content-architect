@@ -1,0 +1,7 @@
+# Made in the editor's Records tab.
+id: feature.elder-race
+name: Elder Race
+points: 1
+belongs_to: species.spiritborn
+text: |-
+  You may attempt an Insight check to decipher writing and symbols from dead languages, gaining partial insight with a success, or substantial insight with an expert or super success. If the dead language is part of a puzzle, trap, or riddle, you may also advance the progress counter by 1 step with a success or expert success, or 2 steps with a super success.

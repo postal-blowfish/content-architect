@@ -6,3 +6,4 @@ size: medium
 speed: 6
 skill_points: 7
 feature_points: 12
+features: [feature.primal-blood, feature.elder-race]
