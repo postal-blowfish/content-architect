@@ -74,6 +74,20 @@ public sealed class HtmlRenderer
         return r.Document($"{preset} sample", "page sample", r.SymbolDefs() + sample, options);
     }
 
+    /// <summary>
+    /// A record's markup text (a feature's description) drawn on its own, each paragraph in the body
+    /// style, with its symbols: the Records tab shows this under the box as you type.
+    /// </summary>
+    public static string RenderMarkupSample(SourceRepo repo, string markup, HtmlOptions? options = null)
+    {
+        options ??= new HtmlOptions();
+        var r = new HtmlRenderer(repo, options.Theme);
+        var paras = markup.Replace("\r\n", "\n").Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(p => $"<p class=\"body first\">{r.Inlines(InlineParser.Parse(p))}</p>");
+        var body = string.Join("\n", paras);
+        return r.Document("Description", "page sample markup-sample", r.SymbolDefs() + body, options);
+    }
+
     string Sample(string name)
     {
         if (!theme.Presets.TryGetValue(name, out var p)) return $"<p class=\"sample-note\">No preset named {Enc(name)}.</p>";
@@ -319,25 +333,55 @@ public sealed class HtmlRenderer
 
     string Inlines(IEnumerable<Inline> inlines)
     {
+        bool start = true;
+        return Inlines(inlines, ref start);
+    }
+
+    /// <summary>
+    /// Draws inlines. A reference with no label of its own that starts a sentence (the start of the
+    /// block, or after . ! or ?) has its name capitalized, so a name kept lowercase for running text
+    /// ("once per encounter") reads right at the start of a sentence too.
+    /// </summary>
+    string Inlines(IEnumerable<Inline> inlines, ref bool sentenceStart)
+    {
         var sb = new StringBuilder();
         foreach (var x in inlines)
         {
-            sb.Append(x switch
+            switch (x)
             {
-                TextRun t => Enc(t.Text),
-                Strong b => $"<strong>{Inlines(b.Children)}</strong>",
-                Emphasis e => $"<em>{Inlines(e.Children)}</em>",
-                RefLink r => Ref(r),
-                ValueRef v => Value(v),
-                RollRef r => Roll(r),
-                _ => "",
-            });
+                case TextRun t:
+                    sb.Append(Enc(t.Text));
+                    var trimmed = t.Text.TrimEnd();
+                    if (trimmed.Length > 0) sentenceStart = trimmed[^1] is '.' or '!' or '?';
+                    break;
+                case Strong b:
+                    sb.Append($"<strong>{Inlines(b.Children, ref sentenceStart)}</strong>");
+                    break;
+                case Emphasis e:
+                    sb.Append($"<em>{Inlines(e.Children, ref sentenceStart)}</em>");
+                    break;
+                case RefLink r:
+                    sb.Append(Ref(r, sentenceStart));
+                    sentenceStart = false;
+                    break;
+                case ValueRef v:
+                    sb.Append(Value(v));
+                    sentenceStart = false;
+                    break;
+                case RollRef r:
+                    sb.Append(Roll(r));
+                    sentenceStart = false;
+                    break;
+            }
         }
         return sb.ToString();
     }
 
-    string Ref(RefLink r)
+    static string Cap(string s) => s.Length > 0 && char.IsLower(s[0]) ? char.ToUpperInvariant(s[0]) + s[1..] : s;
+
+    string Ref(RefLink r, bool capitalize = false)
     {
+        string NameOf(Record rec) => r.Label ?? (capitalize ? Cap(rec.Name) : rec.Name);
         var target = index.Resolve(r.Target);
         if (target is null) return $"<span class=\"ref broken\">{Enc(r.Label ?? r.Target)}</span>";
 
@@ -347,15 +391,16 @@ public sealed class HtmlRenderer
             if (Mark(rec) is { } mark)
             {
                 // A record with a symbol (BODY, Physique, Messy) draws as symbol + styled word, with its summary on hover.
-                var word = r.Label ?? rec.Name;
+                var word = NameOf(rec);
                 var summary = rec.Get("summary");
                 var tip = summary is null ? "" :
-                    $"<span class=\"tip\" role=\"tooltip\"><b>{Enc(rec.Name)}</b> {Enc(summary)}</span>";
+                    $"<span class=\"tip\" role=\"tooltip\"><b>{Enc(Cap(rec.Name))}</b> {Enc(summary)}</span>";
                 return $"<a class=\"domain-ref preset-{Attr(StyleOf(rec))}\" href=\"#glossary-{Attr(rec.Id)}\" data-ref=\"{Attr(rec.Id)}\"" +
                        $" style=\"--domain-color: {Attr(ColorOf(rec) ?? "inherit")}\">" +
                        $"{mark}{Word(rec, word)}{tip}</a>";
             }
-            return $"<a class=\"ref\" href=\"#glossary-{Attr(rec.Id)}\" data-ref=\"{Attr(rec.Id)}\">{Enc(r.Label ?? rec.Name)}</a>";
+            var plainTip = rec.Get("summary") is { } sum ? $" title=\"{Attr(Cap(rec.Name) + ": " + sum)}\"" : "";
+            return $"<a class=\"ref\" href=\"#glossary-{Attr(rec.Id)}\" data-ref=\"{Attr(rec.Id)}\"{plainTip}>{Enc(NameOf(rec))}</a>";
         }
         var (href, text) = target switch
         {
@@ -401,7 +446,7 @@ public sealed class HtmlRenderer
             {
                 var color = ColorOf(rec) is { } c ? $" style=\"--domain-color: {Attr(c)}\"" : "";
                 var glyph = Mark(rec);
-                var name = glyph is null ? Enc(rec.Name) : glyph + Word(rec, rec.Name);
+                var name = glyph is null ? Enc(Cap(rec.Name)) : glyph + Word(rec, Cap(rec.Name));
                 html.Append($"<div class=\"glossary-entry\" id=\"glossary-{Attr(rec.Id)}\" data-ref=\"{Attr(rec.Id)}\"{color}>" +
                             $"<dt>{name}</dt><dd>{Enc(rec.Get("summary") ?? rec.Get("text") ?? "")}</dd></div>\n");
             }

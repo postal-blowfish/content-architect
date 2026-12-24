@@ -30,6 +30,14 @@ public static partial class RecordEditor
     private static partial Regex PlainScalar();
     [GeneratedRegex(@"[^a-z0-9]+")]
     private static partial Regex NotSlug();
+    [GeneratedRegex(@"(?<!\\)@\{([^{}\n]*)\}")]
+    private static partial Regex CurlyLink();
+
+    /// <summary>
+    /// Writes a link typed with curly braces, @{damage.blunt}, as the link it means, @[damage.blunt]:
+    /// on its own, {...} inserts a value, so "@{...}" has no other use (Matt typed links this way).
+    /// </summary>
+    public static string FixLinks(string markup) => CurlyLink().Replace(markup, "@[$1]");
 
     static readonly JsonSerializerOptions Quote = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static readonly string[] YamlWords = ["true", "false", "yes", "no", "on", "off", "null", "y", "n", "~"];
@@ -63,6 +71,7 @@ public static partial class RecordEditor
             throw new RecordEditException($"{key} isn't edited here.");
         var v = Clean(value);
         if (v is null && spec.Required) throw new RecordEditException($"{Label(key)} can't be left empty.");
+        if (v is not null && spec.Type == "markup") v = FixLinks(v);
         if (v is not null) Validate(repo.Data, spec, v);
         if (v == rec.Get(key)) return rec.File;   // unchanged: keep the line exactly as written
         var path = Path.Combine(root, rec.File);
@@ -83,7 +92,7 @@ public static partial class RecordEditor
         name = Clean(name) ?? throw new RecordEditException("A feature needs a name.");
         var pts = Clean(points) ?? "0";
         if (!int.TryParse(pts, out _)) throw new RecordEditException($"The value should be a whole number, not {pts}.");
-        var desc = Clean(text) ?? "To write.";
+        var desc = FixLinks(Clean(text) ?? "To write.");
 
         var slug = NotSlug().Replace(name.ToLowerInvariant(), "-").Trim('-');
         if (slug.Length == 0 || !char.IsAsciiLetterLower(slug[0])) slug = "feature-" + slug;

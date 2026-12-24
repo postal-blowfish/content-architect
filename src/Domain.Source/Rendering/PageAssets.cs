@@ -32,6 +32,7 @@ public static class PageAssets
 
         .dropword { display: inline-block; line-height: 1; margin-right: 0.04em; }
 
+        .ref.broken, .value.broken { color: #c0392b; text-decoration: underline wavy; text-underline-offset: 0.15em; }
         a.ref { color: inherit; text-decoration: underline; text-decoration-color: rgba(120, 90, 40, .5); text-underline-offset: 0.15em; }
         .domain-ref { color: var(--domain-color); text-decoration: none; white-space: nowrap; position: relative; font-style: normal; }
         .domain-ref .glyph { font-family: system-ui, sans-serif; font-size: 0.75em; margin-right: 0.18em; vertical-align: 0.08em; }

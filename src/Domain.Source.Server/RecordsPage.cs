@@ -75,6 +75,13 @@ public static class RecordsPage
   #score .problems .warning { background: #f6e3c8; color: #7a420f; }
   #score .problems .info { background: #ede6d2; color: #4a3f2f; }
   #score .draft { margin: 0 0.9rem; font-size: 0.75rem; color: #8a5a12; }
+  /* The @ picker and the drawn description under each feature. */
+  #picker { position: fixed; z-index: 10; background: #fffdf8; border: 1px solid #a88b52; border-radius: 5px; box-shadow: 0 6px 18px rgba(40, 30, 10, .25); max-height: 16rem; overflow: auto; min-width: 18rem; font-size: 0.85rem; }
+  #picker div { padding: 0.25rem 0.6rem; cursor: pointer; display: flex; justify-content: space-between; gap: 1rem; }
+  #picker div.on, #picker div:hover { background: #e6d9b5; }
+  #picker small { color: #8a7b58; font-family: 'Inconsolata', Consolas, monospace; }
+  .drawn { grid-column: 1 / -1; width: 100%; border: 1px solid #eee5cc; border-radius: 4px; height: 3rem; background: #fcf9f1; }
+  .hint { grid-column: 1 / -1; font-size: 0.72rem; color: #8a7b58; margin-top: -0.2rem; }
   #status { font-size: 0.78rem; color: #6b5d3d; text-transform: none; letter-spacing: 0; }
 </style>
 </head>
@@ -82,6 +89,7 @@ public static class RecordsPage
 <nav id="list" class="panel"><div class="panel-head">Species</div><ul id="species-list"></ul></nav>
 <main id="form" class="panel"><div class="panel-head"><span id="form-title">Pick a species</span><span id="status"></span></div><div id="form-body"></div></main>
 <aside id="score" class="panel"><div class="panel-head">Score</div><div id="score-body"><div class="empty" style="padding-top:0.8rem">The score shows here.</div></div></aside>
+<div id="picker" hidden></div>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -184,8 +192,10 @@ public static class RecordsPage
     var msg = el('div', { className: 'msg' });
     [name, pts, text].forEach(function (b) { b.addEventListener('input', live); b.addEventListener('change', function () { save(b, msg); }); });
     var other = inSpecies ? view.subspecies.id : view.species.id;
+    var drawn = el('div', { style: 'display: contents' });
+    withLinks(text, drawn);
     return el('div', { className: 'feature' }, [
-      name, pts, text,
+      name, pts, text, drawn,
       el('div', { className: 'tools' }, [msg,
         el('button', { className: 'small', textContent: '\u2191', title: 'Move up', onclick: function () { act('/api/records/feature/reorder', { id: f.id, by: '-1' }); } }),
         el('button', { className: 'small', textContent: '\u2193', title: 'Move down', onclick: function () { act('/api/records/feature/reorder', { id: f.id, by: '1' }); } }),
@@ -202,7 +212,9 @@ public static class RecordsPage
     var pts = el('input', { inputMode: 'numeric', placeholder: 'Value', title: 'Value, typed in by hand' });
     var text = el('textarea', { placeholder: 'Description: the rules text' });
     var msg = el('div', { className: 'msg' });
-    var box = el('div', { className: 'feature new' }, [name, pts, text, el('div', { className: 'tools' }, [msg,
+    var drawn = el('div', { style: 'display: contents' });
+    withLinks(text, drawn);
+    var box = el('div', { className: 'feature new' }, [name, pts, text, drawn, el('div', { className: 'tools' }, [msg,
       el('button', { className: 'small', textContent: 'Cancel', onclick: function () { box.remove(); } }),
       el('button', { className: 'small go', textContent: 'Add feature', onclick: function () {
         if (!name.value.trim()) { msg.textContent = 'A feature needs a name.'; name.focus(); return; }
@@ -217,6 +229,75 @@ public static class RecordsPage
   function act(url, body) {
     status('Saving\u2026');
     return post(url, body).then(function (r) { status(r.message); return open(current, true); }).catch(function (e) { status(e.message); });
+  }
+
+  // ---- links in a description: the @ picker, and the description drawn with its symbols ----
+  var addresses = null;
+  function loadAddresses() { return addresses ? Promise.resolve(addresses) : getJson('/api/addresses').then(function (a) { addresses = a.filter(function (x) { return x.kind !== 'heading' && x.kind !== 'alias'; }); return addresses; }); }
+  var pick = { box: null, at: 0, items: [], on: 0 };
+  function closePicker() { $('picker').hidden = true; pick.box = null; }
+  function picker(box) {
+    var before = box.value.slice(0, box.selectionStart);
+    var m = /@[\[{]?([A-Za-z0-9._-]*)$/.exec(before);
+    if (!m) { closePicker(); return; }
+    loadAddresses().then(function (all) {
+      var q = m[1].toLowerCase();
+      var hits = all.filter(function (a) { return !q || a.address.toLowerCase().indexOf(q) >= 0 || a.name.toLowerCase().indexOf(q) >= 0; })
+        .sort(function (a, b) { return (a.address.toLowerCase().indexOf(q) === 0 ? 0 : 1) - (b.address.toLowerCase().indexOf(q) === 0 ? 0 : 1); }).slice(0, 12);
+      if (!hits.length) { closePicker(); return; }
+      pick = { box: box, at: m.index, items: hits, on: 0 };
+      var p = $('picker'); p.innerHTML = '';
+      hits.forEach(function (h, i) {
+        p.appendChild(el('div', { className: i === 0 ? 'on' : '', onmousedown: function (ev) { ev.preventDefault(); choose(i); } },
+          [el('span', { textContent: h.name }), el('small', { textContent: h.address })]));
+      });
+      var r = box.getBoundingClientRect();
+      p.style.left = Math.max(4, Math.min(r.left, window.innerWidth - 300)) + 'px';
+      p.style.top = Math.min(r.bottom + 2, window.innerHeight - 120) + 'px';
+      p.hidden = false;
+    });
+  }
+  function choose(i) {
+    var box = pick.box, h = pick.items[i];
+    if (!box || !h) return;
+    var end = box.selectionStart, rest = box.value.slice(end);
+    // A closing bracket the writer already typed is replaced, not doubled.
+    if (/^[\]}]/.test(rest)) rest = rest.slice(1);
+    var link = '@[' + h.address + ']';
+    box.value = box.value.slice(0, pick.at) + link + rest;
+    box.selectionStart = box.selectionEnd = pick.at + link.length;
+    closePicker();
+    box.dispatchEvent(new Event('input'));
+    box.focus();
+  }
+  function withLinks(box, holder) {
+    var frame = el('iframe', { className: 'drawn', title: 'The description as it reads' });
+    var hint = el('div', { className: 'hint', textContent: 'Type @ to link a term; a link that doesn\u2019t resolve shows in red.' });
+    holder.appendChild(frame); holder.appendChild(hint);
+    var timer = null;
+    function draw() {
+      fetch('/api/records/preview', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Domain-Editor': '1' }, body: JSON.stringify({ text: box.value }) })
+        .then(function (r) { return r.text(); }).then(function (html) {
+          frame.onload = function () {
+            try { var d = frame.contentDocument; d.documentElement.style.background = 'transparent'; frame.style.height = Math.max(40, d.documentElement.scrollHeight + 4) + 'px'; } catch (e) {}
+          };
+          frame.srcdoc = html;
+        }).catch(function () {});
+    }
+    box.addEventListener('input', function () { picker(box); clearTimeout(timer); timer = setTimeout(draw, 300); });
+    box.addEventListener('click', function () { picker(box); });
+    box.addEventListener('blur', function () { setTimeout(function () { if (pick.box === box) closePicker(); }, 150); });
+    box.addEventListener('keydown', function (ev) {
+      if ($('picker').hidden || pick.box !== box) return;
+      var p = $('picker');
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        pick.on = (pick.on + (ev.key === 'ArrowDown' ? 1 : -1) + pick.items.length) % pick.items.length;
+        [].forEach.call(p.children, function (c, i) { c.className = i === pick.on ? 'on' : ''; });
+      } else if (ev.key === 'Enter' || ev.key === 'Tab') { ev.preventDefault(); choose(pick.on); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); closePicker(); }
+    });
+    draw();
   }
 
   function featureList(title, owner, list, inSpecies) {

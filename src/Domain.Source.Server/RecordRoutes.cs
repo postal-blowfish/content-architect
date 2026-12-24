@@ -95,6 +95,13 @@ public sealed partial class FormatServer
                 else Fail(res, 404, $"There's no subspecies at {b.Sub}.");
                 break;
             }
+            case ("POST", "/api/records/preview"):
+            {
+                var text = RecordEditor.FixLinks(Read<Dictionary<string, string?>>(req).GetValueOrDefault("text") ?? "");
+                var o = Options();
+                Send(res, Rendering.HtmlRenderer.RenderMarkupSample(Repo(), text, new Rendering.HtmlOptions { FontBase = o.FontBase, Theme = o.Theme, Scheme = "light" }), "text/html");
+                break;
+            }
             case ("POST", "/api/records/set"):
             {
                 Write(res, () =>
