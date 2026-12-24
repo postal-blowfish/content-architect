@@ -194,6 +194,14 @@ updates its total live before saving.
    - The Records tab's description box: typing @ opens a picker of records to link, and the
      description is drawn under the box with its symbols as you type, a link to nothing in red.
    - Stonehide itself is Matt's to enter; the tests use his example on a copy.
+   - **Section links** (Matt, 2026-12-24): a link in his own words to an entry in a section, typed
+     `@{advice.near-stone}near stone{}` and saved as `@[advice.near-stone|near stone]`. The first
+     part is the section's own short ID (the last part of its full ID, wherever its chapter is),
+     the second the entry's ID inside it (a block's ID without its kind, `h.near-stone`), so entry
+     names only need to be unique within their section. It draws as plain linked words. Written
+     before its target, it's a warning, not an error, and draws as a pending link (dashed orange
+     underline and a small arrow). A glossary link to nothing is still an error, drawn red. Ties
+     into the margin references planned in docs/LATER.md.
    - **The glossary is Matt's to build** (2026-12-24: "if there is a symbol editor/database then
      i could build a glossary myself"). The Records tab lists the glossary's branches (every
      record type that can carry a symbol) under the species. In a branch he adds an entry by

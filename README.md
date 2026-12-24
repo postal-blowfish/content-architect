@@ -269,6 +269,10 @@ score panel on the right follows what you type before it's saved, and marks the 
 A feature can be moved between the species and its subspecies, reordered or deleted, and **New
 subspecies** starts a variant from the default's values.
 
+A link in your own words to an entry in a section, `@[advice.near-stone|near stone]` (typed
+`@{advice.near-stone}near stone{}`), names the section by its short ID and the entry by its ID
+inside it; written before the entry exists, it's a warning and draws as a pending link.
+
 Descriptions link their rules words to records (`@[cooldown.encounter]`, `@[damage.blunt]`,
 `@[skill.endurance]`): typing @ in the description box offers them, and the box's drawn copy
 underneath shows the symbols, with a link to nothing in red. The linkable types so far are

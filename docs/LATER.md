@@ -68,6 +68,14 @@ the linking text.
 - The exact wording, and which preset draws a reference.
 - The name and shape of the reference home field on each record type.
 
+## Find and fix broken links (Matt, 2026-12-24)
+A button in the editor that hunts down every broken or still-to-come link in the project (glossary
+links to nothing, section links whose entry isn't written yet, values and rolls that don't
+resolve) and walks through them one by one, asking for a fix for each: pick the right target,
+make the missing entry, or leave it for later. His words: "maybe later there can be a button i can
+press that will hunt down all the broken stuff and ask for fixes." The check already finds them all;
+this is the walk-through on top of it.
+
 ## Related items flagged before (not planned yet)
 - Page headers, footers and page numbers, for print only (Matt, 2026-12-23; docs/MILESTONE-3.md).
 - The hardcover page's proportions look wrong; to talk over (Matt, 2026-12-23; docs/MILESTONE-3.md).
