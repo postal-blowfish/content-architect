@@ -1,7 +1,7 @@
-# Schema for feature records: a species, subspecies or class feature, sized small,
-# mid or large. The points each size is worth live in the valuation record
-# (Milestone 4), not here. No features are written yet; every species' features
-# are placeholders (docs/MILESTONE-2.md).
+# Schema for feature records: a species, subspecies or class feature. Its value is typed in
+# by hand (Matt, 2026-12-24: name, description and value, all entered directly; no value is
+# worked out from the text). The valuation (data/valuations/core.yaml) adds these values to a
+# species' score; it doesn't price features.
 type: feature
 prefix: feature.
 folder: data/features
@@ -13,10 +13,12 @@ fields:
   name:
     type: string
     required: true
-  size:
-    type: choice
-    values: [small, mid, large]
+  points:
+    type: int
     required: true
+    note: >
+      The feature's value, typed in by hand (usually 1, 2, 4 or 6). Above 6 is a warning
+      sign, not an error (Matt, 2026-12-23).
   belongs_to:
     type: ref
     to: [species., subspecies., class.]
@@ -27,4 +29,4 @@ fields:
   text:
     type: markup
     required: true
-    note: The feature's rules text, in the inline markup.
+    note: The feature's description, its rules text in the inline markup.

@@ -1,0 +1,240 @@
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace Domain.Source.Data;
+
+/// <summary>A refusal the Records tab shows as it is, like "Speed should be a whole number."</summary>
+public sealed class RecordEditException(string message) : InvalidOperationException(message);
+
+/// <summary>One field of a record as a form shows it: its schema and its value.</summary>
+public sealed record FormField(string Key, string Type, bool Required, string? Note, string? Value,
+                               IReadOnlyList<string> Values, IReadOnlyList<FormOption> Options);
+
+/// <summary>A choice a ref field can take: a record's ID and the name to show for it.</summary>
+public sealed record FormOption(string Id, string Name);
+
+/// <summary>A record as a form: generated from its type's schema.</summary>
+public sealed record RecordForm(string Id, string Type, string Label, string Name, string File, IReadOnlyList<FormField> Fields);
+
+/// <summary>
+/// Writes data records for the editor's Records tab (Milestone 4). A form is generated from the
+/// record type's schema; a save changes only the lines involved, keeping every other line and comment
+/// in the file. Features are made, moved between a species and its subspecies, and deleted here, with
+/// the features lists on both sides kept in step.
+/// </summary>
+public static partial class RecordEditor
+{
+    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9 ._/+()-]*$")]
+    private static partial Regex PlainScalar();
+    [GeneratedRegex(@"[^a-z0-9]+")]
+    private static partial Regex NotSlug();
+
+    static readonly JsonSerializerOptions Quote = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+    static readonly string[] YamlWords = ["true", "false", "yes", "no", "on", "off", "null", "y", "n", "~"];
+    /// <summary>Fields a form doesn't show: the ID is fixed, lists of features are edited as features.</summary>
+    static readonly string[] Hidden = ["id", "features", "belongs_to"];
+
+    public static RecordForm? Form(DataStore data, string id)
+    {
+        if (!data.TryGet(id, out var rec)) return null;
+        var fields = rec.Schema.Fields
+            .Where(f => !Hidden.Contains(f.Name) && f.Type != "object" && f.Type != "list" && f.Type != "refs")
+            .Where(f => !(rec.Schema.Type == "subspecies" && f.Name == "species"))
+            .Select(f => new FormField(f.Name, f.Type, f.Required, f.Note, rec.Get(f.Name), f.Values,
+                f.Type == "ref"
+                    ? data.Records.Values.Where(r => f.To.Any(p => r.Id.StartsWith(p)))
+                        .OrderBy(r => r.Schema.Type == "attribute" ? 0 : 1).ThenBy(r => r.Name, StringComparer.Ordinal)
+                        .Select(r => new FormOption(r.Id, r.Name + (r.Schema.Type == "disposition" ? " (player picks)" : ""))).ToList()
+                    : []))
+            .ToList();
+        return new RecordForm(rec.Id, rec.Schema.Type, rec.Schema.Label, rec.Name, rec.File, fields);
+    }
+
+    /// <summary>Sets one field (or takes an optional one out with an empty value). Returns the file's path under the root.</summary>
+    public static string Set(string root, string id, string key, string? value)
+    {
+        var repo = SourceRepo.Load(root);
+        if (!repo.Data.TryGet(id, out var rec)) throw new RecordEditException($"There's no record at {id}.");
+        var spec = rec.Schema.Fields.FirstOrDefault(f => f.Name == key)
+            ?? throw new RecordEditException($"A {rec.Schema.Type} has no field {key}.");
+        if (Hidden.Contains(key) || spec.Type is "object" or "list" or "refs")
+            throw new RecordEditException($"{key} isn't edited here.");
+        var v = Clean(value);
+        if (v is null && spec.Required) throw new RecordEditException($"{Label(key)} can't be left empty.");
+        if (v is not null) Validate(repo.Data, spec, v);
+        if (v == rec.Get(key)) return rec.File;   // unchanged: keep the line exactly as written
+        var path = Path.Combine(root, rec.File);
+        var lines = Read(path);
+        SetLine(lines, key, v, spec.Type);
+        Write(path, lines);
+        return rec.File;
+    }
+
+    /// <summary>Makes a feature owned by a species, subspecies or class and lists it there. Returns its ID.</summary>
+    public static string NewFeature(string root, string ownerId, string name, string? points, string? text)
+    {
+        var repo = SourceRepo.Load(root);
+        if (!repo.Data.TryGet(ownerId, out var owner) || !owner.Schema.Fields.Any(f => f.Name == "features"))
+            throw new RecordEditException($"{ownerId} can't hold features.");
+        if (!repo.Data.Schemas.TryGetValue("feature", out var schema))
+            throw new RecordEditException("This project has no feature schema (schemas/feature.yaml).");
+        name = Clean(name) ?? throw new RecordEditException("A feature needs a name.");
+        var pts = Clean(points) ?? "0";
+        if (!int.TryParse(pts, out _)) throw new RecordEditException($"The value should be a whole number, not {pts}.");
+        var desc = Clean(text) ?? "To write.";
+
+        var slug = NotSlug().Replace(name.ToLowerInvariant(), "-").Trim('-');
+        if (slug.Length == 0 || !char.IsAsciiLetterLower(slug[0])) slug = "feature-" + slug;
+        var id = schema.Prefix + slug;
+        for (int n = 2; repo.Data.Records.ContainsKey(id) || File.Exists(Path.Combine(root, schema.Folder, id[schema.Prefix.Length..] + ".yaml")); n++)
+            id = $"{schema.Prefix}{slug}-{n}";
+
+        var lines = new List<string> { "# Made in the editor's Records tab.", $"id: {id}" };
+        SetLine(lines, "name", name, "string");
+        SetLine(lines, "points", pts, "int");
+        SetLine(lines, "belongs_to", ownerId, "ref");
+        SetLine(lines, "text", desc, "markup");
+        var full = Path.Combine(root, schema.Folder, id[schema.Prefix.Length..] + ".yaml");
+        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+        Write(full, lines);
+
+        var ownerPath = Path.Combine(root, owner.File);
+        var ownerLines = Read(ownerPath);
+        SetLine(ownerLines, "features", null, "refs", owner.Fields.StrList("features").Append(id).ToList());
+        Write(ownerPath, ownerLines);
+        return id;
+    }
+
+    /// <summary>Moves a feature to another record (a species' feature to its subspecies, say), updating both lists.</summary>
+    public static void MoveFeature(string root, string featureId, string newOwnerId)
+    {
+        var repo = SourceRepo.Load(root);
+        var feature = Feature(repo.Data, featureId);
+        if (!repo.Data.TryGet(newOwnerId, out var to) || !to.Schema.Fields.Any(f => f.Name == "features"))
+            throw new RecordEditException($"{newOwnerId} can't hold features.");
+        var from = feature.Get("belongs_to");
+        if (from == newOwnerId) return;
+        if (from is not null && repo.Data.TryGet(from, out var old)) SetList(root, old, old.Fields.StrList("features").Where(x => x != featureId).ToList());
+        SetList(root, to, to.Fields.StrList("features").Where(x => x != featureId).Append(featureId).ToList());
+        var path = Path.Combine(root, feature.File);
+        var lines = Read(path);
+        SetLine(lines, "belongs_to", newOwnerId, "ref");
+        Write(path, lines);
+    }
+
+    /// <summary>Moves a feature one place up or down in its owner's list (the order the book prints them in).</summary>
+    public static void ReorderFeature(string root, string featureId, int by)
+    {
+        var repo = SourceRepo.Load(root);
+        var feature = Feature(repo.Data, featureId);
+        if (feature.Get("belongs_to") is not { } ownerId || !repo.Data.TryGet(ownerId, out var owner)) return;
+        var list = owner.Fields.StrList("features");
+        int at = list.IndexOf(featureId), to = at + Math.Sign(by);
+        if (at < 0 || to < 0 || to >= list.Count) return;
+        (list[at], list[to]) = (list[to], list[at]);
+        SetList(root, owner, list);
+    }
+
+    /// <summary>Deletes a feature's file and takes it out of its owner's list.</summary>
+    public static void DeleteFeature(string root, string featureId)
+    {
+        var repo = SourceRepo.Load(root);
+        var feature = Feature(repo.Data, featureId);
+        foreach (var owner in repo.Data.Records.Values.Where(r => r.Fields.StrList("features").Contains(featureId)))
+            SetList(root, owner, owner.Fields.StrList("features").Where(x => x != featureId).ToList());
+        File.Delete(Path.Combine(root, feature.File));
+    }
+
+    /// <summary>
+    /// Makes a subspecies of a species, starting from its default subspecies' values (without its
+    /// features). Returns its ID, subspecies.&lt;species&gt;-&lt;name&gt;.
+    /// </summary>
+    public static string NewSubspecies(string root, string speciesId, string name)
+    {
+        var repo = SourceRepo.Load(root);
+        if (!repo.Data.TryGet(speciesId, out var species) || species.Schema.Type != "species")
+            throw new RecordEditException($"There's no species at {speciesId}.");
+        if (!repo.Data.TryGet("subspecies." + species.Slug, out var def))
+            throw new RecordEditException($"{species.Name} has no default subspecies to start from.");
+        name = Clean(name) ?? throw new RecordEditException("A subspecies needs a name.");
+        var slug = species.Slug + "-" + NotSlug().Replace(name.ToLowerInvariant(), "-").Trim('-');
+        var id = def.Schema.Prefix + slug;
+        for (int n = 2; repo.Data.Records.ContainsKey(id); n++) id = $"{def.Schema.Prefix}{slug}-{n}";
+
+        var lines = new List<string> { $"# Made in the editor's Records tab, starting from {def.Id}'s values.", $"id: {id}" };
+        foreach (var f in def.Schema.Fields.Where(f => f.Name is not ("id" or "features")))
+        {
+            var v = f.Name switch { "name" => name, "summary" => "To write.", _ => def.Get(f.Name) };
+            if (v is not null && f.Type is not ("object" or "list" or "refs")) SetLine(lines, f.Name, v, f.Type);
+        }
+        var full = Path.Combine(root, def.Schema.Folder, id[def.Schema.Prefix.Length..] + ".yaml");
+        Write(full, lines);
+        return id;
+    }
+
+    static Record Feature(DataStore data, string id) =>
+        data.TryGet(id, out var f) && f.Schema.Type == "feature" ? f : throw new RecordEditException($"There's no feature at {id}.");
+
+    static void SetList(string root, Record owner, List<string> items)
+    {
+        var path = Path.Combine(root, owner.File);
+        var lines = Read(path);
+        SetLine(lines, "features", null, "refs", items);
+        Write(path, lines);
+    }
+
+    static void Validate(DataStore data, FieldSpec spec, string v)
+    {
+        switch (spec.Type)
+        {
+            case "int" when !int.TryParse(v, out _):
+                throw new RecordEditException($"{Label(spec.Name)} should be a whole number, not {v}.");
+            case "choice" when !spec.Values.Contains(v):
+                throw new RecordEditException($"{Label(spec.Name)} should be one of {string.Join(", ", spec.Values)}.");
+            case "ref" when !data.Records.ContainsKey(v) || !spec.To.Any(p => v.StartsWith(p)):
+                throw new RecordEditException($"{v} isn't a record {Label(spec.Name).ToLowerInvariant()} can point at.");
+        }
+    }
+
+    static string Label(string key) => char.ToUpperInvariant(key[0]) + key[1..].Replace('_', ' ');
+    static string? Clean(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Replace("\r\n", "\n").Trim();
+
+    static List<string> Read(string path) => File.ReadAllText(path).Replace("\r\n", "\n").TrimEnd('\n').Split('\n').ToList();
+    static void Write(string path, List<string> lines) => File.WriteAllText(path, string.Join("\n", lines) + "\n", new UTF8Encoding(false));
+
+    /// <summary>A value as YAML lines: plain when that reads the same, a literal block for several lines, else double-quoted.</summary>
+    internal static List<string> Lines(string key, string? value, string type, List<string>? items = null)
+    {
+        if (type == "refs") return [$"{key}: [{string.Join(", ", items ?? [])}]"];
+        var v = value!;
+        if (v.Contains('\n') && !v.StartsWith(' '))
+            return [$"{key}: |-", .. v.Split('\n').Select(l => l.TrimEnd().Length == 0 ? "" : "  " + l.TrimEnd())];
+        bool plain = type is "int" || (PlainScalar().IsMatch(v) && !v.Contains(": ") && !v.Contains(" #") &&
+                                        !YamlWords.Contains(v.ToLowerInvariant()) && !(type is "string" or "text" or "markup" && int.TryParse(v, out _)));
+        return [$"{key}: {(plain ? v : JsonSerializer.Serialize(v, Quote))}"];
+    }
+
+    /// <summary>
+    /// Replaces a top-level key's line (with a block value's indented lines), or adds it after the last
+    /// top-level field, or takes it out when the value is null (and, for a list, empty).
+    /// </summary>
+    internal static void SetLine(List<string> lines, string key, string? value, string type, List<string>? items = null)
+    {
+        bool remove = type == "refs" ? items is null || items.Count == 0 : value is null;
+        int at = lines.FindIndex(l => l.StartsWith(key + ":") && (l.Length == key.Length + 1 || l[key.Length + 1] == ' '));
+        if (at >= 0)
+        {
+            int end = at + 1;
+            while (end < lines.Count && (lines[end].StartsWith(' ') || lines[end].Length == 0 && end + 1 < lines.Count && lines[end + 1].StartsWith(' '))) end++;
+            lines.RemoveRange(at, end - at);
+            if (!remove) lines.InsertRange(at, Lines(key, value, type, items));
+            return;
+        }
+        if (remove) return;
+        int last = lines.Count - 1;
+        while (last >= 0 && (lines[last].Length == 0 || lines[last].StartsWith('#'))) last--;
+        lines.InsertRange(last + 1, Lines(key, value, type, items));
+    }
+}

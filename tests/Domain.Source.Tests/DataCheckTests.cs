@@ -112,17 +112,17 @@ public class DataCheckTests
         Assert.Contains(diags, d => d.Severity == Severity.Error && d.Message.Contains("has type number"));
     }
 
-    static void AddFeature(string root, string slug, string size, string owner) =>
+    static void AddFeature(string root, string slug, string points, string owner) =>
         File.WriteAllText(Path.Combine(root, "data", "features", slug + ".yaml"),
-            $"id: feature.{slug}\nname: Test {slug}\nsize: {size}\nbelongs_to: {owner}\ntext: Test text.\n");
+            $"id: feature.{slug}\nname: Test {slug}\npoints: {points}\nbelongs_to: {owner}\ntext: Test text.\n");
 
     [Fact]
     public void Features_listed_in_the_species_and_its_subspecies_check_clean()
     {
         var diags = CheckAfter(r =>
         {
-            AddFeature(r, "breath", "large", "species.drakeborn");
-            AddFeature(r, "scales", "mid", "subspecies.drakeborn");
+            AddFeature(r, "breath", "6", "species.drakeborn");
+            AddFeature(r, "scales", "6", "subspecies.drakeborn");
             File.AppendAllText(Path.Combine(r, "data/species/drakeborn.yaml"), "\nfeatures: [feature.breath]\n");
             File.AppendAllText(Path.Combine(r, "data/subspecies/drakeborn.yaml"), "\nfeatures: [feature.scales]\n");
         });
@@ -134,7 +134,7 @@ public class DataCheckTests
     {
         var diags = CheckAfter(r =>
         {
-            AddFeature(r, "scales", "mid", "subspecies.drakeborn");
+            AddFeature(r, "scales", "4", "subspecies.drakeborn");
             File.AppendAllText(Path.Combine(r, "data/subspecies/drakeborn.yaml"), "\nfeatures: [feature.scales]\n");
         });
         Assert.Contains(diags, d => d.Severity == Severity.Error && d.Message.Contains("species.drakeborn has features only in its subspecies"));
@@ -145,7 +145,7 @@ public class DataCheckTests
     {
         var diags = CheckAfter(r =>
         {
-            AddFeature(r, "breath", "large", "species.stoneborn");
+            AddFeature(r, "breath", "6", "species.stoneborn");
             File.AppendAllText(Path.Combine(r, "data/species/drakeborn.yaml"), "\nfeatures: [feature.breath]\n");
         });
         Assert.Contains(diags, d => d.Message.Contains("feature.breath.belongs_to is species.stoneborn"));

@@ -1,0 +1,101 @@
+# Schema for valuation records: the scoring rates (docs/MILESTONE-4.md). Every rate counts up
+# from zero: a value at or below its threshold scores 0, and a part-step is paid in full
+# ("1 per 3 above 9" scores vision 10 as 1). Scores are a design-time guide for DMs, not a
+# rules formula, so "per" here doesn't break the additive-math rule.
+type: valuation
+prefix: valuation.
+folder: data/valuations
+label: Valuations
+fields:
+  id:
+    type: id
+    required: true
+  name:
+    type: string
+    required: true
+  target:
+    type: int
+    required: true
+    note: The score every core species aims for.
+  tolerance:
+    type: int
+    required: true
+    note: How far from the target is fine; more than this is flagged for testing.
+  feature_warning:
+    type: int
+    required: true
+    note: A single feature worth more than this is flagged (a warning sign, not an error).
+  species:
+    type: object
+    required: true
+    note: The rates for a species stub plus one of its subspecies stubs, scored together.
+    fields:
+      speed:
+        type: object
+        required: true
+        fields:
+          points: { type: int, required: true }
+          per: { type: int, required: true }
+          above: { type: int, required: true }
+      skill_points:
+        type: object
+        required: true
+        fields:
+          points: { type: int, required: true }
+          per: { type: int, required: true }
+          above: { type: int, required: true }
+      skills:
+        type: object
+        required: true
+        note: The size of the skill list.
+        fields:
+          points: { type: int, required: true }
+          per: { type: int, required: true }
+          above: { type: int, required: true }
+      vision_range:
+        type: object
+        required: true
+        fields:
+          points: { type: int, required: true }
+          per: { type: int, required: true }
+          above: { type: int, required: true }
+      vision_type:
+        type: object
+        required: true
+        fields:
+          normal: { type: int, required: true }
+          darkvision: { type: int, required: true }
+          scent: { type: int, required: true }
+          ultravision: { type: int, required: true }
+          thermal: { type: int, required: true }
+      pools:
+        type: object
+        required: true
+        note: The three pools' total; minimum_each is a check, not a score (a pool under it is an error).
+        fields:
+          points: { type: int, required: true }
+          per: { type: int, required: true }
+          above: { type: int, required: true }
+          minimum_each: { type: int, required: true }
+      attribute:
+        type: object
+        required: true
+        note: The +1 focus. A set attribute, or a disposition (the player picks one of its attributes).
+        fields:
+          attribute: { type: int, required: true }
+          disposition: { type: int, required: true }
+      movement:
+        type: object
+        required: true
+        note: >
+          Only a mode the subspecies selects directly. A mode a feature grants costs nothing
+          here; the feature's own value carries it.
+        fields:
+          walk: { type: int, required: true }
+          swim: { type: int, required: true }
+          climb: { type: int, required: true }
+          glide: { type: int, required: true }
+          flight_limited_half: { type: int, required: true }
+          flight_limited: { type: int, required: true }
+          burrow: { type: int, required: true }
+          flight: { type: int, required: true }

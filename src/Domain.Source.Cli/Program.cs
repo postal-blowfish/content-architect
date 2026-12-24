@@ -15,6 +15,8 @@ const string Usage = """
                                                    as full addresses unless --no-fix
       domainsrc build  [--root DIR] [--out DIR]    check, then write the HTML page and the JSON bundle
                        [--mono]                    (default out/); --mono draws the page in black and white
+      domainsrc score  [--root DIR]                every species and subspecies scored against the rates in
+                                                   data/valuations/, line by line, with any off the target flagged
       domainsrc notes  FROM [TO] [--root DIR]      patch notes between two releases: git revisions such as
                        [--title TEXT]              tags; TO defaults to the files as they are now
       domainsrc edit   [--root DIR] [--port N]     open the editor in a browser (project tree, text,
@@ -51,6 +53,8 @@ switch (command)
         return Commands.Check(root, fix: !Flag("--no-fix"));
     case "build":
         return Commands.Build(root, Opt("--out") is { } o ? Path.GetFullPath(o) : Path.Combine(root, "out"), Flag("--mono"));
+    case "score":
+        return Commands.Score(root);
     case "notes":
         var revs = args.Skip(1).TakeWhile(a => !a.StartsWith("--")).ToArray();
         if (revs.Length is < 1 or > 2)
@@ -151,6 +155,38 @@ namespace Domain.Source.Cli
             Console.WriteLine($"Built {page}" + (mono ? " in black and white" : ""));
             Console.WriteLine($"Built {BundleWriter.Write(repo, outDir)}");
             return 0;
+        }
+
+        public static int Score(string root)
+        {
+            var repo = SourceRepo.Load(root);
+            var rates = Valuation.Load(repo.Data, out var problem);
+            if (rates is null)
+            {
+                Console.Error.WriteLine(problem);
+                return 1;
+            }
+            int off = 0, errors = 0;
+            foreach (var card in Scorer.All(repo.Data, rates))
+            {
+                bool flagged = Math.Abs(card.Drift) > card.Tolerance;
+                if (flagged) off++;
+                Console.WriteLine($"{card.Name} ({card.Subspecies}): {card.Total} of {card.Target}" + (flagged ? "  <-- off the target" : ""));
+                foreach (var l in card.Lines)
+                    Console.WriteLine($"    {l.Label,-13} {l.Value,-26} -> {l.Points}");
+                if (card.UsesBudget)
+                    Console.WriteLine($"    {"Features",-13} {"budget " + card.Budget + ", none entered",-26} -> {card.Budget}");
+                else
+                    foreach (var f in card.Features)
+                        Console.WriteLine($"    {"Feature",-13} {f.Name + (f.InSpecies ? " (species)" : ""),-26} -> {f.Points}");
+                foreach (var p in card.Problems)
+                {
+                    if (p.Severity == "error") errors++;
+                    Console.WriteLine($"    {p.Severity}: {p.Message}");
+                }
+            }
+            Console.WriteLine($"Scored against {rates.Id}: target {rates.Target}, a drift of {rates.Tolerance} is fine. {off} off the target, {errors} error(s).");
+            return errors > 0 ? 1 : 0;
         }
 
         public static int Notes(string root, string from, string? to, string? title)

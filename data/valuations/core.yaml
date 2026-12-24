@@ -1,0 +1,25 @@
+# The core scoring rates (Matt, 2026-12-21; docs/MILESTONE-4.md). Change a rate here, or in the
+# editor's Records tab, and every species is rescored. Feature values aren't priced here: each
+# feature's value is typed in by hand on the feature (Matt, 2026-12-24).
+id: valuation.core
+name: Core rates
+target: 28
+tolerance: 1
+feature_warning: 6
+species:
+  speed: { points: 1, per: 1, above: 4 }
+  skill_points: { points: 1, per: 1, above: 6 }
+  skills: { points: 1, per: 1, above: 4 }
+  vision_range: { points: 1, per: 3, above: 9 }
+  vision_type: { normal: 0, darkvision: 3, scent: 3, ultravision: 6, thermal: 6 }
+  pools: { points: 1, per: 3, above: 36, minimum_each: 12 }
+  attribute: { attribute: 1, disposition: 2 }
+  movement:
+    walk: 0
+    swim: 2
+    climb: 2
+    glide: 2
+    flight_limited_half: 3
+    flight_limited: 4
+    burrow: 6
+    flight: 6

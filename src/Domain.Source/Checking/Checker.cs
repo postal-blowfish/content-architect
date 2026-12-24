@@ -44,6 +44,7 @@ public static partial class Checker
         CheckSymbolFiles(repo, d);
         CheckAliases(repo, index, result);
         CheckFeatures(repo, d);
+        CheckScores(repo, d);
         CheckDerived(repo, d);
         CheckTheme(repo, d);
         CheckFormats(repo, d);
@@ -102,7 +103,7 @@ public static partial class Checker
 
     /// <summary>
     /// Features and powers agree with the records that list them, and a species with features keeps at least
-    /// one in the species itself. The budget's sum waits for the valuation rates (Milestone 4).
+    /// one in the species itself. The budget's sum is checked with the scores (CheckScores).
     /// </summary>
     static void CheckFeatures(SourceRepo repo, DiagnosticBag d)
     {
@@ -136,6 +137,34 @@ public static partial class Checker
             bool any = species.Fields.StrList("features").Count > 0 || subs.Any(s => s.Fields.StrList("features").Count > 0);
             if (any && species.Fields.StrList("features").Count == 0)
                 d.Error(species.File, 0, $"{species.Id} has features only in its subspecies; at least one belongs in the species itself.");
+        }
+    }
+
+    /// <summary>
+    /// Every subspecies scored on its species and its own stub (Milestone 4): a pool under the minimum
+    /// is an error; a total off the target by more than the tolerance, or one feature worth more than
+    /// the warning line, is a warning. Scores are a guide, so the rest is information.
+    /// </summary>
+    static void CheckScores(SourceRepo repo, DiagnosticBag d)
+    {
+        var data = repo.Data;
+        if (!data.OfType("subspecies").Any()) return;
+        var rates = Valuation.Load(data, out var problem);
+        if (rates is null)
+        {
+            d.Warn(Valuation.RecordOf(data)?.File ?? "data/valuations/", 0, problem!);
+            return;
+        }
+        foreach (var card in Scorer.All(data, rates))
+        {
+            var file = data.Records[card.Subspecies].File;
+            foreach (var p in card.Problems.Where(p => p.InCheck))
+            {
+                var message = $"{card.Name} ({card.Subspecies}): {p.Message}";
+                if (p.Severity == "error") d.Error(file, 0, message);
+                else if (p.Severity == "warning") d.Warn(file, 0, message);
+                else d.Info(file, 0, message);
+            }
         }
     }
 
