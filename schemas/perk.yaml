@@ -1,0 +1,34 @@
+# A glossary branch made in the editor's Records tab: entries linked from rules text as
+# @[perk.something], so each rules word keeps one name.
+type: perk
+prefix: perk.
+folder: data/perks
+label: Perks
+fields:
+  id:
+    type: id
+    required: true
+  name:
+    type: string
+    required: true
+    note: As it reads in running text; a link that starts a sentence is capitalized for you.
+  domain:
+    type: ref
+    to: domain.
+    note: Optional. An entry that belongs to a domain draws in its color.
+  symbol:
+    type: symbol
+    note: The SVG under symbols/ drawn before the name wherever it's linked.
+  color:
+    type: color
+    note: Its own color; leave it out to use its domain's, or the text color.
+  icon_color:
+    type: color
+  text_color:
+    type: color
+  style:
+    type: preset
+    note: The inline preset that formats the symbol (default domain).
+  summary:
+    type: text
+    note: The glossary entry's text.

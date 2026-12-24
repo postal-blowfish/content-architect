@@ -1,0 +1,7 @@
+# Made in the editor's Records tab.
+id: feature.glamor
+name: Glamor
+points: 2
+belongs_to: subspecies.oculon
+text: |-
+  Choose one @[spell.cantrip] with the Illusion keyword. You gain access to and can use the chosen @[spell.cantrip], obeying the normal rules for cantrips.

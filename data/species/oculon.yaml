@@ -7,3 +7,4 @@ size: small
 speed: 6
 skill_points: 9
 feature_points: 12
+features: [feature.third-eye, feature.infernal-bloodline]

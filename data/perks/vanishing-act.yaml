@@ -1,0 +1,5 @@
+# Made in the editor's Records tab.
+id: perk.vanishing-act
+name: Vanishing Act
+summary: |-
+  @{cooldown.encounter}, when no one is looking directly at you, you can attempt to hide.

@@ -1,0 +1,7 @@
+# Made in the editor's Records tab.
+id: feature.infernal-bloodline
+name: Infernal Bloodline
+points: 4
+belongs_to: species.oculon
+text: |-
+  You have @[property.resistance] against @[damage.fire] damage. Additionally, when you roll @[skill.endurance] to defend against diseases, or to end the ongoing effects of diseases, add +4 @[bonus.dna] to the roll.

@@ -1,5 +1,5 @@
 # Placeholder for Stonehide (Matt, 2026-12-24); damage types aren't settled yet.
 id: damage.blunt
-name: blunt
+name: Blunt
 domain: domain.body
 summary: Placeholder. Crushing force, like a hammer or a fall.

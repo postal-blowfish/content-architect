@@ -1,0 +1,7 @@
+# Made in the editor's Records tab.
+id: feature.third-eye
+name: Third Eye
+points: 4
+belongs_to: species.oculon
+text: |-
+  @[cooldown.day], gain @[vision.ultravision] with a range of half your normal vision for 10 minutes. Areas protected from scrying are visible, but their contents are not.

@@ -1,4 +1,4 @@
 # Made in the editor's Records tab, for Matt's Stoneblood text (2026-12-24): "add +4 @{bonus.dna}".
 id: bonus.dna
-name: DNA
-summary: Placeholder. A bonus from what a species is born with.
+name: DNA bonus
+summary: A bonus provided by species.
