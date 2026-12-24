@@ -76,6 +76,20 @@ make the missing entry, or leave it for later. His words: "maybe later there can
 press that will hunt down all the broken stuff and ask for fixes." The check already finds them all;
 this is the walk-through on top of it.
 
+## Rename an address everywhere (2026-12-24)
+Renaming a glossary entry (damage.blunt to damage.bludgeoning) or a whole branch (vision. to
+sense.) rewrites every link to it in one step, across the text, the records and the aliases, so
+reorganizing the addressing scheme is never a manual find-and-replace. The editor would show what
+it's about to change (how many links in which files) before it writes anything.
+
+## An addressing reorganization pass (Matt, 2026-12-24)
+The glossary's branches and entries are being made as the species are filled out, so the scheme
+will drift while it grows. Once it has gathered enough intent, go through it as a whole: settle
+the branches, merge near-duplicates, rename what reads wrong, and use the rename above to carry
+every link along. His words: "we should definitely gather as much intent into the whole scheme as
+we can before we start trying to structure it. i mean, obviously im gonna try to structure it as i
+go but i expect i'll have some trouble keeping it stable."
+
 ## Related items flagged before (not planned yet)
 - Page headers, footers and page numbers, for print only (Matt, 2026-12-23; docs/MILESTONE-3.md).
 - The hardcover page's proportions look wrong; to talk over (Matt, 2026-12-23; docs/MILESTONE-3.md).
