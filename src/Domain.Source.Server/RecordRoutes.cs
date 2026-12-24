@@ -1,0 +1,165 @@
+using System.Net;
+using Domain.Source.Data;
+
+namespace Domain.Source.Server;
+
+/// <summary>
+/// The Records tab's requests (Milestone 4): the species list with each subspecies' score, one
+/// subspecies' forms (its species stub, its own stub and their features), a live score for values
+/// not yet saved, and the writes, which go through RecordEditor and then recheck and rebuild like
+/// every other change.
+/// </summary>
+public sealed partial class FormatServer
+{
+    sealed class ScoreRequest
+    {
+        public string? Sub { get; set; }
+        public Dictionary<string, Dictionary<string, string?>>? Overlay { get; set; }
+    }
+
+    void HandleRecords(HttpListenerRequest req, HttpListenerResponse res, string path)
+    {
+        switch (req.HttpMethod, path)
+        {
+            case ("GET", "/records"):
+                Send(res, RecordsPage.Html, "text/html");
+                break;
+            case ("GET", "/api/records/species"):
+            {
+                var data = Repo().Data;
+                var rates = Valuation.Load(data, out var problem);
+                var cards = rates is null ? new() : Scorer.All(data, rates).ToDictionary(c => c.Subspecies);
+                SendJson(res, new
+                {
+                    problem,
+                    target = rates?.Target,
+                    tolerance = rates?.Tolerance,
+                    species = data.OfType("species").Select(sp => new
+                    {
+                        id = sp.Id,
+                        name = sp.Name,
+                        subspecies = data.OfType("subspecies").Where(s => s.Get("species") == sp.Id)
+                            .OrderBy(s => s.Slug == sp.Slug ? 0 : 1).ThenBy(s => s.Name, StringComparer.Ordinal)
+                            .Select(s => new
+                            {
+                                id = s.Id,
+                                name = s.Name,
+                                isDefault = s.Slug == sp.Slug,
+                                total = cards.GetValueOrDefault(s.Id)?.Total,
+                                drift = cards.GetValueOrDefault(s.Id)?.Drift,
+                                errors = cards.GetValueOrDefault(s.Id)?.Problems.Count(p => p.Severity == "error") ?? 0,
+                            }),
+                    }),
+                });
+                break;
+            }
+            case ("GET", "/api/records/view"):
+            {
+                var data = Repo().Data;
+                var subId = req.QueryString["sub"] ?? "";
+                if (!data.TryGet(subId, out var sub) || sub.Schema.Type != "subspecies") { Fail(res, 404, $"There's no subspecies at {subId}."); break; }
+                var speciesId = sub.Get("species") ?? "";
+                var rates = Valuation.Load(data, out var problem);
+                object Features(string? owner, bool inSpecies) => owner is null || !data.TryGet(owner, out var o)
+                    ? Array.Empty<object>()
+                    : o.Fields.StrList("features").Where(data.Records.ContainsKey).Select(id => data.Records[id]).Select(f => (object)new
+                    {
+                        id = f.Id,
+                        name = f.Name,
+                        points = f.Get("points"),
+                        text = f.Get("text"),
+                        file = f.File,
+                        owner = o.Id,
+                        inSpecies,
+                    }).ToList();
+                SendJson(res, new
+                {
+                    problem,
+                    rates = rates is null ? null : new { target = rates.Target, tolerance = rates.Tolerance, featureWarning = rates.FeatureWarning },
+                    species = RecordEditor.Form(data, speciesId),
+                    subspecies = RecordEditor.Form(data, subId),
+                    isDefault = data.TryGet(speciesId, out var sp) && sp.Slug == sub.Slug,
+                    speciesFeatures = Features(speciesId, true),
+                    subspeciesFeatures = Features(subId, false),
+                    score = rates is null ? null : Scorer.Score(data, rates, subId),
+                });
+                break;
+            }
+            case ("POST", "/api/records/score"):
+            {
+                var b = Read<ScoreRequest>(req);
+                var data = Repo().Data;
+                var rates = Valuation.Load(data, out var problem);
+                if (rates is null) { Fail(res, 400, problem!); break; }
+                if (Scorer.Score(data, rates, b.Sub ?? "", b.Overlay) is { } card) SendJson(res, card);
+                else Fail(res, 404, $"There's no subspecies at {b.Sub}.");
+                break;
+            }
+            case ("POST", "/api/records/set"):
+            {
+                Write(res, () =>
+                {
+                    var b = Read<Dictionary<string, string?>>(req);
+                    var id = b.GetValueOrDefault("id") ?? "";
+                    var key = b.GetValueOrDefault("key") ?? "";
+                    var file = RecordEditor.Set(root, id, key, b.GetValueOrDefault("value"));
+                    return $"Saved {key.Replace('_', ' ')} in {file}";
+                });
+                break;
+            }
+            case ("POST", "/api/records/feature/new"):
+            {
+                string made = "";
+                Write(res, () =>
+                {
+                    var b = Read<Dictionary<string, string?>>(req);
+                    made = RecordEditor.NewFeature(root, b.GetValueOrDefault("owner") ?? "", b.GetValueOrDefault("name") ?? "",
+                        b.GetValueOrDefault("points"), b.GetValueOrDefault("text"));
+                    return $"Made {made}";
+                }, () => [made]);
+                break;
+            }
+            case ("POST", "/api/records/feature/move"):
+                Write(res, () =>
+                {
+                    var b = Read<Dictionary<string, string?>>(req);
+                    var id = b.GetValueOrDefault("id") ?? "";
+                    var owner = b.GetValueOrDefault("owner") ?? "";
+                    RecordEditor.MoveFeature(root, id, owner);
+                    return $"Moved {id} to {owner}";
+                });
+                break;
+            case ("POST", "/api/records/feature/reorder"):
+                Write(res, () =>
+                {
+                    var b = Read<Dictionary<string, string?>>(req);
+                    var id = b.GetValueOrDefault("id") ?? "";
+                    RecordEditor.ReorderFeature(root, id, int.TryParse(b.GetValueOrDefault("by"), out var by) ? by : 0);
+                    return $"Moved {id}";
+                });
+                break;
+            case ("POST", "/api/records/feature/delete"):
+                Write(res, () =>
+                {
+                    var id = Read<Dictionary<string, string?>>(req).GetValueOrDefault("id") ?? "";
+                    RecordEditor.DeleteFeature(root, id);
+                    return $"Deleted {id}";
+                });
+                break;
+            case ("POST", "/api/records/subspecies/new"):
+            {
+                string made = "";
+                Write(res, () =>
+                {
+                    var b = Read<Dictionary<string, string?>>(req);
+                    made = RecordEditor.NewSubspecies(root, b.GetValueOrDefault("species") ?? "", b.GetValueOrDefault("name") ?? "");
+                    return $"Made {made}";
+                }, () => [made]);
+                break;
+            }
+            default:
+                Fail(res, 404, "Not found");
+                break;
+        }
+    }
+}

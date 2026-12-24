@@ -198,7 +198,12 @@ public static partial class RecordEditor
         }
     }
 
-    static string Label(string key) => char.ToUpperInvariant(key[0]) + key[1..].Replace('_', ' ');
+    static string Label(string key) => key switch
+    {
+        "points" => "The value",
+        "text" => "The description",
+        _ => char.ToUpperInvariant(key[0]) + key[1..].Replace('_', ' '),
+    };
     static string? Clean(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Replace("\r\n", "\n").Trim();
 
     static List<string> Read(string path) => File.ReadAllText(path).Replace("\r\n", "\n").TrimEnd('\n').Split('\n').ToList();
@@ -209,7 +214,9 @@ public static partial class RecordEditor
     {
         if (type == "refs") return [$"{key}: [{string.Join(", ", items ?? [])}]"];
         var v = value!;
-        if (v.Contains('\n') && !v.StartsWith(' '))
+        // Descriptions and other long text read best as a block, written exactly as typed.
+        bool block = v.Contains('\n') || (type is "text" or "markup" && v.Length > 60);
+        if (block && !v.StartsWith(' '))
             return [$"{key}: |-", .. v.Split('\n').Select(l => l.TrimEnd().Length == 0 ? "" : "  " + l.TrimEnd())];
         bool plain = type is "int" || (PlainScalar().IsMatch(v) && !v.Contains(": ") && !v.Contains(" #") &&
                                         !YamlWords.Contains(v.ToLowerInvariant()) && !(type is "string" or "text" or "markup" && int.TryParse(v, out _)));

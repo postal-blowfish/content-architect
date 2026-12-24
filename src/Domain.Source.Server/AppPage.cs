@@ -41,6 +41,8 @@ public static class AppPage
            grid-template-columns: var(--left) 7px minmax(14rem, var(--middle)) 7px minmax(16rem, 1.35fr); }
   #format { grid-template-columns: 1fr; }
   #format iframe { width: 100%; height: 100%; border: 0; }
+  #records { grid-template-columns: 1fr; }
+  #records iframe { width: 100%; height: 100%; border: 0; }
   .handle { background: #b9aa84; position: relative; z-index: 2; }
   .handle:hover, .handle.active { background: #7a2e1c; }
   .handle.v { cursor: col-resize; }
@@ -215,6 +217,7 @@ public static class AppPage
   <div class="tabs">
     <button id="tab-write" class="on">Write</button>
     <button id="tab-format">Format</button>
+    <button id="tab-records" title="Species, subspecies and features, with their scores">Records</button>
   </div>
   <div class="right">
     <span id="status"></span>
@@ -253,6 +256,9 @@ public static class AppPage
 <div id="format" class="view">
   <iframe id="format-frame" title="Format editor"></iframe>
 </div>
+<div id="records" class="view">
+  <iframe id="records-frame" title="Records"></iframe>
+</div>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -271,14 +277,20 @@ public static class AppPage
 
   // ---- tabs ----
   function show(view) {
-    ['write', 'format'].forEach(function (v) {
+    ['write', 'format', 'records'].forEach(function (v) {
       $(v).className = 'view' + (v === view ? ' on' : '');
       $('tab-' + v).className = v === view ? 'on' : '';
     });
     if (view === 'format' && !$('format-frame').src) $('format-frame').src = '/format';
+    if (view === 'records') {
+      var rf = $('records-frame');
+      if (!rf.src) rf.src = '/records';
+      else if (rf.contentWindow && rf.contentWindow.recordsRefresh) rf.contentWindow.recordsRefresh();
+    }
   }
   $('tab-write').addEventListener('click', function () { show('write'); });
   $('tab-format').addEventListener('click', function () { show('format'); });
+  $('tab-records').addEventListener('click', function () { show('records'); });
 
   // ---- project tree ----
   function loadProject() {

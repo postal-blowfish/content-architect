@@ -17,7 +17,7 @@ namespace Domain.Source.Server;
 /// preview of the real chapter. Property edits are drafts until Save; creating, renaming and deleting
 /// presets and fonts write theme.yaml at once (a rename also updates the text that uses the preset).
 /// </summary>
-public sealed class FormatServer(string startRoot, int port)
+public sealed partial class FormatServer(string startRoot, int port)
 {
     ThemeDrafts drafts = new();
     readonly object gate = new();
@@ -123,6 +123,11 @@ public sealed class FormatServer(string startRoot, int port)
             if (req.HttpMethod == "POST" && req.Headers["X-Domain-Editor"] != "1")
             {
                 Fail(res, 403, "Missing editor header.");
+                return;
+            }
+            if (path == "/records" || path.StartsWith("/api/records/"))
+            {
+                HandleRecords(req, res, path);
                 return;
             }
             switch (req.HttpMethod, path)
