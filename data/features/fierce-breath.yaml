@@ -1,0 +1,7 @@
+# Made in the editor's Records tab.
+id: feature.fierce-breath
+name: Fierce Breath
+points: 6
+belongs_to: species.drakeborn
+text: |-
+  @[cooldown.encounter], you may launch an area attack with your innate breath weapon. All creatures caught within the area are considered hit by the attack's damage. The available area effect shapes are: @[area.line] 8, @[area.cone] 3, or @[area.nova] 2. Your subspecies will have a feature that dictates which shape to use, and what type of damage is delivered. Additionally, your @[skill.endurance] rolls against your breath's damage type gain +4 @[bonus.dna].

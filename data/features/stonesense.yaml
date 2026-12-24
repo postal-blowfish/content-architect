@@ -4,4 +4,4 @@ name: Stonesense
 points: 2
 belongs_to: subspecies.stoneborn
 text: |-
-  While in a subterranean environment, you can attempt to detect nearby activity with a @{skill.perception} check against @{difficulty.average} difficulty. On @{outcome.success}, you can sense the approximate range and direction of nearby movement. On @{outcome.expert} success, you can also estimate the size of the creature. On @{outcome.super}, you can estimate creature sizes, group sizes, and approximate locations of groups and individuals. This feature cannot detect anything outside a radius of 30 meters centered on you.
+  While in a subterranean environment, you can attempt to detect nearby activity with a @[skill.perception] check against @[difficulty.average] difficulty. On @[outcome.success], you can sense the approximate range and direction of nearby movement. On @[outcome.expert] success, you can also estimate the size of the creatures. On @[outcome.super], you can estimate creature sizes, group sizes, and approximate locations of groups and individuals. This feature cannot detect anything outside of a 30 @[measurement.meter] radius centered on you.

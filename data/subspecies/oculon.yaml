@@ -11,4 +11,4 @@ vision_range: 12
 vision_type: normal
 movement: walk
 skills: 6
-features: [feature.glamor, feature.vanishing-act]
+features: [feature.glamor, feature.vanishing-act, feature.crafty]

@@ -1,0 +1,7 @@
+# Made in the editor's Records tab.
+id: feature.treasure-sense
+name: Treasure Sense
+points: 2
+belongs_to: subspecies.drakeborn
+text: |-
+  @[cooldown.encounter], you may activate your treasure sense and detect magic in an area of @[area.nova] @[domain.mind]. You detect the presence of invisible creatures and objects, but cannot directly see them.

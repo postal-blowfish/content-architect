@@ -1,0 +1,7 @@
+# Made in the editor's Records tab.
+id: feature.fierce-presence
+name: Fierce Presence
+points: 2
+belongs_to: subspecies.drakeborn
+text: |-
+  @[cooldown.day], you can suddenly become frightening to all non-allies in an area of @[area.nova] @[domain.mind]. Each target takes @[domain.mind] @[damage.panic] damage, and becomes @[condition.terrified] of you.

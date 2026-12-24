@@ -1,0 +1,5 @@
+# Made in the editor's Records tab.
+id: area.line
+name: Line
+summary: |-
+  Choose a target within the range, and plot a cell path along the most direct path between your location and the target cell. The range is provided with the Line. The origin cell is not included in the effect, but the plotted cells are.

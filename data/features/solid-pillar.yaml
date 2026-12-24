@@ -4,4 +4,4 @@ name: Solid Pillar
 points: 2
 belongs_to: subspecies.stoneborn
 text: |-
-  When standing on or @{advice.near-stone}near stone{}, forced movement is reduced by @{domain.body}. If the forced movement is reduced to zero or less, you cancel the forced movement. @{cooldown.encounter}, you can ignore the stone requirement.
+  When standing on or @[advice.near-stone|near stone], forced movement is reduced by @[domain.body]. If the forced movement is reduced to zero or less, you cancel the forced movement. @[cooldown.day], you can ignore the stone requirement.

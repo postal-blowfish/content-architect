@@ -1,0 +1,5 @@
+# Made in the editor's Records tab.
+id: area.radius
+name: Radius
+summary: |-
+  Choose a target square within the range provided by the effect, and draw cell rings around the target cell equal to the number provided with the Radius.

@@ -1,6 +1,6 @@
 # The default subspecies: Drakeborn's standard values.
 id: subspecies.drakeborn
-name: Drakeborn
+name: Rusted
 species: species.drakeborn
 summary: The standard Drakeborn.
 attribute: attr.logic
@@ -11,3 +11,4 @@ vision_range: 12
 vision_type: normal
 movement: walk
 skills: 6
+features: [feature.rusted, feature.treasure-sense, feature.fierce-presence]

@@ -1,0 +1,5 @@
+# Made in the editor's Records tab.
+id: area.nova
+name: Nova
+summary: |-
+  From the cell you occupy, draw rings around your cell equal to the number provided with the Nova. The origin cell is not part of the effect.

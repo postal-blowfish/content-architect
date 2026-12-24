@@ -1,0 +1,7 @@
+# Made in the editor's Records tab.
+id: feature.rusted
+name: Rusted
+points: 0
+belongs_to: subspecies.drakeborn
+text: |-
+  A member of the most populous line of Drakeborn, you breathe @[damage.acid] in the @[area.line] 8 shape. Your @[damage.acid] jet inflicts 2d8 @[damage.acid] damage and 1d4 @[damage.panic] damage. You are @[property.immune] to your own @[damage.acid], and you resist @[damage.acid] damage.

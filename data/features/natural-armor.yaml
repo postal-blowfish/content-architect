@@ -1,0 +1,7 @@
+# Made in the editor's Records tab.
+id: feature.natural-armor
+name: Natural Armor
+points: 2
+belongs_to: species.drakeborn
+text: |-
+  You have the @[property.hardness] armor property but do not suffer the loss of the @[action.dodge] defense. If you choose to wear @[property.hardness] armor, the worn armor supersedes your natural armor, and you lose the ability to @[action.dodge]. The benefits of multiple sources of @[property.hardness] do not stack.

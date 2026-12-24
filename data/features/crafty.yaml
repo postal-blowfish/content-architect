@@ -1,0 +1,7 @@
+# Made in the editor's Records tab.
+id: feature.crafty
+name: Crafty
+points: 1
+belongs_to: subspecies.oculon
+text: |-
+  placeholder. two crafting perks, one for scavenging and one for tinkering. No combat use.

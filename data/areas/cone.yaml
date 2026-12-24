@@ -1,0 +1,5 @@
+# Made in the editor's Records tab.
+id: area.cone
+name: Cone
+summary: |-
+  Choose one of the origin cell's corners, and draw straight cell paths out to the distance provided with the Cone, and fill in the cells that exist between these two cell lines.
