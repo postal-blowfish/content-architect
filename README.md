@@ -273,4 +273,6 @@ Descriptions link their rules words to records (`@[cooldown.encounter]`, `@[dama
 `@[skill.endurance]`): typing @ in the description box offers them, and the box's drawn copy
 underneath shows the symbols, with a link to nothing in red. The linkable types so far are
 skills, damage types, cooldowns, properties and difficulties, besides domains, attributes and
-the rest; their entries are placeholders until the rules are written.
+the rest; their entries are placeholders until the rules are written. The Records tab's **Glossary** lists every
+branch (each record type that can carry a symbol): add entries by name, edit each one's name,
+symbol, colors and text, add an SVG, or make a new branch, which writes its schema.

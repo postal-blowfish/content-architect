@@ -194,6 +194,15 @@ updates its total live before saving.
    - The Records tab's description box: typing @ opens a picker of records to link, and the
      description is drawn under the box with its symbols as you type, a link to nothing in red.
    - Stonehide itself is Matt's to enter; the tests use his example on a copy.
+   - **The glossary is Matt's to build** (2026-12-24: "if there is a symbol editor/database then
+     i could build a glossary myself"). The Records tab lists the glossary's branches (every
+     record type that can carry a symbol) under the species. In a branch he adds an entry by
+     name (plus whatever the branch requires, like a skill's domain), and edits each entry's
+     name, domain, symbol (from symbols/, or a new SVG added there), colors, style and glossary
+     text, with a link to it drawn as he goes. An entry can be deleted only when nothing links
+     to it. **New branch** makes a new type himself: a schema with a name, an optional domain,
+     a symbol, colors, a style and glossary text. Bonuses was made this way, with DNA for his
+     Stoneblood text ("add +4 @{bonus.dna}").
 3. **Rates editor:** a form for `data/valuations/core.yaml` that shows every species' total
    moving before the change is saved.
 4. **New species:** making a species stub and its default subspecies from the tab (the eight
