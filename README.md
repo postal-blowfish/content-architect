@@ -268,3 +268,9 @@ and description). Each field saves when you leave it, changing only its own line
 score panel on the right follows what you type before it's saved, and marks the lines that moved.
 A feature can be moved between the species and its subspecies, reordered or deleted, and **New
 subspecies** starts a variant from the default's values.
+
+Descriptions link their rules words to records (`@[cooldown.encounter]`, `@[damage.blunt]`,
+`@[skill.endurance]`): typing @ in the description box offers them, and the box's drawn copy
+underneath shows the symbols, with a link to nothing in red. The linkable types so far are
+skills, damage types, cooldowns, properties and difficulties, besides domains, attributes and
+the rest; their entries are placeholders until the rules are written.

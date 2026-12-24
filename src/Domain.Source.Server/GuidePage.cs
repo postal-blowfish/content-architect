@@ -230,6 +230,10 @@ powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
   <li>Press <b class="ui">Add feature</b> under the boxes. The feature gets its own file in <code>data/features/</code>.</li>
 </ol>
 <p>Each feature can be edited in place, moved up or down, moved to the other card with <b class="ui">Move to subspecies</b> or <b class="ui">Move to species</b>, or deleted. At least one feature has to stay in the species itself.</p>
+<h3>Link the rules words</h3>
+<p>In a feature's description, type <kbd>@</kbd> and the start of a word: a list of what you can link pops up (domains, skills, damage types, cooldowns, properties, difficulties and the rest). Pick one with the arrow keys and <kbd>Enter</kbd>, or a click, and the link goes in as <code>@[damage.blunt]</code>. Under the box, the description is drawn as it will read, with its symbols; a link to something that doesn't exist yet shows in red, and the check reports it.</p>
+<p>A link typed with curly braces, <code>@{damage.blunt}</code>, is saved as <code>@[damage.blunt]</code>. Linking every rules word keeps the wording the same everywhere, since the link always draws the record's own name.</p>
+<p>Names are written as they read in the middle of a sentence (<i>once per encounter</i>, <i>blunt</i>); a link at the start of a sentence is capitalized for you.</p>
 <h3>Reading the score</h3>
 <p>The score is the stats (each line shows its value and what it scored) plus the features' values. Until a species has any features, its feature budget stands in for them, so every species starts at 28. A feature worth more than 6 is flagged as a warning sign, and so is a total more than 1 off the target.</p>
 <h3>A new subspecies</h3>
@@ -284,6 +288,7 @@ powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
   <tr><td><code>data/</code></td><td>The rules records, one YAML file each, in a folder per type</td></tr>
   <tr><td><code>data/features/</code></td><td>One file per feature: its name, value, description, and what it belongs to</td></tr>
   <tr><td><code>data/valuations/core.yaml</code></td><td>The scoring rates</td></tr>
+  <tr><td><code>data/skills/</code>, <code>data/damage/</code>, <code>data/cooldowns/</code>, <code>data/properties/</code>, <code>data/difficulties/</code></td><td>The rules words a description links to, one file each</td></tr>
   <tr><td><code>schemas/</code></td><td>What each record type's fields are</td></tr>
   <tr><td><code>symbols/</code></td><td>The SVG symbols</td></tr>
   <tr><td><code>theme.yaml</code></td><td>Fonts, type roles, presets, contexts and reading themes</td></tr>

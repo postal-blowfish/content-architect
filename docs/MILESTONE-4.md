@@ -2,8 +2,8 @@
 
 Was Milestone 3 until 2026-12-22, when Matt put the content editor first
 (docs/MILESTONE-3.md). Comes after Milestone 2, the rules data milestone
-(docs/MILESTONE-2.md), and the content editor. Slice 1 was built on 2026-12-24 (see Slices and
-status); the rest is planned.
+(docs/MILESTONE-2.md), and the content editor. Slices 1 and 2 were built on 2026-12-24 (see Slices
+and status); the rest is planned.
 
 ## Goal
 Score every species, feature, power and class against one set of rates kept in
@@ -174,11 +174,31 @@ updates its total live before saving.
      Matt's to enter.
    - Not checked on a real screen yet (built where no window can open); the requests and the
      page's script were driven headless.
-2. **Rates editor:** a form for `data/valuations/core.yaml` that shows every species' total
+2. **Built 2026-12-24: links in feature descriptions.** Matt's Stonehide example (2026-12-24)
+   links every rules word to a record, because he swaps words and a linked symbol keeps them
+   consistent ("the symbol will force consistency"):
+   > @{cooldown.encounter}, after damage has been decided against you, reduce that damage by
+   > your @{domain.body}. If the attack was a melee attack, the reduced damage is reflected back
+   > to the attacker as @{property.armor-piercing} @{damage.blunt} damage. Reflected damage can
+   > be canceled with a successful @{difficulty.average} difficulty @{skill.endurance} check.
+   - New record types, each a glossary entry that can carry a symbol later: `cooldown.`,
+     `property.`, `damage.` (belongs to a domain and draws in its color), `difficulty.` and
+     `skill.` (a domain and a category). Placeholder entries for Stonehide: once per encounter,
+     armor-piercing, blunt (Body), average. Skills: Endurance (Body), Focus (Mind) and Poise
+     (Ego), category resilience; they're skills with uses beyond defense, and Resilience is the
+     set (Matt, 2026-12-24).
+   - Names are kept as they read mid-sentence (lowercase unless a proper name); a link that
+     starts a sentence is capitalized when drawn, and so is a glossary headword.
+   - Links are written `@[...]`; one typed with curly braces, `@{...}`, is saved as `@[...]`,
+     since `{...}` on its own inserts a value.
+   - The Records tab's description box: typing @ opens a picker of records to link, and the
+     description is drawn under the box with its symbols as you type, a link to nothing in red.
+   - Stonehide itself is Matt's to enter; the tests use his example on a copy.
+3. **Rates editor:** a form for `data/valuations/core.yaml` that shows every species' total
    moving before the change is saved.
-3. **New species:** making a species stub and its default subspecies from the tab (the eight
+4. **New species:** making a species stub and its default subspecies from the tab (the eight
    exist, so this waits until a ninth is wanted).
-4. **Powers and classes:** once their rates are set (open questions below).
+5. **Powers and classes:** once their rates are set (open questions below).
 
 ## Open questions
 - Rates for powers and classes.
