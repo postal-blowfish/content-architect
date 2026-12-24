@@ -4,4 +4,4 @@ name: Stoneblood
 points: 2
 belongs_to: species.stoneborn
 text: |-
-  When you resist the effects of poison using a @{skill.endurance} check, add +4 @{bonus.dna} to the roll.
+  When you resist the effects of poison using an @[skill.endurance] check, add +4 @[bonus.dna] to the roll.

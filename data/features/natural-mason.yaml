@@ -4,4 +4,4 @@ name: Natural Mason
 points: 2
 belongs_to: subspecies.stoneborn
 text: |-
-  While in a subterranean environment, add +4 @{bonus.dna} to skill rolls for the purposes of navigation or searching.
+  While in a subterranean environment, add +4 @[bonus.dna] to skill rolls for the purposes of navigation or searching.
