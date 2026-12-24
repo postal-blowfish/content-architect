@@ -65,6 +65,7 @@ public static class GuidePage
   <a href="#presets">Presets and the look</a>
   <a href="#preview">The preview</a>
   <a href="#symbols">Symbols and the glossary</a>
+  <a href="#records">Species and features</a>
   <a href="#import">Importing</a>
   <a href="#build">Checking and building</a>
   <a href="#keys">Right-click and keys</a>
@@ -89,7 +90,7 @@ powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
 <p><code>domainsrc edit</code> starts the same editor and opens it in your browser. Everything works the same, except that folders are typed rather than picked with <b class="ui">Choose…</b>.</p>
 
 <h2 id="window">The window</h2>
-<p>Across the top are the menus (<b class="ui">File</b>, <b class="ui">Arrange</b>, <b class="ui">Import</b>, <b class="ui">Build</b>, <b class="ui">Help</b>) and two tabs: <b class="ui">Write</b>, where you spend most of your time, and <b class="ui">Format</b>, the full format editor for presets, type roles, fonts and the glossary.</p>
+<p>Across the top are the menus (<b class="ui">File</b>, <b class="ui">Arrange</b>, <b class="ui">Import</b>, <b class="ui">Build</b>, <b class="ui">Help</b>) and three tabs: <b class="ui">Write</b>, where you spend most of your time, <b class="ui">Format</b>, the full format editor for presets, type roles, fonts and the glossary, and <b class="ui">Records</b>, where species, subspecies and features are entered and scored.</p>
 <div class="panels">
   <div class="l"><b>Left</b>The project tree: the publication, its chapters, their sections in reading order, and their sidebars. Under it, the <b style="display:inline;text-transform:none;letter-spacing:0">Properties</b> and <b style="display:inline;text-transform:none;letter-spacing:0">Preset</b> tabs for whatever is picked.</div>
   <div class="m"><b>Middle</b>The text of the picked section or sidebar, block by block. This is where you write.</div>
@@ -216,6 +217,25 @@ powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
   <li>Symbols draw in one color from their record, and stay legible in black and white.</li>
 </ul>
 
+<h2 id="records">Species and features</h2>
+<p>The <b class="ui">Records</b> tab holds the species, their subspecies and their features, with each subspecies' score worked out as you go.</p>
+<h3>Find a species</h3>
+<p>The list on the left shows every species with its subspecies under it, each with its score. A green score is within 1 of the target of 28, an orange one is further off, and a red one has an error to fix, like a pool under 12.</p>
+<h3>Edit its numbers</h3>
+<p>The top card is the species itself: what every subspecies shares (size, speed, skill points, the feature budget). The shaded card under it is the picked subspecies: the attribute focus, the three pools, vision, movement and the skill list. Type in a box and the score on the right follows at once, with the lines that moved marked; the change is saved when you leave the box (<kbd>Tab</kbd> or a click elsewhere). If a value can't be used, the box turns red and says why, and nothing is saved until it's fixed.</p>
+<h3>Add a feature</h3>
+<ol>
+  <li>Press <b class="ui">Add feature</b> on the species card (for a feature every subspecies has) or the subspecies card (for one this subspecies brings).</li>
+  <li>Type its name, its value and its description. The value is yours to set: nothing works it out.</li>
+  <li>Press <b class="ui">Add feature</b> under the boxes. The feature gets its own file in <code>data/features/</code>.</li>
+</ol>
+<p>Each feature can be edited in place, moved up or down, moved to the other card with <b class="ui">Move to subspecies</b> or <b class="ui">Move to species</b>, or deleted. At least one feature has to stay in the species itself.</p>
+<h3>Reading the score</h3>
+<p>The score is the stats (each line shows its value and what it scored) plus the features' values. Until a species has any features, its feature budget stands in for them, so every species starts at 28. A feature worth more than 6 is flagged as a warning sign, and so is a total more than 1 off the target.</p>
+<h3>A new subspecies</h3>
+<p>At the bottom, <b class="ui">New subspecies…</b> asks for a name and makes a subspecies starting from the default's numbers, with no features of its own yet.</p>
+<div class="tip">The scoring rates are in <code>data/valuations/core.yaml</code>. Change one there and every species is rescored; <code>domainsrc score</code> lists them all. A form for the rates comes later.</div>
+
 <h2 id="import">Importing</h2>
 <p><b class="ui">Import › From another project…</b> brings things in from another Domain Source project. Point it at that project's folder and tick what you want:</p>
 <table>
@@ -262,13 +282,15 @@ powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
   <tr><td><code>text/publication.yaml</code></td><td>The title and the chapter order</td></tr>
   <tr><td><code>text/ch03-marshall/</code></td><td>One chapter: <code>chapter.yaml</code> (title, section order), <code>paragraphs.txt</code> (every block's text, each ending in its ID), <code>sections/</code> and <code>sidebars/</code> (which blocks each holds, and its properties)</td></tr>
   <tr><td><code>data/</code></td><td>The rules records, one YAML file each, in a folder per type</td></tr>
+  <tr><td><code>data/features/</code></td><td>One file per feature: its name, value, description, and what it belongs to</td></tr>
+  <tr><td><code>data/valuations/core.yaml</code></td><td>The scoring rates</td></tr>
   <tr><td><code>schemas/</code></td><td>What each record type's fields are</td></tr>
   <tr><td><code>symbols/</code></td><td>The SVG symbols</td></tr>
   <tr><td><code>theme.yaml</code></td><td>Fonts, type roles, presets, contexts and reading themes</td></tr>
   <tr><td><code>fonts/</code></td><td>The font files, each with its license</td></tr>
   <tr><td><code>out/</code></td><td>What Build makes; safe to delete</td></tr>
 </table>
-<p>Every file can also be edited by hand in any text editor; the window picks the change up within a couple of seconds.</p>
+<p>Every file can also be edited by hand in any text editor; the window picks the change up within a couple of seconds (the Records tab when you switch to it).</p>
 
 <h2 id="trouble">If something goes wrong</h2>
 <h3>The shortcut script fails with a file in use</h3>

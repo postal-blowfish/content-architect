@@ -34,7 +34,8 @@ Built, with the "done when" checks below passing as tests:
 
 Waiting:
 - The feature budget's sum (small 2, mid 4, large 6) needs the rates in the
-  valuation record, so it comes with Milestone 4.
+  valuation record, so it comes with Milestone 4. (Built there 2026-12-24, with each feature's
+  value typed in by hand in place of the sizes.)
 - `@@table` needs table records; card format records (`cardformat.`) would replace
   the generic card layout.
 - Skill records (skill lists are still counts) and condition records.

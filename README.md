@@ -2,9 +2,9 @@
 
 Domain Source: the whole Domain RPG, rules data and prose, in one repository. See
 [docs/SPEC.md](docs/SPEC.md) for the format. [docs/MILESTONE-1.md](docs/MILESTONE-1.md) (the bs3 test chapter) and
-[docs/MILESTONE-2.md](docs/MILESTONE-2.md) (rules data) are built. [docs/MILESTONE-3.md](docs/MILESTONE-3.md)
-(the content editor, starting with the symbol glossary) is next, then [docs/MILESTONE-4.md](docs/MILESTONE-4.md)
-(valuations and record editors). [docs/LATER.md](docs/LATER.md) holds work scheduled for
+[docs/MILESTONE-2.md](docs/MILESTONE-2.md) (rules data) and [docs/MILESTONE-3.md](docs/MILESTONE-3.md)
+(the content editor) are built. [docs/MILESTONE-4.md](docs/MILESTONE-4.md) (valuations and record
+editors) is under way: its first slice, the species and feature editors, is built. [docs/LATER.md](docs/LATER.md) holds work scheduled for
 later, like margin references.
 
 ## Layout
@@ -50,6 +50,7 @@ Needs the .NET 10 SDK. From the repository root:
 ```
 dotnet run --project src/Domain.Source.Cli -- check     # check everything; adds missing paragraph IDs, expands aliases
 dotnet run --project src/Domain.Source.Cli -- build     # check, then write out/index.html and out/domain-source.json
+dotnet run --project src/Domain.Source.Cli -- score     # every species and subspecies scored, line by line
 dotnet run --project src/Domain.Source.Cli -- notes v0.7 # patch notes from a release (git tag) to now
 dotnet run --project src/Domain.Source.Cli -- edit      # the editor in a browser, at http://localhost:5170/
 dotnet run --project src/Domain.Source.Cli -- format    # the format editor alone, at http://localhost:5170/format
@@ -113,13 +114,15 @@ time away. The menus along the top hold the everyday jobs:
 - **Build:** check, check and tidy (IDs, unplaced blocks, aliases), build the page and the JSON
   bundle, and open the built page.
 
-The window has two tabs:
+The window has three tabs:
 
 - **Write:** the project tree (the publication, its chapters, their sections in reading order,
   and their sidebars and end notes) with the picked item's properties under it, the item's text
   in the middle, and the live preview on the right, scrolled to it. The preview redraws whenever
   a file changes, from the editor or any text editor.
 - **Format:** the format editor below, with all four of its tabs.
+- **Records:** species, subspecies and features in forms, with each subspecies' score against
+  the target of 28 worked out as you type (Milestone 4; see below).
 
 Drag the handles between the panels to resize them (the tree and properties have one too); the
 sizes are kept for next time.
@@ -245,3 +248,23 @@ A record with no `symbol` falls back to its text `glyph`. The build's JSON bundl
 SVG files too (under `symbols`), for the game and helper.
 
 Every style or container named in the text must be a preset in theme.yaml; `check` reports any that aren't.
+
+## Records and scores (Milestone 4)
+
+The scoring rates live in `data/valuations/core.yaml`: speed, skill points, the skill list,
+vision, pools, the attribute focus and movement each score from zero up, and a part-step is paid
+in full. Every subspecies, the default included, is scored on its species stub and its own stub
+together. A feature's value is typed in by hand on the feature (`points`), and the score adds the
+features' values; a species with no features yet is scored with its feature budget
+(`feature_points`), so every core species shows 28 until its features go in.
+
+`domainsrc score` lists every subspecies with its breakdown. The check reports a pool under 12 as
+an error, and a total more than 1 off the target, or a single feature worth more than 6, as a
+warning.
+
+The editor's **Records** tab edits the same files. Pick a species or subspecies on the left; the
+middle shows the species stub, then the subspecies (shaded), each with its features (name, value
+and description). Each field saves when you leave it, changing only its own line in the file. The
+score panel on the right follows what you type before it's saved, and marks the lines that moved.
+A feature can be moved between the species and its subspecies, reordered or deleted, and **New
+subspecies** starts a variant from the default's values.

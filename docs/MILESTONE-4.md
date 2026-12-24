@@ -2,7 +2,8 @@
 
 Was Milestone 3 until 2026-12-22, when Matt put the content editor first
 (docs/MILESTONE-3.md). Comes after Milestone 2, the rules data milestone
-(docs/MILESTONE-2.md), and the content editor. Planned only; nothing here is built yet.
+(docs/MILESTONE-2.md), and the content editor. Slice 1 was built on 2026-12-24 (see Slices and
+status); the rest is planned.
 
 ## Goal
 Score every species, feature, power and class against one set of rates kept in
@@ -37,25 +38,27 @@ Species rates (Matt, 2026-12-21; the step review Doc's scorecard is the written 
 | Pools | each pool at least 12; 1 per 3 above a total of 36 |
 | Attribute bonus | +1 to a set attribute 1; a Grit or Alacrity pick 2 |
 | Movement | walking (with half-speed swim and climb) 0; full-speed swim or climb, or gliding 2; limited flight 3 at half speed, 4 at full; burrowing or full flight 6. Charged only for a mode the subspecies selects directly; a mode a feature grants costs nothing here, because the feature carries the cost |
-| Features | small 2, mid 4, large 6 |
+| Features | each feature's own value, typed in by hand (Matt, 2026-12-24); the score adds them up |
 | Size, resilience, restoration, keywords, subspecies | 0 (size is a neutral basket of tradeoffs; resilience and restoration are derived) |
 
 "Each pool at least 12" is a check, not a score: a pool under 12 is reported as
 an error, and scores nothing either way.
 
 ```yaml
-# data/valuations/core.yaml (shape only; field names not final)
+# data/valuations/core.yaml, as built (schema in schemas/valuation.yaml)
 id: valuation.core
+name: Core rates
 target: 28
 tolerance: 1            # a drift of 1 is fine; 2 or more is flagged for testing
+feature_warning: 6      # one feature worth more than this is a warning sign
 species:
-  speed:          { points: 1, per: 1, above: 4 }
-  skill_points:   { points: 1, per: 1, above: 6 }
-  skill_list:     { points: 1, per: 1, above: 4 }
-  vision_range:   { points: 1, per: 3, above: 9 }
-  vision_type:    { normal: 0, darkvision: 3, scent: 3, ultravision: 6, thermal: 6 }
-  pools:          { points: 1, per: 3, above: 36, minimum_each: 12 }
-  attribute_bonus: { fixed: 1, grit_or_alacrity: 2 }
+  speed: { points: 1, per: 1, above: 4 }
+  skill_points: { points: 1, per: 1, above: 6 }
+  skills: { points: 1, per: 1, above: 4 }
+  vision_range: { points: 1, per: 3, above: 9 }
+  vision_type: { normal: 0, darkvision: 3, scent: 3, ultravision: 6, thermal: 6 }
+  pools: { points: 1, per: 3, above: 36, minimum_each: 12 }
+  attribute: { attribute: 1, disposition: 2 }
   movement:
     walk: 0
     swim: 2           # full speed
@@ -65,11 +68,6 @@ species:
     flight_limited: 4
     burrow: 6
     flight: 6
-feature:
-  small: 2
-  mid: 4
-  large: 6
-rounding: up
 ```
 
 Scores are a design-time balancing aid worked out by the tool, not a rules
@@ -92,8 +90,8 @@ All eight use walking movement (0).
 | Orsalin | 6 → 2 | 8 → 2 | 5 → 1 | 9 scent → 0 + 3 | 24/12/18 = 54 → 6 | +1 Grit → 2 | 12 | 28 |
 | Human | 6 → 2 | 10 → 4 | 7 → 3 | 12 normal → 1 + 0 | 21/18/21 = 60 → 8 | +1 Alacrity → 2 | 8 | 28 |
 
-Features are scored from the species' feature budget (`feature_points`): 12 for
-every species but Human, whose 8 is a large and a small feature with no mid. Size (Small, Medium, Large) scores 0.
+Features are scored from their own values once any are entered; until a species has a
+feature, its budget (`feature_points`) stands in: 12 for every species but Human's 8. Size (Small, Medium, Large) scores 0.
 
 Subspecies ideas the scorer should also total correctly once they're written
 (both are on Milestone 2's to-do list):
@@ -110,7 +108,8 @@ scores 1, a pool total of 55 scores 7, and a pool of 11 is an error.
 - **Species** (`species.`) and **subspecies** (`subspecies.`): from Milestone 2.
   Every subspecies, the default included, is scored on its species stub and
   its subspecies stub together, and the listing scores each one.
-- **Feature** (`feature.`): from Milestone 2, with a size of small, mid or large.
+- **Feature** (`feature.`): from Milestone 2. Its value (`points`) is typed in by hand,
+  with its name and description (Matt, 2026-12-24); the size it had before is gone.
   A species or class lists its features by ID.
 - **Power** (`power.`) and **Class** (`class.`): from Milestone 2. Their rates
   still need to be set (see open questions).
@@ -154,7 +153,32 @@ updates its total live before saving.
 - Rounding: always up.
 - Size: unscored, a neutral basket of tradeoffs (for example a damage bonus against a dodge penalty).
 - Feature weights: small 2, mid 4, large 6 (in place of minor 1, moderate 2, major 3).
+  Replaced 2026-12-24: each feature's value is typed in by hand, usually 1, 2, 4 or 6, and the
+  tool only adds them up ("maybe eventually I'll figure out how that can work reliably", Matt).
+  Above 6 for one feature is a warning sign, not an error (Matt, 2026-12-23).
 - Target: 28 (in place of about 21).
+
+## Slices and status
+1. **Built 2026-12-24: scores and the species, subspecies and feature editors.**
+   - `data/valuations/core.yaml` with its schema; `Scorer` scores every subspecies on its species
+     stub and its own stub, line by line, and can score values not yet saved. `domainsrc score`
+     lists all eight core species at 28 with the breakdowns above.
+   - The check: a pool under 12 is an error; a total off the target by more than 1, or a feature
+     worth more than 6, is a warning; a feature total that doesn't match the budget is information.
+   - The editor window's **Records** tab (/records): species stub, then the subspecies shaded,
+     each with its features (name, value, description), saved field by field, changing only that
+     line. Features can be added, reordered, moved between species and subspecies, and deleted;
+     **New subspecies** starts from the default's values. The score panel follows the draft as
+     you type and marks the lines that moved.
+   - Test case: Spiritborn's five features from the craft notes (still 28). The other seven are
+     Matt's to enter.
+   - Not checked on a real screen yet (built where no window can open); the requests and the
+     page's script were driven headless.
+2. **Rates editor:** a form for `data/valuations/core.yaml` that shows every species' total
+   moving before the change is saved.
+3. **New species:** making a species stub and its default subspecies from the tab (the eight
+   exist, so this waits until a ninth is wanted).
+4. **Powers and classes:** once their rates are set (open questions below).
 
 ## Open questions
 - Rates for powers and classes.
