@@ -1,0 +1,30 @@
+# Schema for cooldown records: how often an effect can be used (once per encounter, per day...).
+# Linked from rules text, so one word always means one thing (Matt, 2026-12-24).
+type: cooldown
+prefix: cooldown.
+folder: data/cooldowns
+label: Cooldowns
+fields:
+  id:
+    type: id
+    required: true
+  name:
+    type: string
+    required: true
+    note: As it reads in running text (lowercase unless a proper name); a reference that starts a sentence is capitalized for you.
+  symbol:
+    type: symbol
+    note: The SVG under symbols/ drawn before the name wherever it's referenced; to come.
+  color:
+    type: color
+    note: Its own color; leave it out to draw in the text color.
+  icon_color:
+    type: color
+  text_color:
+    type: color
+  style:
+    type: preset
+    note: The inline preset that formats the symbol (default domain).
+  summary:
+    type: text
+    note: The glossary entry's text.

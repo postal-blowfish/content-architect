@@ -1,0 +1,35 @@
+# Schema for damage type records. Every damage type belongs to one domain and draws in its
+# color (Matt, 2026-12-23: "fire is fire", it hurts the Body).
+type: damage
+prefix: damage.
+folder: data/damage
+label: Damage types
+fields:
+  id:
+    type: id
+    required: true
+  name:
+    type: string
+    required: true
+    note: As it reads in running text (lowercase unless a proper name); a reference that starts a sentence is capitalized for you.
+  symbol:
+    type: symbol
+    note: The SVG under symbols/ drawn before the name wherever it's referenced; to come.
+  color:
+    type: color
+    note: Leave it out, since a damage type draws in its domain's color.
+  icon_color:
+    type: color
+  text_color:
+    type: color
+  style:
+    type: preset
+    note: The inline preset that formats the symbol (default domain).
+  summary:
+    type: text
+    note: The glossary entry's text.
+  domain:
+    type: ref
+    to: domain.
+    required: true
+    note: The domain it hurts. A cross-domain effect carries a second payload of another type.

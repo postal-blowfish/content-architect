@@ -1,0 +1,4 @@
+# Placeholder for Stonehide (Matt, 2026-12-24). Summary from Matt's rule of 2026-12-23.
+id: property.armor-piercing
+name: armor-piercing
+summary: The damage can still be resisted, but armor's contribution is removed from the roll. Native and magic resistance to its damage type still apply.

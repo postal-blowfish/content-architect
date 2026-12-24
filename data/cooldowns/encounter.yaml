@@ -1,0 +1,4 @@
+# Placeholder for Stonehide (Matt, 2026-12-24). Summary from Matt's rule of 2026-12-23.
+id: cooldown.encounter
+name: once per encounter
+summary: Usable once in each encounter. Outside combat, it can't be used again within 10 minutes of its last use.

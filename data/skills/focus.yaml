@@ -1,0 +1,6 @@
+# A resilience skill (Matt, 2026-12-24): Endurance, Focus and Poise, one per domain.
+id: skill.focus
+name: Focus
+domain: domain.mind
+category: resilience
+summary: The Mind resilience skill. Placeholder summary.

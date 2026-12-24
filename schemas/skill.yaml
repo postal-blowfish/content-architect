@@ -1,0 +1,40 @@
+# Schema for skill records. Only the resilience skills exist so far (Matt, 2026-12-24):
+# Endurance (Body), Focus (Mind) and Poise (Ego). They're skills with uses beyond defense;
+# Resilience is the category that groups them. A species' skill list becomes a list of these
+# IDs once the skills are written.
+type: skill
+prefix: skill.
+folder: data/skills
+label: Skills
+fields:
+  id:
+    type: id
+    required: true
+  name:
+    type: string
+    required: true
+  domain:
+    type: ref
+    to: domain.
+    required: true
+    note: The skill's domain; it draws in that domain's color.
+  category:
+    type: choice
+    values: [resilience]
+    note: The set it belongs to. More categories are added here as skills are written.
+  symbol:
+    type: symbol
+    note: The SVG under symbols/ drawn before the name wherever it's referenced; to come.
+  color:
+    type: color
+    note: Leave it out, since a skill draws in its domain's color.
+  icon_color:
+    type: color
+  text_color:
+    type: color
+  style:
+    type: preset
+    note: The inline preset that formats the symbol (default domain).
+  summary:
+    type: text
+    note: The glossary entry's text.
