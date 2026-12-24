@@ -104,6 +104,7 @@ public sealed partial class FormatServer
                         label = b.Label,
                         count = repo.Data.OfType(b.Type).Count(),
                         file = b.File,
+                        madeHere = RecordEditor.MadeInEditor(root, b),
                     }),
                     symbols = Symbols.AllFiles(root),
                     styles = repo.Theme.Presets.Values.Where(p => p.Kind == Styling.PresetKinds.Inline && p.Name != "dropword").Select(p => p.Name),
@@ -123,6 +124,7 @@ public sealed partial class FormatServer
                     label = schema.Label,
                     file = schema.File,
                     folder = schema.Folder,
+                    madeHere = RecordEditor.MadeInEditor(root, schema),
                     entries = data.OfType(type).OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase).Select(r => RecordEditor.Form(data, r.Id)),
                     // What a new entry needs besides its name: the required fields, with their choices.
                     needs = RecordEditor.FormOf(data, blank).Fields.Where(f => f.Required && f.Key != "name"),
@@ -134,6 +136,21 @@ public sealed partial class FormatServer
                 {
                     var b = Read<Dictionary<string, string?>>(req);
                     return "Made " + RecordEditor.NewBranch(root, b.GetValueOrDefault("name") ?? "", b.GetValueOrDefault("label"));
+                });
+                break;
+            case ("POST", "/api/records/branch/label"):
+                Write(res, () =>
+                {
+                    var b = Read<Dictionary<string, string?>>(req);
+                    return "Saved the heading in " + RecordEditor.SetBranchLabel(root, b.GetValueOrDefault("type") ?? "", b.GetValueOrDefault("label") ?? "");
+                });
+                break;
+            case ("POST", "/api/records/branch/delete"):
+                Write(res, () =>
+                {
+                    var type = Read<Dictionary<string, string?>>(req).GetValueOrDefault("type") ?? "";
+                    RecordEditor.DeleteBranch(root, type);
+                    return $"Deleted the {type} branch";
                 });
                 break;
             case ("POST", "/api/records/entry/new"):

@@ -47,3 +47,32 @@ public class GlossaryBranchTests
         CheckClean(root);
     }
 }
+
+public class GlossaryBranchFixTests
+{
+    [Fact]
+    public void A_branch_heading_can_be_changed_and_an_empty_branch_made_here_deleted()
+    {
+        var root = TestRepo.Copy();
+        // Matt's slip on 2026-12-24: the entry's name went in as the branch's heading.
+        RecordEditor.NewBranch(root, "vision", "ultravision");
+        Assert.Equal("ultravision", SourceRepo.Load(root).Data.Schemas["vision"].Label);
+        RecordEditor.SetBranchLabel(root, "vision", "Vision types");
+        Assert.Equal("Vision types", SourceRepo.Load(root).Data.Schemas["vision"].Label);
+
+        RecordEditor.NewEntry(root, "vision", "ultravision", null);
+        Assert.Contains("still has 1 entry", Assert.Throws<RecordEditException>(() => RecordEditor.DeleteBranch(root, "vision")).Message);
+        RecordEditor.DeleteEntry(root, "vision.ultravision");
+        RecordEditor.DeleteBranch(root, "vision");
+        Assert.False(SourceRepo.Load(root).Data.Schemas.ContainsKey("vision"));
+        Assert.False(Directory.Exists(Path.Combine(root, "data", "visions")));
+    }
+
+    [Fact]
+    public void A_branch_that_came_with_the_project_isnt_deleted()
+    {
+        var root = TestRepo.Copy();
+        Assert.Contains("came with the project", Assert.Throws<RecordEditException>(() => RecordEditor.DeleteBranch(root, "term")).Message);
+        Assert.True(RecordEditor.MadeInEditor(root, SourceRepo.Load(root).Data.Schemas["bonus"]));
+    }
+}

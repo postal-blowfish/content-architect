@@ -210,7 +210,10 @@ updates its total live before saving.
      text, with a link to it drawn as he goes. An entry can be deleted only when nothing links
      to it. **New branch** makes a new type himself: a schema with a name, an optional domain,
      a symbol, colors, a style and glossary text. Bonuses was made this way, with DNA for his
-     Stoneblood text ("add +4 @{bonus.dna}").
+     Stoneblood text ("add +4 @{bonus.dna}"). After Matt's first run (2026-12-24: the two prompts for
+     a branch's name and heading got mixed up, and "New branch…" showed an escape code), a new
+     branch is made in a small form that shows how its links will read, a branch's heading can
+     be retyped at its top, and a branch made in the tab can be deleted once it's empty.
 3. **Rates editor:** a form for `data/valuations/core.yaml` that shows every species' total
    moving before the change is saved.
 4. **New species:** making a species stub and its default subspecies from the tab (the eight

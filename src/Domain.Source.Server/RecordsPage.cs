@@ -91,7 +91,7 @@ public static class RecordsPage
 </head>
 <body>
 <nav id="list" class="panel"><div class="panel-head">Species</div><ul id="species-list"></ul>
-  <div class="panel-head">Glossary <button class="small" id="new-branch" title="A new branch of linkable terms, like bonus">New branch\u2026</button></div><ul id="branch-list"></ul></nav>
+  <div class="panel-head">Glossary <button class="small" id="new-branch" title="A new branch of linkable terms, like bonus">New branch&hellip;</button></div><ul id="branch-list"></ul></nav>
 <main id="form" class="panel"><div class="panel-head"><span id="form-title">Pick a species</span><span id="status"></span></div><div id="form-body"></div></main>
 <aside id="score" class="panel"><div class="panel-head">Score</div><div id="score-body"><div class="empty" style="padding-top:0.8rem">The score shows here.</div></div></aside>
 <div id="picker" hidden></div>
@@ -151,12 +151,38 @@ public static class RecordsPage
       return g;
     });
   }
+  // A new branch: a small form in the middle panel, so the two names can't be mixed up.
   $('new-branch').addEventListener('click', function () {
-    var n = prompt('Name of the new branch, as links will start: bonus makes @[bonus.\u2026] links. Lowercase, no dot.');
-    if (!n || !n.trim()) return;
-    var l = prompt('Its heading in the glossary (leave empty for the name, made plural):') || '';
-    post('/api/records/branch/new', { name: n, label: l }).then(function (r) { status(r.message); openBranch(n.trim().toLowerCase().replace(/\.$/, '')); })
-      .catch(function (e) { status(e.message); alert(e.message); });
+    current = null; branch = null; view = null;
+    $('form-title').textContent = 'New glossary branch';
+    status('');
+    var body = $('form-body');
+    body.innerHTML = '';
+    var name = el('input', { placeholder: 'vision' });
+    var heading = el('input', { placeholder: 'Visions' });
+    var shows = el('div', { className: 'note', textContent: 'Links will read @[vision.ultravision]. The entries (like ultravision) are added after, in the branch.' });
+    function plural(n) { return n ? n.charAt(0).toUpperCase() + n.slice(1).replace(/-/g, ' ') + (/s$/.test(n) ? 'es' : 's') : 'Visions'; }
+    name.addEventListener('input', function () {
+      var n = name.value.trim().toLowerCase().replace(/\.$/, '');
+      heading.placeholder = plural(n);
+      shows.textContent = 'Links will read @[' + (n || 'vision') + '.\u2026]. The entries are added after, in the branch.';
+    });
+    var msg = el('div', { className: 'msg' });
+    body.appendChild(el('section', { className: 'card' }, [
+      el('h2', {}, ['New glossary branch', el('small', { textContent: 'A kind of term, like Skills or Damage types' })]),
+      el('div', { className: 'fields' }, [
+        el('div', { className: 'field' }, [el('label', { textContent: 'Branch name (what links start with)' }), name]),
+        el('div', { className: 'field' }, [el('label', { textContent: 'Heading in the glossary (optional)' }), heading]),
+        el('div', { className: 'field wide' }, [shows])]),
+      el('div', { className: 'subs' }, [msg,
+        el('button', { className: 'small go', textContent: 'Make branch', onclick: function () {
+          var n = name.value.trim().toLowerCase().replace(/\.$/, '');
+          post('/api/records/branch/new', { name: n, label: heading.value }).then(function (r) { status(r.message); openBranch(n); })
+            .catch(function (e) { msg.textContent = e.message; });
+        } })])]));
+    $('score-body').innerHTML = '';
+    $('score-body').appendChild(el('div', { className: 'empty', style: 'padding-top:0.8rem', textContent: 'A branch is a kind of term. Its name is what links start with; its heading is what the glossary calls the group. Both can be changed later in the branch: the heading by typing over it, the branch by deleting it while it\u2019s empty and making it again.' }));
+    name.focus();
   });
 
   // ---- one glossary branch: its entries, each with its name, symbol, colors and text ----
@@ -202,6 +228,21 @@ public static class RecordsPage
       }).then(function (r) { status(r.message || 'Added the SVG'); openBranch(b.type, true); }).catch(function (e) { status(e.message); alert(e.message); });
       upload.value = '';
     });
+    // The branch itself: its heading (editable), how its links read, and Delete for an empty branch made here.
+    var headBox = el('input', { value: b.label });
+    var headMsg = el('div', { className: 'msg' });
+    headBox.addEventListener('change', function () {
+      post('/api/records/branch/label', { type: b.type, label: headBox.value }).then(function (r) { status(r.message); headMsg.textContent = ''; $('form-title').textContent = 'Glossary: ' + headBox.value.trim(); loadBranches(); })
+        .catch(function (e) { headMsg.textContent = e.message; });
+    });
+    body.appendChild(el('section', { className: 'card' }, [
+      el('h2', {}, ['Branch ' + b.type, el('span', { className: 'head-tools' }, [el('small', { textContent: 'Links read @[' + b.prefix + '\u2026] \u00b7 ' + b.file }),
+        b.madeHere ? el('button', { className: 'small danger', textContent: 'Delete branch', title: 'Only while it has no entries', onclick: function () {
+          if (!confirm('Delete the ' + b.type + ' branch? Only possible while it has no entries.')) return;
+          post('/api/records/branch/delete', { type: b.type }).then(function (r) { status(r.message); branch = null; $('form-body').innerHTML = ''; $('form-title').textContent = 'Pick a species or a branch'; loadBranches(); })
+            .catch(function (e) { alert(e.message); });
+        } }) : null])]),
+      el('div', { className: 'fields' }, [el('div', { className: 'field wide' }, [el('label', { textContent: 'Heading in the glossary' }), headBox, headMsg])])]));
     body.appendChild(el('section', { className: 'card' }, [
       el('h2', {}, ['New entry in ' + b.label, el('small', { textContent: 'Linked as @[' + b.prefix + '\u2026] \u00b7 ' + b.folder + '/' })]),
       el('div', { className: 'fields' }, [el('div', { className: 'field wide' }, [el('label', { textContent: 'Name' }), nameBox])].concat(needs.map(function (n) { return n.field; }))),

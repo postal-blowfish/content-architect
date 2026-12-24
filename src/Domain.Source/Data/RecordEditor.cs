@@ -218,7 +218,7 @@ public static partial class RecordEditor
         var shown = Clean(label) ?? char.ToUpperInvariant(name[0]) + name[1..].Replace('-', ' ') + (name.EndsWith('s') ? "es" : "s");
         var folder = "data/" + name + (name.EndsWith('s') ? "" : "s");
         var text = $"""
-            # A glossary branch made in the editor's Records tab: entries linked from rules text as
+            {BranchMark}: entries linked from rules text as
             # @[{name}.something], so each rules word keeps one name.
             type: {name}
             prefix: {name}.
@@ -258,6 +258,43 @@ public static partial class RecordEditor
         File.WriteAllText(path, text.Replace("\r\n", "\n"), new UTF8Encoding(false));
         Directory.CreateDirectory(Path.Combine(root, folder));
         return $"schemas/{name}.yaml";
+    }
+
+    const string BranchMark = "# A glossary branch made in the editor's Records tab";
+
+    /// <summary>True for a branch made in the Records tab (its schema opens with the tab's comment), which the tab may delete.</summary>
+    public static bool MadeInEditor(string root, Schema schema) =>
+        File.Exists(Path.Combine(root, schema.File)) && File.ReadAllText(Path.Combine(root, schema.File)).StartsWith(BranchMark);
+
+    /// <summary>Changes a branch's heading in the glossary (its schema's label). Returns the schema's path.</summary>
+    public static string SetBranchLabel(string root, string type, string label)
+    {
+        var repo = SourceRepo.Load(root);
+        if (!repo.Data.Schemas.TryGetValue(type, out var schema)) throw new RecordEditException($"There's no {type} branch.");
+        label = Clean(label) ?? throw new RecordEditException("A branch needs a heading.");
+        var path = Path.Combine(root, schema.File);
+        var lines = Read(path);
+        SetLine(lines, "label", label, "string");
+        Write(path, lines);
+        return schema.File;
+    }
+
+    /// <summary>
+    /// Deletes a branch made in the Records tab, once it has no entries: its schema, and its folder
+    /// under data/ when that's empty. Branches that came with the project are kept.
+    /// </summary>
+    public static void DeleteBranch(string root, string type)
+    {
+        var repo = SourceRepo.Load(root);
+        if (!repo.Data.Schemas.TryGetValue(type, out var schema)) throw new RecordEditException($"There's no {type} branch.");
+        if (!MadeInEditor(root, schema))
+            throw new RecordEditException($"{schema.Label} came with the project, so it isn't deleted here.");
+        var count = repo.Data.OfType(type).Count();
+        if (count > 0)
+            throw new RecordEditException($"{schema.Label} still has {count} entr{(count == 1 ? "y" : "ies")}; delete {(count == 1 ? "it" : "them")} first.");
+        File.Delete(Path.Combine(root, schema.File));
+        var folder = Path.Combine(root, schema.Folder);
+        if (Directory.Exists(folder) && !Directory.EnumerateFileSystemEntries(folder).Any()) Directory.Delete(folder);
     }
 
     /// <summary>
