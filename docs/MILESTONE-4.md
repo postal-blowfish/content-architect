@@ -213,7 +213,12 @@ updates its total live before saving.
      Stoneblood text ("add +4 @{bonus.dna}"). After Matt's first run (2026-12-24: the two prompts for
      a branch's name and heading got mixed up, and "New branch…" showed an escape code), a new
      branch is made in a small form that shows how its links will read, a branch's heading can
-     be retyped at its top, and a branch made in the tab can be deleted once it's empty.
+     be retyped at its top, and a branch made in the tab can be deleted once it's empty. After his second run (2026-12-24): a feature's preview
+     shows its name as a heading over the drawn description; features being written stay open
+     (kept in the window's storage) when another one is added or the page redraws, where before
+     adding one threw the others away; and a glossary entry with a domain draws in that domain's
+     color even without a symbol, the swatch in its form showing the domain's color unless the
+     entry has a color of its own.
 3. **Rates editor:** a form for `data/valuations/core.yaml` that shows every species' total
    moving before the change is saved.
 4. **New species:** making a species stub and its default subspecies from the tab (the eight

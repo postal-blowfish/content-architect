@@ -78,13 +78,15 @@ public sealed class HtmlRenderer
     /// A record's markup text (a feature's description) drawn on its own, each paragraph in the body
     /// style, with its symbols: the Records tab shows this under the box as you type.
     /// </summary>
-    public static string RenderMarkupSample(SourceRepo repo, string markup, HtmlOptions? options = null)
+    public static string RenderMarkupSample(SourceRepo repo, string markup, HtmlOptions? options = null, string? heading = null)
     {
         options ??= new HtmlOptions();
         var r = new HtmlRenderer(repo, options.Theme);
+        // A feature's name over its description, the way a feature's heading sits over its text in the book.
+        var head = string.IsNullOrWhiteSpace(heading) ? "" : $"<h3 class=\"header\">{r.Inlines(InlineParser.Parse(heading.Trim()))}</h3>\n";
         var paras = markup.Replace("\r\n", "\n").Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(p => $"<p class=\"body first\">{r.Inlines(InlineParser.Parse(p))}</p>");
-        var body = string.Join("\n", paras);
+        var body = head + string.Join("\n", paras);
         return r.Document("Description", "page sample markup-sample", r.SymbolDefs() + body, options);
     }
 
@@ -404,6 +406,11 @@ public sealed class HtmlRenderer
                        $"{mark}{Word(rec, word)}{tip}</a>";
             }
             var plainTip = rec.Get("summary") is { } sum ? $" title=\"{Attr(Cap(rec.Name) + ": " + sum)}\"" : "";
+            // A glossary entry that belongs to a domain (a damage type, a skill) draws in its domain's
+            // color even before it has a symbol, the same as one with a symbol; its own color, if any,
+            // wins. Other records that name a domain (a power) stay plain links.
+            if (rec.Schema.Fields.Any(f => f.Type == "symbol") && ColorOf(rec) is { } wordColor)
+                return $"<a class=\"ref domain-word\" href=\"#glossary-{Attr(rec.Id)}\" data-ref=\"{Attr(rec.Id)}\"{plainTip} style=\"color: {Attr(wordColor)}\">{Enc(NameOf(rec))}</a>";
             return $"<a class=\"ref\" href=\"#glossary-{Attr(rec.Id)}\" data-ref=\"{Attr(rec.Id)}\"{plainTip}>{Enc(NameOf(rec))}</a>";
         }
         var (href, text) = target switch

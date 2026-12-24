@@ -107,6 +107,7 @@ public sealed partial class FormatServer
                         madeHere = RecordEditor.MadeInEditor(root, b),
                     }),
                     symbols = Symbols.AllFiles(root),
+                    domainColors = repo.Data.OfType("domain").ToDictionary(d => d.Id, d => d.Get("color")),
                     styles = repo.Theme.Presets.Values.Where(p => p.Kind == Styling.PresetKinds.Inline && p.Name != "dropword").Select(p => p.Name),
                 });
                 break;
@@ -184,9 +185,11 @@ public sealed partial class FormatServer
             }
             case ("POST", "/api/records/preview"):
             {
-                var text = RecordEditor.FixLinks(Read<Dictionary<string, string?>>(req).GetValueOrDefault("text") ?? "");
+                var b = Read<Dictionary<string, string?>>(req);
+                var text = RecordEditor.FixLinks(b.GetValueOrDefault("text") ?? "");
                 var o = Options();
-                Send(res, Rendering.HtmlRenderer.RenderMarkupSample(Repo(), text, new Rendering.HtmlOptions { FontBase = o.FontBase, Theme = o.Theme, Scheme = "light" }), "text/html");
+                Send(res, Rendering.HtmlRenderer.RenderMarkupSample(Repo(), text, new Rendering.HtmlOptions { FontBase = o.FontBase, Theme = o.Theme, Scheme = "light" },
+                    heading: b.GetValueOrDefault("name")), "text/html");
                 break;
             }
             case ("POST", "/api/records/set"):

@@ -45,3 +45,27 @@ public class LinkedTermTests
         Assert.Contains("ref broken", HtmlRenderer.RenderMarkupSample(repo, "A @[damage.psychic] hit."));
     }
 }
+
+public class LinkedTermLookTests
+{
+    [Fact]
+    public void A_domain_keyed_entry_without_a_symbol_draws_in_its_domain_color()
+    {
+        var repo = SourceRepo.Load(TestRepo.RealRoot);
+        var html = HtmlRenderer.RenderMarkupSample(repo, "@[damage.blunt] and @[skill.focus] and @[cooldown.encounter]");
+        var body = repo.Data.Records["domain.body"].Get("color");
+        var mind = repo.Data.Records["domain.mind"].Get("color");
+        Assert.Contains($"style=\"color: {body}\">Blunt</a>", html);
+        Assert.Contains($"style=\"color: {mind}\">Focus</a>", html);
+        Assert.Contains(">once per encounter</a>", html);
+        Assert.DoesNotContain("color: inherit\">once", html);
+    }
+
+    [Fact]
+    public void A_feature_preview_carries_its_name_as_a_heading()
+    {
+        var repo = SourceRepo.Load(TestRepo.RealRoot);
+        var html = HtmlRenderer.RenderMarkupSample(repo, "Some text.", heading: "Stonesense");
+        Assert.Contains("<h3 class=\"header\">Stonesense</h3>", html);
+    }
+}

@@ -304,9 +304,27 @@ public static class RecordsPage
         opts.map(function (x) { return el('option', { value: x, textContent: x, selected: x === f.value }); })));
       if (f.value && opts.indexOf(f.value) < 0) box.appendChild(el('option', { value: f.value, textContent: f.value, selected: true }));
     } else if (f.type === 'color') {
+      // An entry with a domain takes that domain's color (Matt, 2026-12-24): the box stays empty and
+      // the swatch shows the domain's color; typing a color here overrides it for this entry only.
+      var fromDomain = function () {
+        var d = document.querySelector('[data-rec="' + rec + '"][data-key="domain"]');
+        return d && glossary && glossary.domainColors ? glossary.domainColors[d.value] || null : null;
+      };
       box = el('input', { value: f.value || '', placeholder: '#b0442c' });
-      var sw = el('span', { className: 'swatch', style: 'background:' + (f.value || 'transparent') });
-      box.addEventListener('input', function () { sw.style.background = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(box.value.trim()) ? box.value.trim() : 'transparent'; });
+      var sw = el('span', { className: 'swatch' });
+      var paint = function () {
+        var own = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(box.value.trim()) ? box.value.trim() : null;
+        var dc = f.key === 'color' ? fromDomain() : null;
+        sw.style.background = own || dc || 'transparent';
+        box.placeholder = dc && f.key === 'color' ? 'from its domain' : '#b0442c';
+        sw.title = own ? 'Its own color' : dc ? 'Its domain\u2019s color' : 'The text color';
+      };
+      box.addEventListener('input', paint);
+      setTimeout(function () {
+        paint();
+        var d = document.querySelector('[data-rec="' + rec + '"][data-key="domain"]');
+        if (d) d.addEventListener('change', paint);
+      }, 0);
       box.dataset.rec = rec; box.dataset.key = f.key; box.dataset.saved = f.value || '';
       var cmsg = el('div', { className: 'msg' });
       box.addEventListener('input', live);
@@ -353,7 +371,7 @@ public static class RecordsPage
     [name, pts, text].forEach(function (b) { b.addEventListener('input', live); b.addEventListener('change', function () { save(b, msg); }); });
     var other = inSpecies ? view.subspecies.id : view.species.id;
     var drawn = el('div', { style: 'display: contents' });
-    withLinks(text, drawn);
+    withLinks(text, drawn, name);
     return el('div', { className: 'feature' }, [
       name, pts, text, drawn,
       el('div', { className: 'tools' }, [msg,
@@ -367,23 +385,37 @@ public static class RecordsPage
         } })])]);
   }
 
-  function newFeatureBox(owner, holder) {
-    var name = el('input', { placeholder: 'Name' });
-    var pts = el('input', { inputMode: 'numeric', placeholder: 'Value', title: 'Value, typed in by hand' });
-    var text = el('textarea', { placeholder: 'Description: the rules text' });
-    var msg = el('div', { className: 'msg' });
+  // Features being written but not added yet. They're kept here (and in the window's storage), so
+  // adding one feature, or redrawing the page, never throws away another that's still open.
+  var drafts = (function () { try { return JSON.parse(localStorage.getItem('records.drafts') || '[]'); } catch (e) { return []; } })();
+  function keepDrafts() { try { localStorage.setItem('records.drafts', JSON.stringify(drafts)); } catch (e) {} }
+  function dropDraft(d) { drafts = drafts.filter(function (x) { return x !== d; }); keepDrafts(); }
+
+  function newFeatureBox(owner, holder, draft) {
+    var fresh = !draft;
+    if (fresh) { draft = { owner: owner, name: '', points: '', text: '' }; drafts.push(draft); keepDrafts(); }
+    var name = el('input', { placeholder: 'Name', value: draft.name });
+    var pts = el('input', { inputMode: 'numeric', placeholder: 'Value', title: 'Value, typed in by hand', value: draft.points });
+    var text = el('textarea', { placeholder: 'Description: the rules text', value: draft.text });
+    [[name, 'name'], [pts, 'points'], [text, 'text']].forEach(function (p) {
+      p[0].addEventListener('input', function () { draft[p[1]] = p[0].value; keepDrafts(); });
+    });
+    var msg = el('div', { className: 'msg', textContent: fresh ? '' : 'Not added yet.' });
     var drawn = el('div', { style: 'display: contents' });
-    withLinks(text, drawn);
+    withLinks(text, drawn, name);
     var box = el('div', { className: 'feature new' }, [name, pts, text, drawn, el('div', { className: 'tools' }, [msg,
-      el('button', { className: 'small', textContent: 'Cancel', onclick: function () { box.remove(); } }),
+      el('button', { className: 'small', textContent: 'Cancel', onclick: function () {
+        if ((name.value.trim() || text.value.trim()) && !confirm('Throw away this unsaved feature?')) return;
+        dropDraft(draft); box.remove();
+      } }),
       el('button', { className: 'small go', textContent: 'Add feature', onclick: function () {
         if (!name.value.trim()) { msg.textContent = 'A feature needs a name.'; name.focus(); return; }
         post('/api/records/feature/new', { owner: owner, name: name.value, points: pts.value, text: text.value })
-          .then(function (r) { status(r.message); open(current, true); })
+          .then(function (r) { dropDraft(draft); status(r.message); open(current, true); })
           .catch(function (e) { msg.textContent = e.message; });
       } })])]);
     holder.appendChild(box);
-    name.focus();
+    if (fresh) name.focus();
   }
 
   function act(url, body) {
@@ -430,13 +462,13 @@ public static class RecordsPage
     box.dispatchEvent(new Event('input'));
     box.focus();
   }
-  function withLinks(box, holder) {
+  function withLinks(box, holder, nameBox) {
     var frame = el('iframe', { className: 'drawn', title: 'The description as it reads' });
-    var hint = el('div', { className: 'hint', textContent: 'Type @ to link a term. A term that doesn\u2019t exist shows in red; a section link still to come, like @{advice.near-stone}near stone{}, is underlined in orange.' });
+    var hint = el('div', { className: 'hint', textContent: 'Drawn as it reads, under its name. Type @ to link a term. A term that doesn\u2019t exist shows in red; a section link still to come, like @{advice.near-stone}near stone{}, is underlined in orange.' });
     holder.appendChild(frame); holder.appendChild(hint);
     var timer = null;
     function draw() {
-      fetch('/api/records/preview', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Domain-Editor': '1' }, body: JSON.stringify({ text: box.value }) })
+      fetch('/api/records/preview', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Domain-Editor': '1' }, body: JSON.stringify({ text: box.value, name: nameBox ? nameBox.value : '' }) })
         .then(function (r) { return r.text(); }).then(function (html) {
           frame.onload = function () {
             try { var d = frame.contentDocument; d.documentElement.style.background = 'transparent'; frame.style.height = Math.max(40, d.documentElement.scrollHeight + 4) + 'px'; } catch (e) {}
@@ -445,6 +477,7 @@ public static class RecordsPage
         }).catch(function () {});
     }
     box.addEventListener('input', function () { picker(box); clearTimeout(timer); timer = setTimeout(draw, 300); });
+    if (nameBox) nameBox.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(draw, 300); });
     box.addEventListener('click', function () { picker(box); });
     box.addEventListener('blur', function () { setTimeout(function () { if (pick.box === box) closePicker(); }, 150); });
     box.addEventListener('keydown', function (ev) {
@@ -463,6 +496,7 @@ public static class RecordsPage
   function featureList(title, owner, list, inSpecies) {
     var holder = el('div');
     list.forEach(function (f) { holder.appendChild(featureBox(f, inSpecies)); });
+    drafts.filter(function (d) { return d.owner === owner; }).forEach(function (d) { newFeatureBox(owner, holder, d); });
     var sum = list.reduce(function (n, f) { return n + (parseInt(f.points, 10) || 0); }, 0);
     return [el('h3', {}, [title + (list.length ? ' (' + sum + ')' : ''),
       el('button', { className: 'small', textContent: 'Add feature', onclick: function () { newFeatureBox(owner, holder); } })]),
