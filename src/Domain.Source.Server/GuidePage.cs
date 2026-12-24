@@ -234,6 +234,14 @@ powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
 <p>In a feature's description, type <kbd>@</kbd> and the start of a word: a list of what you can link pops up (domains, skills, damage types, cooldowns, properties, difficulties and the rest). Pick one with the arrow keys and <kbd>Enter</kbd>, or a click, and the link goes in as <code>@[damage.blunt]</code>. Under the box, the description is drawn as it will read, with its symbols; a link to something that doesn't exist yet shows in red, and the check reports it.</p>
 <p>A link typed with curly braces, <code>@{damage.blunt}</code>, is saved as <code>@[damage.blunt]</code>. Linking every rules word keeps the wording the same everywhere, since the link always draws the record's own name.</p>
 <p>Names are written as they read in the middle of a sentence (<i>once per encounter</i>, <i>blunt</i>); a link at the start of a sentence is capitalized for you.</p>
+<h3>Build the glossary</h3>
+<p>Under the species on the left is the <b class="ui">Glossary</b>: one branch per kind of term (Skills, Damage types, Cooldowns, Bonuses…), each with its count. A link names the branch and the entry, as in <code>@[damage.blunt]</code>.</p>
+<ol>
+  <li>Pick a branch. At the top, type the new entry's name as it reads in a sentence (and anything else the branch needs, like a skill's domain), then press <b class="ui">Add entry</b>.</li>
+  <li>Under it, every entry has its name, domain, symbol, colors, style and glossary text. Each saves when you leave the box, and the line under the entry shows how a link to it reads, symbol and all.</li>
+  <li>For a new icon, press <b class="ui">Add an SVG…</b>; it goes into <code>symbols/</code> under the branch's name and can then be picked as a symbol.</li>
+</ol>
+<p><b class="ui">New branch…</b> (beside the Glossary heading) makes a new kind of term: give it the name links will start with, like <code>bonus</code>, and its heading. Its entries can each belong to a domain and take its color. An entry can be deleted only when nothing links to it, so no link is left pointing at nothing.</p>
 <h3>Reading the score</h3>
 <p>The score is the stats (each line shows its value and what it scored) plus the features' values. Until a species has any features, its feature budget stands in for them, so every species starts at 28. A feature worth more than 6 is flagged as a warning sign, and so is a total more than 1 off the target.</p>
 <h3>A new subspecies</h3>

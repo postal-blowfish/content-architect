@@ -82,18 +82,23 @@ public static class RecordsPage
   #picker small { color: #8a7b58; font-family: 'Inconsolata', Consolas, monospace; }
   .drawn { grid-column: 1 / -1; width: 100%; border: 1px solid #eee5cc; border-radius: 4px; height: 3rem; background: #fcf9f1; }
   .hint { grid-column: 1 / -1; font-size: 0.72rem; color: #8a7b58; margin-top: -0.2rem; }
+  .color-row { display: flex; gap: 0.3rem; align-items: center; }
+  .swatch { width: 1.6rem; height: 1.6rem; border-radius: 4px; border: 1px solid #cdbf98; flex: none; }
+  .entry-drawn { width: 100%; height: 2.6rem; border: 0; background: transparent; }
+  .card .head-tools { display: flex; gap: 0.3rem; }
   #status { font-size: 0.78rem; color: #6b5d3d; text-transform: none; letter-spacing: 0; }
 </style>
 </head>
 <body>
-<nav id="list" class="panel"><div class="panel-head">Species</div><ul id="species-list"></ul></nav>
+<nav id="list" class="panel"><div class="panel-head">Species</div><ul id="species-list"></ul>
+  <div class="panel-head">Glossary <button class="small" id="new-branch" title="A new branch of linkable terms, like bonus">New branch\u2026</button></div><ul id="branch-list"></ul></nav>
 <main id="form" class="panel"><div class="panel-head"><span id="form-title">Pick a species</span><span id="status"></span></div><div id="form-body"></div></main>
 <aside id="score" class="panel"><div class="panel-head">Score</div><div id="score-body"><div class="empty" style="padding-top:0.8rem">The score shows here.</div></div></aside>
 <div id="picker" hidden></div>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var view = null, current = null, saved = null, liveTimer = null;
+  var view = null, current = null, saved = null, liveTimer = null, glossary = null, branch = null;
 
   function el(tag, props, kids) {
     var e = document.createElement(tag);
@@ -120,6 +125,7 @@ public static class RecordsPage
       var ul = $('species-list');
       ul.innerHTML = '';
       if (d.problem) ul.appendChild(el('li', {}, [el('div', { className: 'empty', textContent: d.problem })]));
+      loadBranches();
       d.species.forEach(function (sp) {
         var li = el('li', {}, [el('b', { textContent: sp.name })]);
         sp.subspecies.forEach(function (s) {
@@ -133,10 +139,107 @@ public static class RecordsPage
     });
   }
 
+  function loadBranches() {
+    return getJson('/api/records/glossary').then(function (g) {
+      glossary = g;
+      var ul = $('branch-list');
+      ul.innerHTML = '';
+      g.branches.forEach(function (b) {
+        ul.appendChild(el('li', {}, [el('button', { className: branch === b.type && !current ? 'on' : '', title: b.prefix + '\u2026 (' + b.file + ')', onclick: function () { openBranch(b.type); } },
+          [el('span', { textContent: b.label }), el('span', { className: 'badge', textContent: b.count + '' })])]));
+      });
+      return g;
+    });
+  }
+  $('new-branch').addEventListener('click', function () {
+    var n = prompt('Name of the new branch, as links will start: bonus makes @[bonus.\u2026] links. Lowercase, no dot.');
+    if (!n || !n.trim()) return;
+    var l = prompt('Its heading in the glossary (leave empty for the name, made plural):') || '';
+    post('/api/records/branch/new', { name: n, label: l }).then(function (r) { status(r.message); openBranch(n.trim().toLowerCase().replace(/\.$/, '')); })
+      .catch(function (e) { status(e.message); alert(e.message); });
+  });
+
+  // ---- one glossary branch: its entries, each with its name, symbol, colors and text ----
+  function openBranch(type, keepScroll) {
+    var y = $('form').scrollTop;
+    current = null; branch = type; addresses = null;
+    try { localStorage.setItem('records.current', 'branch:' + type); } catch (e) {}
+    return Promise.all([getJson('/api/records/branch?type=' + encodeURIComponent(type)), loadBranches()]).then(function (res) {
+      renderBranch(res[0]);
+      if (keepScroll) $('form').scrollTop = y;
+      loadList();
+    }).catch(function (e) { status(e.message); });
+  }
+
+  function drawLink(id, holder) {
+    var frame = el('iframe', { className: 'entry-drawn', title: 'How a link to it reads' });
+    holder.appendChild(frame);
+    post2('/api/records/preview', { text: 'A link to it: @[' + id + '].' }).then(function (html) {
+      frame.onload = function () { try { frame.contentDocument.documentElement.style.background = 'transparent'; } catch (e) {} };
+      frame.srcdoc = html;
+    });
+  }
+  function post2(url, body) {
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Domain-Editor': '1' }, body: JSON.stringify(body) }).then(function (r) { return r.text(); });
+  }
+
+  function renderBranch(b) {
+    var body = $('form-body');
+    body.innerHTML = '';
+    view = null; saved = null;
+    $('form-title').textContent = 'Glossary: ' + b.label;
+    status('');
+    // A new entry: its name, and whatever else the branch requires (a skill's domain, say).
+    var nameBox = el('input', { placeholder: 'Name, as it reads in a sentence' });
+    var needs = b.needs.map(function (f) { var x = input('new', f); return { key: f.key, field: x }; });
+    var msg = el('div', { className: 'msg' });
+    var upload = el('input', { type: 'file', accept: '.svg,image/svg+xml', style: 'display:none' });
+    upload.addEventListener('change', function () {
+      var file = upload.files[0];
+      if (!file) return;
+      file.text().then(function (svg) {
+        return post('/api/symbol/upload', { folder: b.type, fileName: file.name.toLowerCase().replace(/[^a-z0-9.-]+/g, '-'), svg: svg });
+      }).then(function (r) { status(r.message || 'Added the SVG'); openBranch(b.type, true); }).catch(function (e) { status(e.message); alert(e.message); });
+      upload.value = '';
+    });
+    body.appendChild(el('section', { className: 'card' }, [
+      el('h2', {}, ['New entry in ' + b.label, el('small', { textContent: 'Linked as @[' + b.prefix + '\u2026] \u00b7 ' + b.folder + '/' })]),
+      el('div', { className: 'fields' }, [el('div', { className: 'field wide' }, [el('label', { textContent: 'Name' }), nameBox])].concat(needs.map(function (n) { return n.field; }))),
+      el('div', { className: 'subs' }, [msg,
+        el('button', { className: 'small go', textContent: 'Add entry', onclick: function () {
+          var values = {};
+          needs.forEach(function (n) { var c = n.field.querySelector('[data-key]'); values[n.key] = c ? c.value : ''; });
+          post('/api/records/entry/new', { type: b.type, name: nameBox.value, values: values })
+            .then(function (r) { status(r.message); openBranch(b.type, true); })
+            .catch(function (e) { msg.textContent = e.message; });
+        } }),
+        el('button', { className: 'small', textContent: 'Add an SVG\u2026', title: 'Put a new SVG in symbols/' + b.type + '/, to pick as an entry\u2019s symbol', onclick: function () { upload.click(); } }),
+        upload])]));
+    // The inputs in the new entry form aren't saved one by one.
+    needs.forEach(function (n) { var c = n.field.querySelector('[data-key]'); if (c) { c.removeAttribute('data-rec'); c.replaceWith(c.cloneNode(true)); } });
+    if (!b.entries.length) body.appendChild(el('div', { className: 'empty', textContent: 'No entries yet.' }));
+    b.entries.forEach(function (form) {
+      var drawn = el('div', { style: 'padding: 0 0.9rem 0.6rem' });
+      body.appendChild(el('section', { className: 'card' }, [
+        el('h2', {}, [form.name, el('span', { className: 'head-tools' }, [el('small', { textContent: form.id + ' \u00b7 ' + form.file }),
+          el('button', { className: 'small danger', textContent: 'Delete', onclick: function () {
+            if (confirm('Delete ' + form.name + ' (' + form.id + ')? Only possible when nothing links to it.'))
+              post('/api/records/entry/delete', { id: form.id }).then(function (r) { status(r.message); openBranch(b.type, true); }).catch(function (e) { alert(e.message); });
+          } })])]),
+        fields(form), drawn]));
+      drawLink(form.id, drawn);
+      body.lastChild.querySelectorAll('[data-key]').forEach(function (x) { x.onSaved = function () { drawn.innerHTML = ''; drawLink(form.id, drawn); }; });
+    });
+    var sb = $('score-body');
+    sb.innerHTML = '';
+    sb.appendChild(el('div', { className: 'empty', style: 'padding-top:0.8rem', textContent: b.entries.length + ' entr' + (b.entries.length === 1 ? 'y' : 'ies') + ' in ' + b.label +
+      '. Link one from a description by typing @ and its name. Each change saves when you leave the box; a change to the name or symbol shows in every link.' }));
+  }
+
   // ---- one subspecies: its species stub, its own stub, their features ----
   function open(id, keepScroll) {
     var y = $('form').scrollTop;
-    current = id;
+    current = id; branch = null; addresses = null;
     try { localStorage.setItem('records.current', id); } catch (e) {}
     return getJson('/api/records/view?sub=' + encodeURIComponent(id)).then(function (v) {
       view = v;
@@ -154,6 +257,20 @@ public static class RecordsPage
     } else if (f.type === 'ref') {
       box = el('select', {}, f.options.map(function (o) { return el('option', { value: o.id, textContent: o.name, selected: o.id === f.value }); }));
       if (!f.required) box.insertBefore(el('option', { value: '', textContent: '(none)', selected: !f.value }), box.firstChild);
+    } else if (f.type === 'symbol' || f.type === 'preset') {
+      var opts = f.type === 'symbol' ? (glossary ? glossary.symbols : []) : (glossary ? glossary.styles : []);
+      box = el('select', {}, [el('option', { value: '', textContent: f.type === 'symbol' ? '(no symbol)' : '(default)' })].concat(
+        opts.map(function (x) { return el('option', { value: x, textContent: x, selected: x === f.value }); })));
+      if (f.value && opts.indexOf(f.value) < 0) box.appendChild(el('option', { value: f.value, textContent: f.value, selected: true }));
+    } else if (f.type === 'color') {
+      box = el('input', { value: f.value || '', placeholder: '#b0442c' });
+      var sw = el('span', { className: 'swatch', style: 'background:' + (f.value || 'transparent') });
+      box.addEventListener('input', function () { sw.style.background = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(box.value.trim()) ? box.value.trim() : 'transparent'; });
+      box.dataset.rec = rec; box.dataset.key = f.key; box.dataset.saved = f.value || '';
+      var cmsg = el('div', { className: 'msg' });
+      box.addEventListener('input', live);
+      box.addEventListener('change', function () { save(box, cmsg); });
+      return el('div', { className: 'field' }, [el('label', { textContent: labels[f.key] || label(f.key), title: f.note || '' }), el('div', { className: 'color-row' }, [sw, box]), cmsg]);
     } else if (f.type === 'text' || f.type === 'markup') {
       box = el('textarea', { value: f.value || '', rows: 2 });
     } else {
@@ -178,6 +295,8 @@ public static class RecordsPage
     post('/api/records/set', { id: box.dataset.rec, key: box.dataset.key, value: value }).then(function (r) {
       box.dataset.saved = value; box.classList.remove('bad'); msg.textContent = '';
       status(r.message);
+      if (box.onSaved) box.onSaved();
+      if (!current) return loadBranches();
       return refreshScore().then(loadList);
     }).catch(function (e) { box.classList.add('bad'); msg.textContent = e.message; status('Not saved'); });
   }
@@ -349,6 +468,7 @@ public static class RecordsPage
     return any ? o : null;
   }
   function live() {
+    if (!current) return;
     clearTimeout(liveTimer);
     liveTimer = setTimeout(function () {
       var o = overlay();
@@ -385,12 +505,13 @@ public static class RecordsPage
   }
 
   // The window calls this when the Records tab is shown, to pick up changes made elsewhere.
-  window.recordsRefresh = function () { if (current && !overlay()) open(current, true); };
+  window.recordsRefresh = function () { if (current && !overlay()) open(current, true); else if (branch) openBranch(branch, true); };
   loadList().then(function (d) {
     var first = null;
     try { first = localStorage.getItem('records.current'); } catch (e) {}
     var all = [];
     d.species.forEach(function (sp) { sp.subspecies.forEach(function (s) { all.push(s.id); }); });
+    if (first && first.indexOf('branch:') === 0) { openBranch(first.slice(7)); return; }
     if (all.indexOf(first) < 0) first = all[0];
     if (first) open(first);
   }).catch(function (e) { status(e.message); });

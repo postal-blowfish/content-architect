@@ -44,9 +44,11 @@ public static partial class RecordEditor
     /// <summary>Fields a form doesn't show: the ID is fixed, lists of features are edited as features.</summary>
     static readonly string[] Hidden = ["id", "features", "belongs_to"];
 
-    public static RecordForm? Form(DataStore data, string id)
+    public static RecordForm? Form(DataStore data, string id) => data.TryGet(id, out var rec) ? FormOf(data, rec) : null;
+
+    /// <summary>The form for a record, or for a blank one (a new entry's required fields).</summary>
+    public static RecordForm FormOf(DataStore data, Record rec)
     {
-        if (!data.TryGet(id, out var rec)) return null;
         var fields = rec.Schema.Fields
             .Where(f => !Hidden.Contains(f.Name) && f.Type != "object" && f.Type != "list" && f.Type != "refs")
             .Where(f => !(rec.Schema.Type == "subspecies" && f.Name == "species"))
@@ -183,6 +185,134 @@ public static partial class RecordEditor
         return id;
     }
 
+    /// <summary>
+    /// The glossary's branches: record types whose records can carry a symbol (domains, skills,
+    /// damage types...). Each is a namespace like damage., holding entries like damage.blunt.
+    /// </summary>
+    public static IEnumerable<Schema> Branches(DataStore data) =>
+        data.Schemas.Values.Where(s => s.Fields.Any(f => f.Type == "symbol")).OrderBy(s => s.Label, StringComparer.Ordinal);
+
+    [GeneratedRegex(@"^[a-z][a-z0-9-]*$")]
+    private static partial Regex BranchName();
+
+    /// <summary>
+    /// Makes a new glossary branch: a schema (schemas/&lt;name&gt;.yaml) for entries with a name, an
+    /// optional domain (whose color they then draw in), a symbol, colors, a style and glossary text,
+    /// and its folder under data/. Returns the schema's path.
+    /// </summary>
+    public static string NewBranch(string root, string name, string? label)
+    {
+        var repo = SourceRepo.Load(root);
+        name = (Clean(name) ?? throw new RecordEditException("A branch needs a name, like bonus.")).ToLowerInvariant().TrimEnd('.');
+        if (!BranchName().IsMatch(name))
+            throw new RecordEditException("A branch's name is lowercase letters, digits and hyphens, like bonus or damage-type.");
+        if (repo.Data.Schemas.ContainsKey(name) || repo.Data.Schemas.Values.Any(s => s.Prefix == name + "."))
+            throw new RecordEditException($"There's already a {name}. branch.");
+        var shown = Clean(label) ?? char.ToUpperInvariant(name[0]) + name[1..].Replace('-', ' ') + (name.EndsWith('s') ? "es" : "s");
+        var folder = "data/" + name + (name.EndsWith('s') ? "" : "s");
+        var text = $"""
+            # A glossary branch made in the editor's Records tab: entries linked from rules text as
+            # @[{name}.something], so each rules word keeps one name.
+            type: {name}
+            prefix: {name}.
+            folder: {folder}
+            label: {Lines("label", shown, "string")[0]["label: ".Length..]}
+            fields:
+              id:
+                type: id
+                required: true
+              name:
+                type: string
+                required: true
+                note: As it reads in running text; a link that starts a sentence is capitalized for you.
+              domain:
+                type: ref
+                to: domain.
+                note: Optional. An entry that belongs to a domain draws in its color.
+              symbol:
+                type: symbol
+                note: The SVG under symbols/ drawn before the name wherever it's linked.
+              color:
+                type: color
+                note: Its own color; leave it out to use its domain's, or the text color.
+              icon_color:
+                type: color
+              text_color:
+                type: color
+              style:
+                type: preset
+                note: The inline preset that formats the symbol (default domain).
+              summary:
+                type: text
+                note: The glossary entry's text.
+
+            """;
+        var path = Path.Combine(root, "schemas", name + ".yaml");
+        File.WriteAllText(path, text.Replace("\r\n", "\n"), new UTF8Encoding(false));
+        Directory.CreateDirectory(Path.Combine(root, folder));
+        return $"schemas/{name}.yaml";
+    }
+
+    /// <summary>
+    /// Makes a glossary entry in a branch: its ID is the branch and the name (damage.blunt), and the
+    /// values given fill its fields (every required one must be there). Returns its ID.
+    /// </summary>
+    public static string NewEntry(string root, string type, string name, IReadOnlyDictionary<string, string?>? values)
+    {
+        var repo = SourceRepo.Load(root);
+        if (!repo.Data.Schemas.TryGetValue(type, out var schema)) throw new RecordEditException($"There's no {type} branch.");
+        name = Clean(name) ?? throw new RecordEditException("An entry needs a name.");
+        var slug = NotSlug().Replace(name.ToLowerInvariant(), "-").Trim('-');
+        if (slug.Length == 0) throw new RecordEditException("The name needs a letter or digit in it.");
+        var id = schema.Prefix + slug;
+        if (repo.Data.Records.ContainsKey(id)) throw new RecordEditException($"There's already an entry at {id}.");
+        var file = Path.Combine(root, schema.Folder, slug + ".yaml");
+        if (File.Exists(file)) throw new RecordEditException($"{schema.Folder}/{slug}.yaml already exists.");
+
+        var lines = new List<string> { "# Made in the editor's Records tab.", $"id: {id}" };
+        foreach (var f in schema.Fields.Where(f => f.Name != "id" && f.Type is not ("object" or "list" or "refs")))
+        {
+            var v = f.Name == "name" ? name : Clean(values?.GetValueOrDefault(f.Name));
+            if (v is null)
+            {
+                if (f.Required) throw new RecordEditException($"A {schema.Type} needs its {f.Name.Replace('_', ' ')}.");
+                continue;
+            }
+            if (f.Type == "markup") v = FixLinks(v);
+            Validate(repo.Data, f, v);
+            SetLine(lines, f.Name, v, f.Type);
+        }
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        Write(file, lines);
+        return id;
+    }
+
+    /// <summary>
+    /// Deletes a glossary entry, but only when nothing links to it (no text, record or list names
+    /// it), so no link is left pointing at nothing.
+    /// </summary>
+    public static void DeleteEntry(string root, string id)
+    {
+        var repo = SourceRepo.Load(root);
+        if (!repo.Data.TryGet(id, out var rec) || !rec.Schema.Fields.Any(f => f.Type == "symbol"))
+            throw new RecordEditException($"There's no glossary entry at {id}.");
+        var pattern = new Regex(@"(?<![A-Za-z0-9.-])" + Regex.Escape(id) + @"(?![A-Za-z0-9-])");
+        foreach (var dir in new[] { "data", "text" })
+        {
+            var full = Path.Combine(root, dir);
+            if (!Directory.Exists(full)) continue;
+            foreach (var f in Directory.EnumerateFiles(full, "*", SearchOption.AllDirectories))
+            {
+                if (Path.GetFullPath(f) == Path.GetFullPath(Path.Combine(root, rec.File))) continue;
+                if (pattern.IsMatch(File.ReadAllText(f)))
+                    throw new RecordEditException($"{Paths.Rel(root, f)} still links to {id}; change that first.");
+            }
+        }
+        foreach (var (alias, target) in repo.Data.Aliases)
+            if (target == id) throw new RecordEditException($"The alias {alias} points at {id}; take it out first.");
+        File.Delete(Path.Combine(root, rec.File));
+    }
+
     static Record Feature(DataStore data, string id) =>
         data.TryGet(id, out var f) && f.Schema.Type == "feature" ? f : throw new RecordEditException($"There's no feature at {id}.");
 
@@ -202,6 +332,8 @@ public static partial class RecordEditor
                 throw new RecordEditException($"{Label(spec.Name)} should be a whole number, not {v}.");
             case "choice" when !spec.Values.Contains(v):
                 throw new RecordEditException($"{Label(spec.Name)} should be one of {string.Join(", ", spec.Values)}.");
+            case "color" when !Regex.IsMatch(v, "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"):
+                throw new RecordEditException($"{Label(spec.Name)} should be a color like #b0442c, not {v}.");
             case "ref" when !data.Records.ContainsKey(v) || !spec.To.Any(p => v.StartsWith(p)):
                 throw new RecordEditException($"{v} isn't a record {Label(spec.Name).ToLowerInvariant()} can point at.");
         }

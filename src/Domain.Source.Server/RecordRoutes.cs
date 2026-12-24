@@ -11,6 +11,13 @@ namespace Domain.Source.Server;
 /// </summary>
 public sealed partial class FormatServer
 {
+    sealed class EntryRequest
+    {
+        public string? Type { get; set; }
+        public string? Name { get; set; }
+        public Dictionary<string, string?>? Values { get; set; }
+    }
+
     sealed class ScoreRequest
     {
         public string? Sub { get; set; }
@@ -85,6 +92,69 @@ public sealed partial class FormatServer
                 });
                 break;
             }
+            case ("GET", "/api/records/glossary"):
+            {
+                var repo = Repo();
+                SendJson(res, new
+                {
+                    branches = RecordEditor.Branches(repo.Data).Select(b => new
+                    {
+                        type = b.Type,
+                        prefix = b.Prefix,
+                        label = b.Label,
+                        count = repo.Data.OfType(b.Type).Count(),
+                        file = b.File,
+                    }),
+                    symbols = Symbols.AllFiles(root),
+                    styles = repo.Theme.Presets.Values.Where(p => p.Kind == Styling.PresetKinds.Inline && p.Name != "dropword").Select(p => p.Name),
+                });
+                break;
+            }
+            case ("GET", "/api/records/branch"):
+            {
+                var data = Repo().Data;
+                var type = req.QueryString["type"] ?? "";
+                if (!data.Schemas.TryGetValue(type, out var schema)) { Fail(res, 404, $"There's no {type} branch."); break; }
+                var blank = new Record { Id = schema.Prefix + "new", Schema = schema, File = "", Fields = new() };
+                SendJson(res, new
+                {
+                    type,
+                    prefix = schema.Prefix,
+                    label = schema.Label,
+                    file = schema.File,
+                    folder = schema.Folder,
+                    entries = data.OfType(type).OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase).Select(r => RecordEditor.Form(data, r.Id)),
+                    // What a new entry needs besides its name: the required fields, with their choices.
+                    needs = RecordEditor.FormOf(data, blank).Fields.Where(f => f.Required && f.Key != "name"),
+                });
+                break;
+            }
+            case ("POST", "/api/records/branch/new"):
+                Write(res, () =>
+                {
+                    var b = Read<Dictionary<string, string?>>(req);
+                    return "Made " + RecordEditor.NewBranch(root, b.GetValueOrDefault("name") ?? "", b.GetValueOrDefault("label"));
+                });
+                break;
+            case ("POST", "/api/records/entry/new"):
+            {
+                string made = "";
+                Write(res, () =>
+                {
+                    var b = Read<EntryRequest>(req);
+                    made = RecordEditor.NewEntry(root, b.Type ?? "", b.Name ?? "", b.Values);
+                    return $"Made {made}";
+                }, () => [made]);
+                break;
+            }
+            case ("POST", "/api/records/entry/delete"):
+                Write(res, () =>
+                {
+                    var id = Read<Dictionary<string, string?>>(req).GetValueOrDefault("id") ?? "";
+                    RecordEditor.DeleteEntry(root, id);
+                    return $"Deleted {id}";
+                });
+                break;
             case ("POST", "/api/records/score"):
             {
                 var b = Read<ScoreRequest>(req);
