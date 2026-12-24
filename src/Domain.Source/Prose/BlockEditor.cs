@@ -88,6 +88,7 @@ public static partial class BlockEditor
     /// </summary>
     public static List<string> Save(string root, string id, string markup)
     {
+        markup = Data.RecordEditor.FixLinks(markup);   // @{...} as typed, saved as @[...]
         var repo = SourceRepo.Load(root);
         var at = Locate(repo, id);
         if (at.Block is Container { IdLine: < 0 })
@@ -114,6 +115,7 @@ public static partial class BlockEditor
     public static List<string> Add(string root, string ownerId, string? afterId, string markup)
     {
         if (string.IsNullOrWhiteSpace(markup)) throw new BlockEditException("There's no text to add.");
+        markup = Data.RecordEditor.FixLinks(markup);   // @{...} as typed, saved as @[...]
         var repo = SourceRepo.Load(root);
         var (chapter, ownerFile, ownerBlocks) = Owner(repo, ownerId);
         var used = new SourceIndex(repo).AllIds();

@@ -32,6 +32,8 @@ public static class PageAssets
 
         .dropword { display: inline-block; line-height: 1; margin-right: 0.04em; }
 
+        .ref.pending { color: inherit; text-decoration: underline dashed; text-decoration-color: #c77d1a; text-decoration-thickness: 1.5px; text-underline-offset: 0.18em; cursor: help; }
+        .ref.pending::after { content: "\2197"; font-size: 0.7em; vertical-align: super; color: #c77d1a; margin-left: 0.08em; }
         .ref.broken, .value.broken { color: #c0392b; text-decoration: underline wavy; text-underline-offset: 0.15em; }
         a.ref { color: inherit; text-decoration: underline; text-decoration-color: rgba(120, 90, 40, .5); text-underline-offset: 0.15em; }
         .domain-ref { color: var(--domain-color); text-decoration: none; white-space: nowrap; position: relative; font-style: normal; }

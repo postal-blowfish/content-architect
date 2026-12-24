@@ -383,7 +383,11 @@ public sealed class HtmlRenderer
     {
         string NameOf(Record rec) => r.Label ?? (capitalize ? Cap(rec.Name) : rec.Name);
         var target = index.Resolve(r.Target);
-        if (target is null) return $"<span class=\"ref broken\">{Enc(r.Label ?? r.Target)}</span>";
+        if (target is null)
+            return r.Label is null
+                ? $"<span class=\"ref broken\">{Enc(r.Target)}</span>"
+                // A section link written before its target: its words, marked as a link still to come.
+                : $"<span class=\"ref pending\" title=\"{Attr("Link to " + r.Target + ", not written yet")}\">{Enc(r.Label)}</span>";
 
         if (target.Record is { } rec)
         {
@@ -405,6 +409,7 @@ public sealed class HtmlRenderer
         var (href, text) = target switch
         {
             { Heading: { } h } => (h.Id!, h.PlainText),
+            { Block: { Id: { } bid } } => (bid, r.Target),
             { Passage: { } p } => (p.Id, p.Blocks.OfType<Heading>().FirstOrDefault()?.PlainText ?? p.Id),
             { Chapter: { } c } => (c.Id, c.DisplayTitle),
             _ => (r.Target, r.Target),

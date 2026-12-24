@@ -146,6 +146,7 @@ powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
   <tr><td><code>- item</code> or <code>1. item</code></td><td>A list (one item per line)</td></tr>
   <tr><td><code>[callout] Text…</code></td><td>A paragraph drawn with a paragraph preset</td></tr>
   <tr><td><code>@[domain.body]</code>, <code>@[body]</code></td><td>A link, or a symbol with its word; <code>@[target|label]</code> changes the words</td></tr>
+  <tr><td><code>@[advice.near-stone|near stone]</code></td><td>A link in your own words to an entry in a section: the section's short ID, then the entry's ID inside it. Typed as <code>@{advice.near-stone}near stone{}</code>, it's saved this way</td></tr>
   <tr><td><code>{power.uppercut.cost}</code></td><td>A record's current value, which updates when the record does</td></tr>
   <tr><td><code>{roll:2d20 + TAL}</code></td><td>A roll button</td></tr>
   <tr><td><code>@@card[power.uppercut]</code></td><td>A whole record drawn as a card (<code>@@statblock[…]</code> for a creature)</td></tr>
@@ -233,6 +234,8 @@ powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
 <h3>Link the rules words</h3>
 <p>In a feature's description, type <kbd>@</kbd> and the start of a word: a list of what you can link pops up (domains, skills, damage types, cooldowns, properties, difficulties and the rest). Pick one with the arrow keys and <kbd>Enter</kbd>, or a click, and the link goes in as <code>@[damage.blunt]</code>. Under the box, the description is drawn as it will read, with its symbols; a link to something that doesn't exist yet shows in red, and the check reports it.</p>
 <p>A link typed with curly braces, <code>@{damage.blunt}</code>, is saved as <code>@[damage.blunt]</code>. Linking every rules word keeps the wording the same everywhere, since the link always draws the record's own name.</p>
+<h3>Link to a section entry</h3>
+<p>To point a reader at a ruling, like the advice on what counts as near stone, write the words yourself and link them: <code>@{advice.near-stone}near stone{}</code>. The first part is the section's short ID (<i>advice</i>, wherever that section sits), the second the entry's ID inside it (<i>near-stone</i>, a heading written <code>^h.near-stone</code>). It's saved as <code>@[advice.near-stone|near stone]</code> and draws as ordinary linked words, with no symbol. Until the entry exists, the words show with a dashed orange underline and a small arrow, and the check lists it as a warning, so you can write the link first and the entry later.</p>
 <p>Names are written as they read in the middle of a sentence (<i>once per encounter</i>, <i>blunt</i>); a link at the start of a sentence is capitalized for you.</p>
 <h3>Build the glossary</h3>
 <p>Under the species on the left is the <b class="ui">Glossary</b>: one branch per kind of term (Skills, Damage types, Cooldowns, Bonuses…), each with its count. A link names the branch and the entry, as in <code>@[damage.blunt]</code>.</p>

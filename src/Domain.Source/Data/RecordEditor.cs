@@ -37,7 +37,14 @@ public static partial class RecordEditor
     /// Writes a link typed with curly braces, @{damage.blunt}, as the link it means, @[damage.blunt]:
     /// on its own, {...} inserts a value, so "@{...}" has no other use (Matt typed links this way).
     /// </summary>
-    public static string FixLinks(string markup) => CurlyLink().Replace(markup, "@[$1]");
+    public static string FixLinks(string markup) => CurlyLink().Replace(WordsLink().Replace(markup, "@[$1|$2]"), "@[$1]");
+
+    /// <summary>
+    /// A section link with its own words, as Matt types it: @{advice.near-stone}near stone{} (or
+    /// {/} to close). Saved as @[advice.near-stone|near stone], the form the repository reads.
+    /// </summary>
+    [GeneratedRegex(@"(?<!\\)@\{([^{}\n]*)\}([^{}\n]*?)\{/?\}")]
+    private static partial Regex WordsLink();
 
     static readonly JsonSerializerOptions Quote = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static readonly string[] YamlWords = ["true", "false", "yes", "no", "on", "off", "null", "y", "n", "~"];

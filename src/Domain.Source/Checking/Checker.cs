@@ -437,6 +437,20 @@ public static partial class Checker
         }
     }
 
+    /// <summary>Why a section link doesn't resolve yet, in a few words.</summary>
+    static string Pending(SourceIndex index, string target)
+    {
+        var dot = target.IndexOf('.');
+        if (dot <= 0) return $"{target}, which doesn't exist yet";
+        var sections = index.SectionsNamed(target[..dot]);
+        return sections.Count switch
+        {
+            0 => $"a section {target[..dot]} that doesn't exist yet",
+            1 => $"an entry {target[(dot + 1)..]} that section {sections[0].Id} doesn't have yet",
+            _ => $"{target[..dot]}, which names {sections.Count} sections ({string.Join(", ", sections.Select(p => p.Id))})",
+        };
+    }
+
     static void CheckInlines(SourceIndex index, Passage passage, int line, IEnumerable<Inline> inlines, DiagnosticBag d) =>
         CheckInlines(index, passage.File, line, inlines, d, "");
 
@@ -447,6 +461,11 @@ public static partial class Checker
         {
             switch (x)
             {
+                case RefLink r when r.Label is not null && index.Resolve(r.Target) is null:
+                    // A link with its own words points into the book (@[advice.near-stone|near stone]);
+                    // it's often written before its target, so it's a warning, drawn as a pending link.
+                    d.Warn(file, line, where + $"@[{r.Target}|{r.Label}] points at {Pending(index, r.Target)}, so it's drawn as a link still to come.");
+                    break;
                 case RefLink r when index.Resolve(r.Target) is null:
                     d.Error(file, line, where + $"@[{r.Target}] doesn't resolve to a record, chapter, passage or heading.");
                     break;

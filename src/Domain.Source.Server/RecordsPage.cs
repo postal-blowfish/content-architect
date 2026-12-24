@@ -391,7 +391,7 @@ public static class RecordsPage
   }
   function withLinks(box, holder) {
     var frame = el('iframe', { className: 'drawn', title: 'The description as it reads' });
-    var hint = el('div', { className: 'hint', textContent: 'Type @ to link a term; a link that doesn\u2019t resolve shows in red.' });
+    var hint = el('div', { className: 'hint', textContent: 'Type @ to link a term. A term that doesn\u2019t exist shows in red; a section link still to come, like @{advice.near-stone}near stone{}, is underlined in orange.' });
     holder.appendChild(frame); holder.appendChild(hint);
     var timer = null;
     function draw() {
