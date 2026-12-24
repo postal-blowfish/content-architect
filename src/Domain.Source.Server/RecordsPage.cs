@@ -80,11 +80,11 @@ public static class RecordsPage
   #picker div { padding: 0.25rem 0.6rem; cursor: pointer; display: flex; justify-content: space-between; gap: 1rem; }
   #picker div.on, #picker div:hover { background: #e6d9b5; }
   #picker small { color: #8a7b58; font-family: 'Inconsolata', Consolas, monospace; }
-  .drawn { grid-column: 1 / -1; width: 100%; border: 1px solid #eee5cc; border-radius: 4px; height: 3rem; background: #fcf9f1; }
+  .drawn { grid-column: 1 / -1; width: 100%; border: 1px solid #eee5cc; border-radius: 4px; height: 3rem; background: #fcf9f1; /*light*/ }
   .hint { grid-column: 1 / -1; font-size: 0.72rem; color: #8a7b58; margin-top: -0.2rem; }
   .color-row { display: flex; gap: 0.3rem; align-items: center; }
   .swatch { width: 1.6rem; height: 1.6rem; border-radius: 4px; border: 1px solid #cdbf98; flex: none; }
-  .entry-drawn { width: 100%; height: 2.6rem; border: 0; background: transparent; }
+  .entry-drawn { width: 100%; height: 2.6rem; border: 0; border-radius: 4px; background: #fcf9f1; /*light*/ }
   .card .head-tools { display: flex; gap: 0.3rem; }
   #status { font-size: 0.78rem; color: #6b5d3d; text-transform: none; letter-spacing: 0; }
 </style>

@@ -133,10 +133,10 @@ public sealed partial class FormatServer(string startRoot, int port)
             switch (req.HttpMethod, path)
             {
                 case ("GET", "/"):
-                    Send(res, AppPage.Html, "text/html");
+                    Send(res, UiTheme.WithDark(AppPage.Html), "text/html");
                     break;
                 case ("GET", "/format"):
-                    Send(res, EditorPage.Html, "text/html");
+                    Send(res, UiTheme.WithDark(EditorPage.Html), "text/html");
                     break;
                 case ("GET", "/api/project"):
                     SendJson(res, ProjectOutline.Of(Repo()));

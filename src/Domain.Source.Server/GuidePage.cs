@@ -96,6 +96,7 @@ powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
   <div class="m"><b>Middle</b>The text of the picked section or sidebar, block by block. This is where you write.</div>
   <div class="r"><b>Right</b>The live preview: the page as a reader sees it, redrawn whenever a file changes.</div>
 </div>
+<p>The window is dark by default, since you spend long stretches in it. <b class="ui">Dark window</b> at the top right switches it to light and back, for every tab at once. The book's previews keep their own reading theme, set beside each preview.</p>
 <p>Drag the striped handles between the panels to resize them. The sizes, the preview's context and its theme are remembered for next time.</p>
 
 <h2 id="projects">Projects</h2>

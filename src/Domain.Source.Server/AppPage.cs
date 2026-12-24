@@ -222,6 +222,7 @@ public static class AppPage
   <div class="right">
     <span id="status"></span>
     <button id="symbol-check" class="tool" title="Every symbol beside its word, with guide lines, to check that they line up">Symbol check</button>
+    <label title="The editor window in dark colors; the book's previews keep their own theme"><input type="checkbox" id="ui-dark-toggle"> Dark window</label>
     <label><input type="checkbox" id="mono"> Black and white</label>
   </div>
 </header>
@@ -274,6 +275,14 @@ public static class AppPage
   }
   function status(t) { $('status').textContent = t || ''; }
   function getJson(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(r.statusText); return r.json(); }); }
+
+  // ---- the window's own theme (dark unless switched to light; every tab follows) ----
+  (function () {
+    var box = $('ui-dark-toggle');
+    if (!box || !window.uiTheme) return;
+    box.checked = document.documentElement.classList.contains('ui-dark');
+    box.addEventListener('change', function () { window.uiTheme.set(box.checked ? 'dark' : 'light'); });
+  })();
 
   // ---- tabs ----
   function show(view) {

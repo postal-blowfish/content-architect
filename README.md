@@ -124,6 +124,11 @@ The window has three tabs:
 - **Records:** species, subspecies and features in forms, with each subspecies' score against
   the target of 28 worked out as you type (Milestone 4; see below).
 
+The window is dark by default (Matt, 2026-12-24); **Dark window** in the header switches every tab
+to light and back. The dark colors are made from each page's light ones as it's served
+(`UiTheme`), so there's no second stylesheet to keep in step; the book's previews keep their own
+reading theme.
+
 Drag the handles between the panels to resize them (the tree and properties have one too); the
 sizes are kept for next time.
 
