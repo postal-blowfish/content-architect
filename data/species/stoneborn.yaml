@@ -1,8 +1,9 @@
 # Placeholder name and summary; values from the 2026-12-21 species balance (scores 28).
 id: species.stoneborn
 name: Stoneborn
-summary: Dwarf-like folk. Placeholder summary.
+summary: "An ancient race of stout, proud cavern-dwellers."
 size: medium
 speed: 5
 skill_points: 9
 feature_points: 12
+features: [feature.stonehide, feature.stoneblood]

@@ -1,0 +1,7 @@
+# Made in the editor's Records tab.
+id: feature.stoneblood
+name: Stoneblood
+points: 2
+belongs_to: species.stoneborn
+text: |-
+  When you resist the effects of poison using a @{skill.endurance} check, add +4 @{bonus.dna} to the roll.

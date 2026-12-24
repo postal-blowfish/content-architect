@@ -1,8 +1,9 @@
 # The default subspecies: Stoneborn's standard values.
 id: subspecies.stoneborn
-name: Stoneborn
+name: Base
 species: species.stoneborn
-summary: The standard Stoneborn.
+summary: |-
+  The most populous Stoneborn line, and the cause for the name of the species.
 attribute: attr.physique
 stamina: 24
 mana: 12
@@ -11,3 +12,4 @@ vision_range: 9
 vision_type: darkvision
 movement: walk
 skills: 6
+features: [feature.stonesense, feature.natural-mason, feature.solid-pillar]

@@ -1,7 +1,8 @@
 # Placeholder name and summary; values from the 2026-12-21 species balance (scores 28).
 id: species.oculon
 name: Oculon
-summary: Gnome-like folk with a slightly demonic look; a challenging build. Placeholder summary.
+summary: |-
+  A planar race with beady black eyes, little horns, and stubby tails. They are crafty tinkerers with a knack for salvaging and improvising, hard bargainers with the occasional habit of pocketing small loose items without anyone's consent.
 size: small
 speed: 6
 skill_points: 9
