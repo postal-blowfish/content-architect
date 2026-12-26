@@ -124,6 +124,18 @@ namespace Domain.Source.Cli
                     Console.WriteLine($"{result.Unplaced.Count} block(s) aren't in any section; run check without --no-fix to place them.");
                 }
             }
+            if (result.MissingDropWords.Count > 0)
+            {
+                if (fix)
+                {
+                    var written = DropWordWriter.WriteIn(result.MissingDropWords);
+                    Console.WriteLine($"Wrote {written} chapter opening(s) as {{dropword:...}}.");
+                }
+                else
+                {
+                    Console.WriteLine($"{result.MissingDropWords.Count} chapter opening(s) draw a drop word that isn't written in; run check without --no-fix to write it.");
+                }
+            }
             if (result.AliasUses.Count > 0)
             {
                 if (fix)

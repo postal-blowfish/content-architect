@@ -1591,8 +1591,8 @@ public static class AppPage
         var lines = (r.done || []).slice();
         lines.push(r.errors + ' error(s), ' + r.warnings + ' warning(s).');
         var t = r.tidy;
-        if (!fix && (t.ids || t.unplaced || t.aliases))
-          lines.push('Check and tidy would: ' + [t.ids ? 'give ' + t.ids + ' block(s) an ID' : '', t.unplaced ? 'place ' + t.unplaced + ' block(s) in a section' : '', t.aliases ? 'write ' + t.aliases + ' alias(es) out in full' : ''].filter(Boolean).join(', ') + '.');
+        if (!fix && (t.ids || t.unplaced || t.aliases || t.dropwords))
+          lines.push('Check and tidy would: ' + [t.ids ? 'give ' + t.ids + ' block(s) an ID' : '', t.unplaced ? 'place ' + t.unplaced + ' block(s) in a section' : '', t.aliases ? 'write ' + t.aliases + ' alias(es) out in full' : '', t.dropwords ? 'write ' + t.dropwords + ' drop word(s) into the text' : ''].filter(Boolean).join(', ') + '.');
         message(fix ? 'Checked and tidied' : 'Check', lines, r.problems);
       }).catch(function (e) { status(e.message); });
     }

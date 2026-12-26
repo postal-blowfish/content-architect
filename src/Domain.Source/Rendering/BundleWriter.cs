@@ -152,7 +152,7 @@ public static class BundleWriter
         return arr;
     }
 
-    /// <summary>Inline markup as nodes: {"text"}, {"strong"}, {"em"}, {"ref","label"}, {"value"}, {"roll"}.</summary>
+    /// <summary>Inline markup as nodes: {"text"}, {"strong"}, {"em"}, {"ref","label"}, {"value"}, {"roll"}, {"dropword"}.</summary>
     static JsonArray Inlines(IEnumerable<Inline> inlines) => new(inlines.Select(x => (JsonNode)(x switch
     {
         TextRun t => new JsonObject { ["text"] = t.Text },
@@ -161,6 +161,7 @@ public static class BundleWriter
         RefLink r => new JsonObject { ["ref"] = r.Target, ["label"] = r.Label },
         ValueRef v => new JsonObject { ["value"] = v.Path },
         RollRef r => new JsonObject { ["roll"] = r.Source },
+        DropWord w => new JsonObject { ["dropword"] = w.Text },
         _ => new JsonObject(),
     })).ToArray());
 }

@@ -3,7 +3,7 @@ using System.Text;
 namespace Domain.Source.Prose;
 
 /// <summary>
-/// Parses inline markup: **bold**, *italic*, @[ref], @[ref|label], {value.path}, {roll:...}.
+/// Parses inline markup: **bold**, *italic*, @[ref], @[ref|label], {value.path}, {roll:...}, {dropword:...}.
 /// A backslash escapes the next character, so \@ \{ \* print as themselves.
 /// An opener with no closer is kept as plain text.
 /// </summary>
@@ -53,8 +53,8 @@ public static class InlineParser
             {
                 Flush();
                 var body = s[(i + 1)..close];
-                result.Add(body.StartsWith("roll:")
-                    ? new RollRef(body[5..].Trim())
+                result.Add(body.StartsWith("roll:") ? new RollRef(body[5..].Trim())
+                    : body.StartsWith("dropword:") ? new DropWord(body[9..].Trim())
                     : new ValueRef(body.Trim()));
                 i = close + 1;
             }
@@ -105,6 +105,7 @@ public static class InlineParser
             RefLink r => refText?.Invoke(r) ?? r.Label ?? r.Target,
             ValueRef v => "{" + v.Path + "}",
             RollRef r => r.Source,
+            DropWord w => w.Text,
             _ => "",
         }));
 

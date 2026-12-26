@@ -162,6 +162,7 @@ public sealed class PatchNotes
         RefLink r => r.Label is null ? $"@[{r.Target}]" : $"@[{r.Target}|{r.Label}]",
         ValueRef v => $"{{{v.Path}}}",
         RollRef r => $"{{roll:{r.Source}}}",
+        DropWord w => $"{{dropword:{w.Text}}}",
         _ => "",
     }));
 }

@@ -14,6 +14,8 @@ public sealed class CheckResult
     public List<(Chapter Chapter, Block Block)> Unplaced { get; } = new();
     /// <summary>Files that write an alias (@[body]); check without --no-fix writes the full address.</summary>
     public List<(string File, int Uses)> AliasUses { get; } = new();
+    /// <summary>Chapter openers whose drop word isn't written in yet; check without --no-fix writes {dropword:Word}.</summary>
+    public List<(Passage Passage, Paragraph Paragraph, string Word)> MissingDropWords { get; } = new();
 }
 
 /// <summary>
@@ -48,6 +50,13 @@ public static partial class Checker
         CheckDerived(repo, d);
         CheckTheme(repo, d);
         CheckFormats(repo, d);
+        if (repo.Theme.Presets.ContainsKey("dropword"))
+            foreach (var (passage, para) in Rendering.HtmlRenderer.Openers(repo.Book))
+                if (Rendering.HtmlRenderer.OpeningWord(para.Inlines) is { } word)
+                {
+                    result.MissingDropWords.Add((passage, para, word));
+                    d.Info(passage.File, para.Line, $"The chapter opens with {word}, drawn as its drop word; check writes it in as {{dropword:{word}}}.");
+                }
 
         foreach (var (id, file, line, other) in index.Duplicates)
             d.Error(file, line, $"ID {id} is already used at {other}.");

@@ -229,3 +229,34 @@ public class RenderTests
         Assert.Matches("data-record=\"power.uppercut\">[\\s\\S]*?<dt>Cost</dt><dd>4</dd>", html);
     }
 }
+
+/// <summary>The automatic drop word written into the text, so markup mode shows it (Matt, 2026-12-26).</summary>
+public class DropWordMarkupTests
+{
+    [Fact]
+    public void Check_writes_each_chapter_opening_as_dropword_markup_and_the_page_draws_the_same()
+    {
+        var root = TestRepo.Copy();
+        var before = HtmlRenderer.RenderPage(SourceRepo.Load(root));
+        var result = Domain.Source.Checking.Checker.Check(SourceRepo.Load(root));
+        Assert.Equal(["Imagine", "Welcome", "Placeholder"], result.MissingDropWords.Select(m => m.Word));
+
+        Assert.Equal(3, Domain.Source.Checking.DropWordWriter.WriteIn(result.MissingDropWords));
+        var text = string.Concat(Directory.EnumerateFiles(Path.Combine(root, "text"), "paragraphs.txt", SearchOption.AllDirectories).Select(File.ReadAllText));
+        Assert.Contains("{dropword:Imagine}", text);
+        Assert.Empty(Domain.Source.Checking.Checker.Check(SourceRepo.Load(root)).MissingDropWords);
+
+        var after = HtmlRenderer.RenderPage(SourceRepo.Load(root));
+        var drops = Regex.Matches(after, "<span class=\"dropword preset-dropword\">([^<]+)</span>").Select(m => m.Groups[1].Value);
+        Assert.Equal(["Imagine", "Welcome", "Placeholder"], drops);
+        Assert.Equal(Regex.Matches(before, "dropword").Count, Regex.Matches(after, "dropword").Count);
+    }
+
+    [Fact]
+    public void Dropword_markup_parses_and_reads_as_its_word()
+    {
+        var inlines = Domain.Source.Prose.InlineParser.Parse("{dropword:Marshalls} fight from the front.");
+        Assert.Equal(new Domain.Source.Prose.DropWord("Marshalls"), inlines[0]);
+        Assert.Equal("Marshalls fight from the front.", Domain.Source.Prose.InlineParser.Plain(inlines));
+    }
+}

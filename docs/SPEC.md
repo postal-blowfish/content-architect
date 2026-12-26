@@ -156,6 +156,9 @@ Every node in the tree has a stable ID: chapter, section, passage and paragraph.
 | `{power.uppercut.cost}` | A record's current value | The value | The value |
 | `{roll:power.uppercut}` | The record's roll field | A roll button | Plain dice text, like 2d20 + PHY |
 | `{roll:2d20 + TAL}` | A one-off roll written in place | A roll button | Plain dice text |
+| `{dropword:Marshalls}` | A chapter's opening word | Drawn large with the dropword preset | The same |
+
+Every chapter's first paragraph opens with a drop word. `check` writes it in as `{dropword:Word}` (so does opening the section in the editor), so the markup shows it; text it hasn't seen yet is drawn the same way.
 
 A backslash escapes the markers, so `\@` and `\{` print as themselves.
 

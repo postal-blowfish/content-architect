@@ -14,6 +14,8 @@ public sealed record RefLink(string Target, string? Label) : Inline;
 public sealed record ValueRef(string Path) : Inline;
 /// <summary>{roll:record.id} or {roll:2d20 + TAL}.</summary>
 public sealed record RollRef(string Source) : Inline;
+/// <summary>{dropword:Marshalls}: a chapter's opening word, drawn with the dropword preset. check writes it in.</summary>
+public sealed record DropWord(string Text) : Inline;
 
 // ---- Blocks -----------------------------------------------------------------
 

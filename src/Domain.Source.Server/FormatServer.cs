@@ -149,6 +149,19 @@ public sealed partial class FormatServer(string startRoot, int port)
                 {
                     var repo = Repo();
                     var owner = req.QueryString["owner"] ?? "";
+                    // A chapter's drop word is written into its text when its section opens, so
+                    // markup mode shows it as {dropword:Word} (Matt, 2026-12-26).
+                    if (repo.Theme.Presets.ContainsKey("dropword"))
+                    {
+                        var missing = HtmlRenderer.Openers(repo.Book).Where(o => o.Passage.Id == owner)
+                            .Select(o => (o.Passage, o.Paragraph, Word: HtmlRenderer.OpeningWord(o.Paragraph.Inlines)))
+                            .Where(o => o.Word is not null).Select(o => (o.Passage, o.Paragraph, o.Word!)).ToList();
+                        if (missing.Count > 0)
+                        {
+                            lock (editor) DropWordWriter.WriteIn(missing);
+                            repo = Repo();
+                        }
+                    }
                     try
                     {
                         var blocks = BlockEditor.Blocks(repo, owner);
@@ -573,6 +586,8 @@ public sealed partial class FormatServer(string startRoot, int port)
                 if (result.MissingIds.Count > 0) done.Add($"Added {IdWriter.AddMissing(repo, result.MissingIds)} missing ID(s).");
                 if (result.Unplaced.Count > 0) done.Add($"Placed {SectionFiles.PlaceUnlisted(SourceRepo.Load(root))} block(s) that were in no section.");
                 if (result.AliasUses.Count > 0) done.Add($"Wrote {Aliases.ExpandInFiles(SourceRepo.Load(root))} alias(es) out in full.");
+                var openers = Checker.Check(SourceRepo.Load(root)).MissingDropWords;
+                if (openers.Count > 0) done.Add($"Wrote {DropWordWriter.WriteIn(openers)} chapter opening(s) as {{dropword:...}}.");
             }
             result = Checker.Check(Repo());
         }
@@ -582,7 +597,7 @@ public sealed partial class FormatServer(string startRoot, int port)
             errors = d.Count(x => x.Severity == Severity.Error),
             warnings = d.Count(x => x.Severity == Severity.Warning),
             problems = d.Where(x => x.Severity != Severity.Info).Select(x => x.ToString()),
-            tidy = new { ids = result.MissingIds.Count, unplaced = result.Unplaced.Count, aliases = result.AliasUses.Sum(u => u.Uses) },
+            tidy = new { ids = result.MissingIds.Count, unplaced = result.Unplaced.Count, aliases = result.AliasUses.Sum(u => u.Uses), dropwords = result.MissingDropWords.Count },
             done,
         };
     }

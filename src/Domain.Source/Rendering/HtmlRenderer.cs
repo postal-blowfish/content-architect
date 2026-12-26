@@ -253,16 +253,43 @@ public sealed class HtmlRenderer
         html.Append($"</{tag}>\n");
     }
 
-    /// <summary>The chapter opener: its first word gets the drop word style.</summary>
+    /// <summary>
+    /// The chapter opener: its first word gets the drop word style. check writes it into the text as
+    /// {dropword:Word}, so this only draws it for text check hasn't seen yet.
+    /// </summary>
     string WithDropWord(IReadOnlyList<Inline> inlines)
     {
-        if (inlines.Count == 0 || inlines[0] is not TextRun first || !theme.Presets.ContainsKey("dropword"))
+        if (OpeningWord(inlines) is not { } word || !theme.Presets.ContainsKey("dropword"))
             return Inlines(inlines);
+        var text = ((TextRun)inlines[0]).Text;
+        return $"<span class=\"dropword preset-dropword\">{Enc(word)}</span>{Enc(text[word.Length..])}{Inlines(inlines.Skip(1))}";
+    }
+
+    /// <summary>
+    /// The word a chapter's opening paragraph would draw as its drop word, or null when it has its
+    /// {dropword:...} already or doesn't start with a word.
+    /// </summary>
+    public static string? OpeningWord(IReadOnlyList<Inline> inlines)
+    {
+        if (InlineParser.Descendants(inlines).Any(x => x is DropWord)) return null;
+        if (inlines.Count == 0 || inlines[0] is not TextRun first) return null;
         var text = first.Text;
         int end = 0;
         while (end < text.Length && (char.IsLetterOrDigit(text[end]) || text[end] is '\'' or '’' or '-')) end++;
-        if (end == 0) return Inlines(inlines);
-        return $"<span class=\"dropword preset-dropword\">{Enc(text[..end])}</span>{Enc(text[end..])}{Inlines(inlines.Skip(1))}";
+        return end == 0 ? null : text[..end];
+    }
+
+    /// <summary>
+    /// Each chapter's opening paragraph: the first paragraph with no style of its own, outside any
+    /// box, in reading order. That's the paragraph the renderer gives the drop word.
+    /// </summary>
+    public static IEnumerable<(Passage Passage, Paragraph Paragraph)> Openers(Book book)
+    {
+        foreach (var chapter in book.Chapters)
+        {
+            var found = chapter.Passages.SelectMany(p => p.Blocks.OfType<Paragraph>().Where(b => b.Style is null).Select(b => (p, b))).FirstOrDefault();
+            if (found.b is not null) yield return found;
+        }
     }
 
     // ---- Cards and stat blocks --------------------------------------------------------
@@ -372,6 +399,10 @@ public sealed class HtmlRenderer
                     break;
                 case RollRef r:
                     sb.Append(Roll(r));
+                    sentenceStart = false;
+                    break;
+                case DropWord w:
+                    sb.Append(theme.Presets.ContainsKey("dropword") ? $"<span class=\"dropword preset-dropword\">{Enc(w.Text)}</span>" : Enc(w.Text));
                     sentenceStart = false;
                     break;
             }

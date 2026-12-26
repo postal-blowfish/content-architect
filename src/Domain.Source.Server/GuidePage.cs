@@ -150,6 +150,7 @@ powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
   <tr><td><code>@[advice.near-stone|near stone]</code></td><td>A link in your own words to an entry in a section: the section's short ID, then the entry's ID inside it. Typed as <code>@{advice.near-stone}near stone{}</code>, it's saved this way</td></tr>
   <tr><td><code>{power.uppercut.cost}</code></td><td>A record's current value, which updates when the record does</td></tr>
   <tr><td><code>{roll:2d20 + TAL}</code></td><td>A roll button</td></tr>
+  <tr><td><code>{dropword:Marshalls}</code></td><td>A chapter's opening word, drawn large with the dropword preset. Every chapter's first paragraph gets one: check (or opening the section) writes it in for you</td></tr>
   <tr><td><code>@@card[power.uppercut]</code></td><td>A whole record drawn as a card (<code>@@statblock[…]</code> for a creature)</td></tr>
   <tr><td><code>&lt;!-- note --&gt;</code></td><td>A note to yourself that never prints</td></tr>
 </table>
