@@ -37,7 +37,7 @@ public static class AppPage
   .view.on { display: grid; }
 
   /* Three panels with handles between them; the sizes are kept between sessions. */
-  #write { --left: 17rem; --middle: 1fr; --props: 15rem;
+  #write { --left: 17rem; --middle: 1fr; --props: 1fr;
            grid-template-columns: var(--left) 7px minmax(14rem, var(--middle)) 7px minmax(16rem, 1.35fr); }
   #format { grid-template-columns: 1fr; }
   #format iframe { width: 100%; height: 100%; border: 0; }
@@ -110,9 +110,10 @@ public static class AppPage
   .bx-pad > .bx-label { color: #4a6b3d; }
   .bx input { width: 3.6rem; font: 11px ui-monospace, monospace; text-align: center; padding: 1px 2px; border: 1px solid transparent; border-radius: 2px; background: rgba(255,255,255,.55); color: #221c12; }
   .bx input:focus, .bx input:hover { border-color: #a8925c; background: #fffdf7; }
-  .bx .top { grid-column: 2; grid-row: 1; } .bx .bottom { grid-column: 2; grid-row: 3; }
-  .bx .left { grid-column: 1; grid-row: 2; } .bx .right { grid-column: 3; grid-row: 2; }
-  .bx .mid { grid-column: 2; grid-row: 2; width: 100%; }
+  /* Own class names (bx-t, bx-l...), so the panels' .left and .right rules never reach the diagram. */
+  .bx .bx-t { grid-column: 2; grid-row: 1; } .bx .bx-b { grid-column: 2; grid-row: 3; }
+  .bx .bx-l { grid-column: 1; grid-row: 2; } .bx .bx-r { grid-column: 3; grid-row: 2; }
+  .bx .bx-mid { grid-column: 2; grid-row: 2; width: 100%; }
   .bx-border.drag-ns, .bx-pad.drag-ns { cursor: ns-resize; } .bx-border.drag-ew, .bx-pad.drag-ew { cursor: ew-resize; }
   .bx-hint { font-size: 0.7rem; color: #a08f69; margin-top: 0.2rem; }
   #tree .pub { all: unset; display: block; font-weight: 600; margin: 0 0 0.3rem 0; padding: 0.1rem 0.2rem; border-radius: 3px; cursor: pointer; }
@@ -863,13 +864,13 @@ public static class AppPage
     function diagram(p) {
       var pad = sides(p.props.padding || '0px');
       var padBox = el('div', { className: 'bx-pad' }, [el('span', { className: 'bx-label', textContent: 'padding' }),
-        boxInput('padding', 0, pad[0], 'top'), boxInput('padding', 3, pad[3], 'left'),
-        el('div', { className: 'mid' }, [el('div', { className: 'bx-content' }, p.kind === 'container' && (p.props.placement || 'inline') === 'margin'
+        boxInput('padding', 0, pad[0], 'bx-t'), boxInput('padding', 3, pad[3], 'bx-l'),
+        el('div', { className: 'bx-mid' }, [el('div', { className: 'bx-content' }, p.kind === 'container' && (p.props.placement || 'inline') === 'margin'
           ? ['width ', boxInput('width', null, p.props.width || '15rem', '')] : ['text'])]),
-        boxInput('padding', 1, pad[1], 'right'), boxInput('padding', 2, pad[2], 'bottom')]);
+        boxInput('padding', 1, pad[1], 'bx-r'), boxInput('padding', 2, pad[2], 'bx-b')]);
       var border = el('div', { className: 'bx-border', style: 'border-radius:' + (p.props.border_radius || '0') }, [el('span', { className: 'bx-label', textContent: 'border' }),
-        boxInput('border_width', null, p.props.border_width, 'top'), el('span', { className: 'left' }), el('div', { className: 'mid' }, [padBox]),
-        el('span', { className: 'right' }), el('span', { className: 'bottom', style: 'color:#6b5d3d' }, ['corners ', boxInput('border_radius', null, p.props.border_radius, '')])]);
+        boxInput('border_width', null, p.props.border_width, 'bx-t'), el('span', { className: 'bx-l' }), el('div', { className: 'bx-mid' }, [padBox]),
+        el('span', { className: 'bx-r' }), el('span', { className: 'bx-b', style: 'color:#6b5d3d' }, ['corners ', boxInput('border_radius', null, p.props.border_radius, '')])]);
       wireDrag(border, 'border_width', p);
       wireDrag(padBox, 'padding', p);
       return el('div', { className: 'bx' }, [border, el('div', { className: 'bx-hint', textContent: 'Type a value, or drag a side of the border or the padding.' })]);
