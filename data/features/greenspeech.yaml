@@ -1,0 +1,7 @@
+# Made in the editor's Records tab.
+id: feature.greenspeech
+name: Greenspeech
+points: 1
+belongs_to: subspecies.sylvan
+text: |-
+  The forest remembers. You may use your @[attr.empathy] skills to ask questions of plants, yielding lost locations, recent and old history relevant to the area, or help tracking.

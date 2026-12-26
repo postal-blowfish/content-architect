@@ -1,3 +1,5 @@
 # Made in the editor's Records tab.
 id: resource.stamina
 name: Stamina
+domain: domain.body
+summary: Energy resource for BODY.

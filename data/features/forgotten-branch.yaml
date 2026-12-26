@@ -1,0 +1,7 @@
+# Made in the editor's Records tab.
+id: feature.forgotten-branch
+name: Forgotten Branch
+points: 2
+belongs_to: subspecies.sylvan
+text: |-
+  You can add @[domain.ego] reach to an unarmed attack or an attack utilizing a one-handed weapon, including making an unarmed attack with an off-hand as long as a shield is not equipped. Draw a path @[domain.ego] cells long, and conduct the attack as normal targeting the occupant of the final plotted cell. While plotting this reach, you may not path through cells occupied by creatures or obstacles, but you can ignore challenging terrain. Once the target is decided, conduct the attack following the normal rules for that action. Special @[keyword.martial] actions such as @[action.shove] or @[action.disarm] gain +4 @[bonus.dna] when deciding the difficulty of defense against them.

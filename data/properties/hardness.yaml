@@ -1,3 +1,5 @@
 # Made in the editor's Records tab.
 id: property.hardness
 name: Hardness
+summary: |-
+  When you take Vitality damage due to Stamina loss, you reduce the damage by 1 point.

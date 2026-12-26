@@ -1,0 +1,7 @@
+# Made in the editor's Records tab.
+id: feature.pyrophobic
+name: Pyrophobic
+points: -1
+belongs_to: species.sylvan
+text: |-
+  You are @[property.vulnerable] to @[damage.fire] damage. You worship water nearly as much as sunlight, but as a mobile plant you are spend much of your life in a water-starved state. As a result, you are vulnerable to flame. Actual fear of the fire is optional.

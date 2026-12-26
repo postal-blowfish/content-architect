@@ -6,3 +6,4 @@ size: medium
 speed: 5
 skill_points: 8
 feature_points: 12
+features: [feature.photosynthetic-ecstacy, feature.pyrophobic]

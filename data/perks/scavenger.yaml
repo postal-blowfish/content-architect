@@ -1,0 +1,5 @@
+# Made in the editor's Records tab.
+id: perk.scavenger
+name: Scavenger
+summary: |-
+  Once/Day, during a tiered reward, an Invention check against average difficulty; Messy gives scrap only, Success one upgrade, Expert or better two, Failure spends the use; each upgrade past the reward’s maximum yields one scrap roll instead.

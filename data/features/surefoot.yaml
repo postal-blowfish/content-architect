@@ -4,4 +4,4 @@ name: Surefoot
 points: 1
 belongs_to: subspecies.spiritborn
 text: |-
-  You ignore challenging terrain caused by nature, such as bramble or overgrowth.
+  You ignore @[property.challenging] terrain caused by nature, such as bramble or overgrowth. You may not ignore other types of @[property.challenging] terrain.

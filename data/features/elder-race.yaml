@@ -4,4 +4,4 @@ name: Elder Race
 points: 1
 belongs_to: species.spiritborn
 text: |-
-  You may attempt an Insight check to decipher writing and symbols from dead languages, gaining partial insight with a success, or substantial insight with an expert or super success. If the dead language is part of a puzzle, trap, or riddle, you may also advance the progress counter by 1 step with a success or expert success, or 2 steps with a super success.
+  You may attempt an @[skill.insight] check to decipher writing and symbols from dead languages. With a @[outcome.success], you gain a partial insight. With a @[outcome.expert] or better, you gain a substantial insight. If you are making the attempt as part of a @[encounter.puzzle] or @[encounter.trap], you advance the progress counter of the encounter by one step with a @[outcome.success], or by two steps with a @[outcome.super].

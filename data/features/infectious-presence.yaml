@@ -1,0 +1,7 @@
+# Made in the editor's Records tab.
+id: feature.infectious-presence
+name: Infectious Presence
+points: 3
+belongs_to: subspecies.sylvan
+text: |-
+  @[cooldown.day], you can flood the area near you with spores that can charm creatures who inhale them. This is an @[area.aura] @[domain.ego] effect which lasts @[domain.ego] turns. You may exempt any creature within the area as a free action. Creatures within the area gain the @[condition.pollen-charmed] condition, which is a version of the @[condition.charmed] condition that is defended by the @[skill.endurance] skill. A creature can only be affected by this charm once per encounter, but is affected from the moment they receive the condition until they successfully defend against it.

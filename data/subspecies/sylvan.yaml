@@ -11,3 +11,4 @@ vision_range: 12
 vision_type: scent
 movement: walk
 skills: 5
+features: [feature.infectious-presence, feature.greenspeech, feature.forgotten-branch]

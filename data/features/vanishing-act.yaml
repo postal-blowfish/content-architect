@@ -4,4 +4,4 @@ name: Vanishing Act
 points: 1
 belongs_to: subspecies.oculon
 text: |-
-  You have access to @[perk.vanishing-act] - a perk in the Stealth tree - without paying the normal cost. In order to use the perk, you still need to qualify for its prerequisites. The @[perk.vanishing-act] perk can be used @[cooldown.encounter], and will allow you to attempt to hide when no one is looking directly at you.
+  You have access to @[perk.vanishing-act] - a perk in the @[skill.sneak] tree - without paying the normal cost. In order to use the perk, you still need to qualify for its prerequisites. The @[perk.vanishing-act] perk can be used @[cooldown.encounter], and will allow you to attempt to hide when no one is looking directly at you.

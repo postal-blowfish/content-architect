@@ -1,0 +1,5 @@
+# Made in the editor's Records tab.
+id: perk.tinker
+name: Tinker
+summary: |-
+  Open locks or disarm traps twice as fast with Invention, may force a lock (mechanism damaged until repaired), and disarming a trap awards scrap. Scrap is Invention’s currency, scaled by the task’s difficulty (flat 1 and 2 below average, 1d4 at average, 1d6 above, and so on).

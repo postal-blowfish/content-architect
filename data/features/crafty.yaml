@@ -4,4 +4,4 @@ name: Crafty
 points: 1
 belongs_to: subspecies.oculon
 text: |-
-  placeholder. two crafting perks, one for scavenging and one for tinkering. No combat use.
+  You have access to the @[perk.scavenger] and @[perk.tinker] perks from the @[skill.invention] tree. @[perk.scavenger] can increase the quality of rewards from @[encounter.puzzle] and @[encounter.trap] encounters, or extract @[currency.scrap]. @[perk.tinker] allows you to open locks twice as fast, force locks by destroying them, or disarm detected traps. Scoring @[outcome.success] or better when disarming a trap can yield @[currency.scrap].

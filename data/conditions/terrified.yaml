@@ -1,3 +1,5 @@
 # Made in the editor's Records tab.
 id: condition.terrified
 name: terrified
+summary: |-
+  You must spend at least half your movement budget moving away from the given subject(s), hiding, or breaking line of sight. Failure to comply requires you to take two times the originator's EGO in Panic damage.

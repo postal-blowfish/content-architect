@@ -4,4 +4,4 @@ name: Elementalist
 points: 4
 belongs_to: subspecies.spiritborn
 text: |-
-  Choose one of the four main elements. You may choose any two arcane spells with your chosen element as a keyword, from the tier 1 list or the cantrip list. You have access to the chosen spells and can cast them as long as you meet their requirements.
+  Choose one of the four @[glossary.elements|primary elements]. You may choose any two arcane spells with your chosen element as a keyword, from the @[spell.cantrip] or @[spell.novice] list. You have access to the chosen spells and can cast them as long as you meet their requirements.

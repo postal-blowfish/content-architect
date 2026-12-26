@@ -1,0 +1,5 @@
+# Made in the editor's Records tab.
+id: property.vulnerable
+name: vulnerable
+summary: |-
+  When a defense fails to completely cancel damage of the given type, what remains is doubled. If damage of the given type results in damage to a health resource, that damage is automatically Brutal.

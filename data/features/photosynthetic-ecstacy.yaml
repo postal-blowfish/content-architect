@@ -1,0 +1,7 @@
+# Made in the editor's Records tab.
+id: feature.photosynthetic-ecstacy
+name: Photosynthetic Ecstacy
+points: 7
+belongs_to: species.sylvan
+text: |-
+  For each two hours spent in sunlight, heal 1 @[resource.vitality] if you are hurt, or recharge one non-class daily cooldown. You heal if needed, or recharge if healing is not needed.

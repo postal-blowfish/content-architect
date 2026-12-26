@@ -4,4 +4,4 @@ name: Primal Blood
 points: 4
 belongs_to: species.spiritborn
 text: |-
-  You may roll Focus in place of the Ego resilience roll to resist charms, suggestions and domination, and those rolls are one step easier. You don’t sleep and can’t be put to sleep. You must still rest, and you gain the benefits of rest twice as fast as those who sleep.
+  You may roll @[skill.focus] instead of @[skill.poise] roll to resist charms, suggestions and domination. Add +4 @[bonus.dna] to such rolls. You don’t sleep and can’t be put to sleep. You must still rest, but you gain the benefits of rest in half the time as do those who sleep.

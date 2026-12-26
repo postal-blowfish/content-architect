@@ -1,0 +1,5 @@
+# Made in the editor's Records tab.
+id: area.aura
+name: Aura
+summary: |-
+  Functions exactly like Nova, but is persistent and the center cell follows the effect's originator.
