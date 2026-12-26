@@ -4,6 +4,6 @@ id: passage.title-page.title
 name: Title
 format:
   height: "67%"
-  valign: middle
+  vertical_align: middle
 blocks:
   - p.rmkc

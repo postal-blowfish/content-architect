@@ -188,7 +188,7 @@ chapter, and its chapter.yaml's `kind:` says what it draws: `chapter` (flowing t
 project and have no text of their own. Front and back matter have no chapter numbers, and only
 the main chapters open with a drop word. The covers are previewed in the editor and left out of
 the built book. What the covers and title page print (book title, byline, product code, system
-name, revision, publish date, copyright line) lives in records (`product.`, `ruleset.`, `legal.`),
+name, revision, publish date, copyright line) lives in records (`product.`, `ruleset.`),
 so one value reaches every page that prints it and the data carries the version.
 
 ## Type roles

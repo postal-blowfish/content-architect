@@ -14,4 +14,4 @@ Published {ruleset.domain.publish_date} ^p.tsqi
 :::
 
 <!-- Section: Copyright -->
-[copyright] {legal.core-codex.copyright} ^p.hfsi
+[copyright] {product.core-codex.copyright} ^p.hfsi

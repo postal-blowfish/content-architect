@@ -4,7 +4,7 @@ id: passage.credits.credits
 name: Credits
 format:
   height: fill
-  valign: top
+  vertical_align: top
 blocks:
   - h.credits.credits
   - p.zpe7

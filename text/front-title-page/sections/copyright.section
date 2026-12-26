@@ -4,6 +4,6 @@ id: passage.title-page.copyright
 name: Copyright
 format:
   height: auto
-  valign: bottom
+  vertical_align: bottom
 blocks:
   - p.hfsi

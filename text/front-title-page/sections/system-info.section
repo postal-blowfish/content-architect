@@ -4,6 +4,6 @@ id: passage.title-page.system-info
 name: System info
 format:
   height: fill
-  valign: middle
+  vertical_align: middle
 blocks:
   - p.kfs0

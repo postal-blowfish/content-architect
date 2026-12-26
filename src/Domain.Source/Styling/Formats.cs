@@ -39,7 +39,7 @@ public static class Formats
         // A box on a laid-out page (Matt, 2026-12-26: the title in "2/3 the page as a bounding box"):
         // how much of the page's height it takes, and where its text sits in it.
         new("height", "Height", "text", false, PageBox: true),
-        new("valign", "Vertical align", "choice", false, ["top", "middle", "bottom"], PageBox: true),
+        new("vertical_align", "Vertical align", "choice", false, ["top", "middle", "bottom"], PageBox: true),
     ];
 
     /// <summary>

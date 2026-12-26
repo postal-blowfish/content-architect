@@ -1,5 +1,5 @@
 # Schema for product records: one book of the line (Core Codex), with what its covers, spine and
-# title page print about it (Matt, 2026-12-26).
+# title page print about it, its copyright line included (Matt, 2026-12-26).
 type: product
 prefix: product.
 folder: data/products
@@ -18,3 +18,6 @@ fields:
   code:
     type: string
     note: The product code printed on the spine.
+  copyright:
+    type: string
+    note: The book's copyright line, as the bottom of the title page prints it.

@@ -4,6 +4,6 @@ id: passage.cover.title
 name: Title
 format:
   height: fill
-  valign: middle
+  vertical_align: middle
 blocks:
   - p.g8wt

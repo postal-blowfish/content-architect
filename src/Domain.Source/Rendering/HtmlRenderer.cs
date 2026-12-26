@@ -294,7 +294,7 @@ public sealed class HtmlRenderer
             { } h when h.EndsWith('%') && Formats.IsBoxHeight(h) => $"flex: 0 0 {h}",
             _ => "flex: 1 1 0",
         };
-        var justify = format.GetValueOrDefault("valign")?.Trim() switch
+        var justify = format.GetValueOrDefault("vertical_align")?.Trim() switch
         {
             "middle" => "center",
             "bottom" => "flex-end",

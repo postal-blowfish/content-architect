@@ -175,7 +175,7 @@ public static partial class Properties
         // with every page of the covers and front matter, so they're filled in where they show.
         if (t.Kind == "publication" || t.Kind == "chapter" && t.Chapter!.Part is Parts.Covers or Parts.Front)
             foreach (var rec in DetailRecords(repo))
-                foreach (var f in rec.Schema.Fields.Where(f => f.Name != "id" && f.Type is "string" or "text" && !(f.Name == "name" && rec.Schema.Type == "legal")))
+                foreach (var f in rec.Schema.Fields.Where(f => f.Name != "id" && f.Type is "string" or "text"))
                     fields.Add(new($"record:{rec.Id}:{f.Name}", DetailLabel(rec, f.Name), "text", null, rec.Get(f.Name), null, null, true, false, "details"));
 
         bool owns = t.Kind is "publication" or "chapter" or "section" or "sidebar";
@@ -210,7 +210,7 @@ public static partial class Properties
     }
 
     /// <summary>The types whose records are the book's details, in the order the panel lists them.</summary>
-    static readonly string[] DetailTypes = ["product", "ruleset", "legal"];
+    static readonly string[] DetailTypes = ["product", "ruleset"];
 
     static IEnumerable<Data.Record> DetailRecords(SourceRepo repo) =>
         DetailTypes.SelectMany(type => repo.Data.OfType(type));

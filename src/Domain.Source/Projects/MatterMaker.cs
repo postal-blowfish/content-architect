@@ -14,7 +14,7 @@ namespace Domain.Source.Projects;
 public static class MatterMaker
 {
     /// <summary>A box on a laid-out page: its section file's stem and name, its height and alignment, and its blocks' markup.</summary>
-    sealed record Box(string Stem, string Name, string Height, string Valign, string[] Blocks);
+    sealed record Box(string Stem, string Name, string Height, string VerticalAlign, string[] Blocks);
 
     sealed record Standard(string Part, string Folder, string Id, string Title, string Kind, Box[] Boxes, string Note);
 
@@ -44,7 +44,7 @@ public static class MatterMaker
             [
                 "::: systeminfo\n[system] {ruleset.domain.name}\n\nVersion {ruleset.domain.revision}\n\nPublished {ruleset.domain.publish_date}\n:::",
             ]),
-            new("copyright", "Copyright", "auto", "bottom", ["[copyright] {legal.core-codex.copyright}"]),
+            new("copyright", "Copyright", "auto", "bottom", ["[copyright] {product.core-codex.copyright}"]),
         ], "The title page (Matt's layout, 2026-12-26): each section is a box on the page."),
         new(Parts.Front, "front-contents", "chapter.contents", "Contents", PageKinds.Contents, [],
             "The table of contents, built from the chapters and their sections."),
@@ -63,7 +63,7 @@ public static class MatterMaker
     ];
 
     /// <summary>
-    /// The records the standard pages print from (the system, the book, its legal line), as
+    /// The records the standard pages print from (the system, and the book with its copyright line), as
     /// schema and record files, each written only when it isn't there.
     /// </summary>
     static readonly (string Path, string Text)[] Records =
@@ -109,28 +109,12 @@ public static class MatterMaker
               code:
                 type: string
                 note: The product code printed on the spine.
-            """),
-        ("schemas/legal.yaml", """
-            # Schema for legal records: a book's legal lines.
-            type: legal
-            prefix: legal.
-            folder: data/legal
-            label: Legal
-            fields:
-              id:
-                type: id
-                required: true
-              name:
-                type: string
-                required: true
-                note: Which book these lines belong to.
               copyright:
                 type: string
-                note: The copyright line, as the title page prints it.
+                note: The book's copyright line, as the bottom of the title page prints it.
             """),
         ("data/rulesets/domain.yaml", "# Revision and date are placeholders until the first release.\nid: ruleset.domain\nname: Domain Roleplaying System\nrevision: 0.0 (placeholder)\npublish_date: not yet published (placeholder)\n"),
-        ("data/products/core-codex.yaml", "# The byline and code are placeholders.\nid: product.core-codex\nname: Core Codex\nbyline: M. Rohner - Name2\ncode: CODE-000 (placeholder)\n"),
-        ("data/legal/core-codex.yaml", "# Placeholder: the real copyright line goes here before publishing.\nid: legal.core-codex\nname: Core Codex\ncopyright: \"Copyright (year) (holder). Placeholder: write the copyright line here.\"\n"),
+        ("data/products/core-codex.yaml", "# The byline and code are placeholders.\nid: product.core-codex\nname: Core Codex\nbyline: M. Rohner - Name2\ncode: CODE-000 (placeholder)\ncopyright: \"Copyright (year) (holder). Placeholder: write the copyright line here.\"\n"),
     ];
 
     /// <summary>Adds whichever standard pages and records are missing. Returns what was added, by name.</summary>
@@ -195,7 +179,7 @@ public static class MatterMaker
             Write(sectionPath, SectionFiles.Write($"A box on {page.Title}: its blocks in reading order, by ID.\nThe text is in ../paragraphs.txt.",
                                                   [("id", Unique(used, $"passage.{slug}.{box.Stem}")), ("name", box.Name)], ids));
             if (box.Height.Length > 0) YamlLines.SetNested(sectionPath, "format", "height", box.Height);
-            if (box.Valign.Length > 0) YamlLines.SetNested(sectionPath, "format", "valign", box.Valign);
+            if (box.VerticalAlign.Length > 0) YamlLines.SetNested(sectionPath, "format", "vertical_align", box.VerticalAlign);
         }
         Write(Path.Combine(dir, BookLoader.ParagraphsFile), text.ToString().TrimEnd('\n') + "\n");
     }

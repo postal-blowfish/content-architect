@@ -4,6 +4,6 @@ id: passage.title-page.byline
 name: Byline
 format:
   height: auto
-  valign: top
+  vertical_align: top
 blocks:
   - p.iezh

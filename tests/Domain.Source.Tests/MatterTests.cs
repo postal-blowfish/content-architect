@@ -126,15 +126,15 @@ public class MatterTests
         var repo = SourceRepo.Load(root);
         var box = Properties.Describe(repo, "passage.title-page.title")!;
         Assert.Contains(box.Fields, f => f.Key == "height" && f.Value == "67%");
-        Assert.Contains(box.Fields, f => f.Key == "valign" && f.Value == "middle");
-        Assert.DoesNotContain(Properties.Describe(repo, "passage.marshall.powers")!.Fields, f => f.Key is "height" or "valign");
+        Assert.Contains(box.Fields, f => f.Key == "vertical_align" && f.Value == "middle");
+        Assert.DoesNotContain(Properties.Describe(repo, "passage.marshall.powers")!.Fields, f => f.Key is "height" or "vertical_align");
         Assert.Contains("Height is auto", Assert.Throws<BlockEditException>(() => Properties.Set(root, "passage.title-page.title", "height", "tall")).Message);
         Properties.Set(root, "passage.title-page.title", "height", "50%");
 
         var details = Properties.Describe(repo, "chapter.title-page")!.Fields.Where(f => f.Group == "details").ToList();
         Assert.Contains(details, f => f.Key == "record:product.core-codex:byline" && f.Value == "M. Rohner - Name2");
         Assert.Contains(details, f => f.Key == "record:ruleset.domain:revision");
-        Assert.Contains(details, f => f.Key == "record:legal.core-codex:copyright");
+        Assert.Contains(details, f => f.Key == "record:product.core-codex:copyright");
         Assert.Contains(Properties.Describe(repo, "book.domain")!.Fields, f => f.Group == "details");
         Assert.DoesNotContain(Properties.Describe(repo, "chapter.marshall")!.Fields, f => f.Group == "details");
 

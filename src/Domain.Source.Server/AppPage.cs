@@ -484,7 +484,7 @@ public static class AppPage
       if (format.length) { body.appendChild(el('h3', { textContent: 'Format' })); format.forEach(function (f) { body.appendChild(row(f, d)); }); }
       // The book's details: what the covers, spine and title page print, saved in its records.
       var details = d.fields.filter(function (f) { return f.group === 'details'; });
-      if (details.length) { body.appendChild(el('h3', { textContent: 'Book details', title: 'What the covers, the spine and the title page print. Saved in data/products, data/rulesets and data/legal.' })); details.forEach(function (f) { body.appendChild(row(f, d)); }); }
+      if (details.length) { body.appendChild(el('h3', { textContent: 'Book details', title: 'What the covers, the spine and the title page print. Saved in data/products and data/rulesets.' })); details.forEach(function (f) { body.appendChild(row(f, d)); }); }
       if (d.note) body.appendChild(el('div', { className: 'note', textContent: d.note }));
       if (d.preset && typeof presets !== 'undefined') presets.follow(d.preset);
     }

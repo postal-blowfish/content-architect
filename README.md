@@ -54,7 +54,7 @@ chapter.yaml saying what it draws:
 | kind | Draws |
 |---|---|
 | `chapter` | Flowing text, like any chapter (the default). In the back matter: an appendix, with no number or drop word |
-| `page` | One printed page; each section is a box on it, with a `height` (auto, fill, or a share like 67%) and a `valign` in its format |
+| `page` | One printed page; each section is a box on it, with a `height` (auto, fill, or a share like 67%) and a `vertical_align` in its format |
 | `cover` | The front cover, laid out like a page, in the `cover` preset |
 | `spine` | The spine, drawn lying flat and standing on a shelf; its paragraphs are its text areas |
 | `art` | A full page of art (a placeholder box for now) |
@@ -63,9 +63,8 @@ chapter.yaml saying what it draws:
 | `index` | A placeholder until the index is built (docs/LATER.md) |
 
 The covers show only in the editor's preview. What they and the title page print comes from the
-records `product.core-codex` (title, byline, code), `ruleset.domain` (system name, revision,
-publish date) and `legal.core-codex` (copyright line), edited under Book details in the Properties
-tab. `domainsrc matter` (or Arrange > Add the standard front and back matter) adds whichever
+records `product.core-codex` (title, byline, code, copyright line) and `ruleset.domain` (system
+name, revision, publish date), edited under Book details in the Properties tab. `domainsrc matter` (or Arrange > Add the standard front and back matter) adds whichever
 standard pages a project lacks.
 
 ## The domainsrc tool
