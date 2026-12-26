@@ -103,6 +103,7 @@ public class RepoTests
         var root = TestRepo.Copy();
         var themePath = Path.Combine(root, "theme.yaml");
         var before = File.ReadAllText(themePath);
+        var endnoteBackground = SourceRepo.Load(root).Theme.Presets["endnote"].Get("background");
         var after = ThemeFile.SetPresetProps(before, "sidebar", new Dictionary<string, string>
         {
             ["background"] = "#123456",
@@ -110,16 +111,17 @@ public class RepoTests
         });
         var beforeLines = before.Replace("\r\n", "\n").Split('\n');
         var afterLines = after.Replace("\r\n", "\n").Split('\n');
-        // The existing (quoted) background is replaced in place; only the new key adds a line.
+        // The existing background is replaced in place; only the new key adds a line.
         Assert.Equal(beforeLines.Length + 1, afterLines.Length);
         Assert.Single(afterLines, l => l == "    background: \"#123456\"");
-        Assert.DoesNotContain(afterLines, l => l.Contains("#f4edda") && Array.IndexOf(afterLines, l) < Array.FindIndex(afterLines, x => x == "  endnote:"));
+        var sidebar = afterLines.SkipWhile(l => l != "  sidebar:").Skip(1).TakeWhile(l => l.StartsWith("    ") || l.Length == 0);
+        Assert.Single(sidebar, l => l.StartsWith("    background:"));
         Assert.Contains("    shadow: none", afterLines);
         Assert.Equal(beforeLines.Where(l => l.TrimStart().StartsWith('#')), afterLines.Where(l => l.TrimStart().StartsWith('#')));
         File.WriteAllText(themePath, after);
         var theme = SourceRepo.Load(root).Theme;
         Assert.Equal("#123456", theme.Presets["sidebar"].Get("background"));
         Assert.Equal("none", theme.Presets["sidebar"].Get("shadow"));
-        Assert.Equal("#f4edda", theme.Presets["endnote"].Get("background"));
+        Assert.Equal(endnoteBackground, theme.Presets["endnote"].Get("background"));
     }
 }

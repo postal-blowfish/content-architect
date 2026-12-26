@@ -9,17 +9,37 @@ public class PaletteTests
     [Fact]
     public void Moving_the_colors_into_the_palette_names_them_and_keeps_both_themes_the_same()
     {
+        // Colors of the test's own, written out the way a theme was before the palette: a preset
+        // with a color as hex and one at an opacity, and a dark scheme swap with a comment that
+        // names it. Matt's own theme has moved its colors already, so the test doesn't use them.
         var root = TestRepo.Copy();
+        var path = Path.Combine(root, "theme.yaml");
+        var y = ThemeFile.AddItem(File.ReadAllText(path), "presets", "testbox", new Dictionary<string, string>
+        {
+            ["kind"] = "container", ["placement"] = "inline", ["role"] = "body",
+            ["background"] = "#123456", ["border_width"] = "1px", ["border_color"] = "#abcdef80",
+        });
+        const string swap = "    \"#123456\": \"#654321\"       # test box\n";
+        y = y.Contains("\nschemes:\n  dark:\n") ? y.Replace("\nschemes:\n  dark:\n", "\nschemes:\n  dark:\n" + swap)
+          : y.Contains("\nschemes:\n") ? y.Replace("\nschemes:\n", "\nschemes:\n  dark:\n" + swap)
+          : y + "\nschemes:\n  dark:\n" + swap;
+        File.WriteAllText(path, y);
         var before = SourceRepo.Load(root).Theme;
+        Assert.Equal(["#123456", "#abcdef"], ThemeEditor.LooseColors(before).Order());
+
         var (colors, props) = new ThemeEditor(root).MoveColorsIntoPalette();
         var theme = SourceRepo.Load(root).Theme;
 
-        Assert.True(colors >= 13);
-        Assert.True(props > 10);
-        Assert.Equal("#f4edda", theme.Palette["sidebar"]["light"]);
-        Assert.Equal("#2c261d", theme.Palette["sidebar"]["dark"]);
-        Assert.Equal("sidebar", theme.Presets["sidebar"].Get("background"));
-        Assert.Equal("page", Palette.Entries(theme).First(e => e.Name == "page").Name);
+        Assert.Equal(2, colors);
+        Assert.Equal(2, props);
+        var box = theme.Presets["testbox"];
+        Assert.Equal("test-box", box.Get("background"));   // named by the scheme's comment
+        Assert.Equal("#123456", theme.Palette["test-box"]["light"]);
+        Assert.Equal("#654321", theme.Palette["test-box"]["dark"]);
+        var border = Assert.Single(Palette.Names(box.Get("border_color")!));
+        Assert.Equal($"{border} 50%", box.Get("border_color"));   // the opacity carries over
+        Assert.Equal("#abcdef", theme.Palette[border]["light"]);
+        Assert.Matches("^#[0-9a-f]{6}$", theme.Palette[border]["dark"]);
         Assert.Empty(ThemeEditor.LooseColors(theme));
         Assert.Empty(theme.Schemes.GetValueOrDefault("dark") ?? new());
         Assert.DoesNotContain(Display.Problems(theme), p => p.Error);
@@ -27,12 +47,13 @@ public class PaletteTests
         // The page reads the same: the light colors come from the palette's variables, and dark
         // gives each its dark value, for presets and the page's own colors alike.
         var css = ThemeCss.Generate(theme);
-        Assert.Contains("--pal-sidebar: #f4edda;", css);
-        Assert.Contains("background: var(--pal-sidebar)", css);
+        Assert.Contains("--pal-test-box: #123456;", css);
+        Assert.Contains("background: var(--pal-test-box)", css);
         var dark = Display.SchemesCss(theme, css + PageAssets.BaseCss);
-        Assert.Contains("--pal-sidebar: #2c261d", dark);
-        Assert.Contains("html.scheme-dark { background: #12100d; }", dark);
-        Assert.Contains("html.scheme-dark { background: #12100d; }", Display.SchemesCss(before, ThemeCss.Generate(before) + PageAssets.BaseCss));
+        Assert.Contains("--pal-test-box: #654321", dark);
+        var backdrop = $"html.scheme-dark {{ background: {Display.Schemes(before)["dark"]["#e9e1cc"]}; }}";
+        Assert.Contains(backdrop, Display.SchemesCss(before, ThemeCss.Generate(before) + PageAssets.BaseCss));
+        Assert.Contains(backdrop, dark);
     }
 
     [Fact]

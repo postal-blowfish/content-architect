@@ -24,7 +24,10 @@ public class ProjectMenuTests
         Assert.Empty(repo.Data.Records);
         Assert.Equal(["term"], repo.Data.Schemas.Keys);
         Assert.Equal(File.ReadAllText(Path.Combine(TestRepo.RealRoot, "theme.yaml")), File.ReadAllText(Path.Combine(root, "theme.yaml")));
-        Assert.True(File.Exists(Path.Combine(root, "fonts", "Cinzel", "OFL.txt")));
+        // Every font file the theme names comes along, whichever fonts Matt has picked.
+        var files = repo.Theme.Fonts.Values.SelectMany(f => new[] { "regular", "italic", "bold", "bold_italic" }.Select(f.Get)).OfType<string>().ToList();
+        Assert.NotEmpty(files);
+        Assert.All(files, f => Assert.True(File.Exists(Path.Combine(root, "fonts", f)), f));
         var d = Checker.Check(repo).Diagnostics;
         Assert.False(d.HasErrors, string.Join("\n", d));
         Assert.Equal(0, d.Count(x => x.Severity == Severity.Warning));

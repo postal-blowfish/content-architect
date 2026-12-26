@@ -73,6 +73,29 @@ public static partial class Display
 
     // ---- reading themes ----
 
+    /// <summary>
+    /// The reading themes beyond light, each with the colors it swaps: theme.yaml's schemes:, and
+    /// dark with the palette's dark values too (the scheme's own entries win), as SchemesCss draws
+    /// them. The palette alone makes a dark theme, so a theme whose colors all moved into the
+    /// palette still has one.
+    /// </summary>
+    public static Dictionary<string, Dictionary<string, string>> Schemes(Theme theme)
+    {
+        var all = new Dictionary<string, Dictionary<string, string>>();
+        foreach (var (name, swaps) in theme.Schemes)
+        {
+            var copy = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (from, to) in swaps) copy.TryAdd(from, to);
+            all[name] = copy;
+        }
+        if (theme.Palette.Count > 0)
+        {
+            if (!all.TryGetValue("dark", out var dark)) all["dark"] = dark = new(StringComparer.OrdinalIgnoreCase);
+            foreach (var (light, to) in Palette.Swaps(theme)) dark.TryAdd(light, to);
+        }
+        return all;
+    }
+
     sealed record Rule(string Selector, List<string> Declarations);
 
     /// <summary>

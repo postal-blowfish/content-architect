@@ -49,7 +49,7 @@ public class InspectorTests
         Assert.Equal("0.98rem", size.Inherited);
         Assert.Equal("chapter 3: The Marshall (font role table)", size.From);
         // A sidebar's preset comes before the levels above it; box properties don't pass down.
-        Assert.Equal(("#f4edda", "preset sidebar"), (F("p.b06y", "background").Inherited, F("p.b06y", "background").From));
+        Assert.Equal((repo.Theme.Presets["sidebar"].Get("background"), "preset sidebar"), (F("p.b06y", "background").Inherited, F("p.b06y", "background").From));
         Assert.Null(F("passage.marshall.powers", "background").Inherited);
         // A paragraph shows its formatting but changes it through its preset and section.
         var callout = F("p.rq1w", "text_align");

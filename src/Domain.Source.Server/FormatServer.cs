@@ -351,7 +351,7 @@ public sealed partial class FormatServer(string startRoot, int port)
                     SendJson(res, new
                     {
                         contexts = Display.Contexts(theme).Select(c => new { name = c.Name, label = c.Label, width = c.Width, height = c.Height }),
-                        schemes = theme.Schemes.Keys.Prepend("light"),
+                        schemes = Display.Schemes(theme).Keys.Prepend("light"),
                     });
                     break;
                 }

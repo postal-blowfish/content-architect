@@ -102,10 +102,14 @@ public class ThemeEditingTests
     {
         var root = TestRepo.Copy();
         var editor = new ThemeEditor(root);
-        // A "new" family that reuses a file already in fonts/, standing in for one dropped in later.
+        // A "new" family that reuses a file already in fonts/ (one the theme names, with a plain
+        // file name), standing in for one dropped in later.
+        var file = SourceRepo.Load(root).Theme.Fonts.Values.Select(f => f.Get("regular")).OfType<string>()
+            .First(f => Regex.IsMatch(f, @"^[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+\.(ttf|otf|woff2?)$"));
+        var folder = file[..file.IndexOf('/')];
         editor.CreateFont("Display Face", new Dictionary<string, string>
         {
-            ["regular"] = "Cinzel/Cinzel-VariableFont_wght.ttf", ["weights"] = "400 900", ["fallback"] = "serif",
+            ["regular"] = file, ["weights"] = "400 900", ["fallback"] = "serif",
         });
         editor.Save(new ThemeDrafts
         {
@@ -116,7 +120,7 @@ public class ThemeEditingTests
         var repo = SourceRepo.Load(root);
         Assert.DoesNotContain(Checker.Check(repo).Diagnostics, TestRepo.IsNew);
         var css = ThemeCss.Generate(repo.Theme);
-        Assert.Contains("@font-face { font-family: 'Display Face'; src: url('fonts/Cinzel/Cinzel-VariableFont_wght.ttf')", css);
+        Assert.Contains($"@font-face {{ font-family: 'Display Face'; src: url('fonts/{file}')", css);
         Assert.Contains("--role-body-font: 'Display Face', serif;", css);
         Assert.Contains("--role-body-size: 1.3rem;", css);
         Assert.Matches(@"\.preset-sidebar \{[^}]*font-family: 'Source Serif 4', serif", css);
@@ -127,8 +131,8 @@ public class ThemeEditingTests
 
         var outDir = Path.Combine(root, "out");
         SiteBuilder.Build(repo, outDir);
-        Assert.True(File.Exists(Path.Combine(outDir, "fonts", "Cinzel", "Cinzel-VariableFont_wght.ttf")));
-        Assert.True(File.Exists(Path.Combine(outDir, "fonts", "Cinzel", "OFL.txt")));
+        Assert.True(File.Exists(Path.Combine(outDir, "fonts", file)));
+        Assert.True(File.Exists(Path.Combine(outDir, "fonts", folder, "OFL.txt")));
     }
 
     [Fact]
