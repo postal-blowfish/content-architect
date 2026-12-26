@@ -35,20 +35,22 @@ public class RecordEditorTests
     [Fact]
     public void A_new_feature_is_written_and_listed_by_its_owner()
     {
+        // The tests' own species, which starts with no features: Matt's species gain theirs as he writes.
         var root = TestRepo.Copy();
+        var kin = TestRepo.AddBlankSpecies(root);
         var text = "You don't sleep.\n\nYou must still rest: \"twice as fast\".";
-        var id = RecordEditor.NewFeature(root, "species.sylvan", "Green Heart", "4", text);
+        var id = RecordEditor.NewFeature(root, "species." + kin, "Green Heart", "4", text);
         Assert.Equal("feature.green-heart", id);
-        Assert.Contains("features: [feature.green-heart]", Text(root, "data/species/sylvan.yaml"));
+        Assert.Contains("features: [feature.green-heart]", Text(root, $"data/species/{kin}.yaml"));
 
         var data = SourceRepo.Load(root).Data;
         Assert.Equal(text, data.Records[id].Get("text"));
         Assert.Equal("4", data.Records[id].Get("points"));
-        Assert.Equal("species.sylvan", data.Records[id].Get("belongs_to"));
+        Assert.Equal("species." + kin, data.Records[id].Get("belongs_to"));
 
-        var second = RecordEditor.NewFeature(root, "species.sylvan", "Green Heart", "1", null);
+        var second = RecordEditor.NewFeature(root, "species." + kin, "Green Heart", "1", null);
         Assert.Equal("feature.green-heart-2", second);
-        Assert.Contains("features: [feature.green-heart, feature.green-heart-2]", Text(root, "data/species/sylvan.yaml"));
+        Assert.Contains("features: [feature.green-heart, feature.green-heart-2]", Text(root, $"data/species/{kin}.yaml"));
         CheckClean(root);
     }
 
@@ -56,18 +58,19 @@ public class RecordEditorTests
     public void A_feature_moves_between_species_and_subspecies_and_can_be_deleted()
     {
         var root = TestRepo.Copy();
-        var keep = RecordEditor.NewFeature(root, "species.sylvan", "Old Roots", "1", "Test.");
-        var id = RecordEditor.NewFeature(root, "species.sylvan", "Swift", "1", "Test.");
-        RecordEditor.MoveFeature(root, id, "subspecies.sylvan");
+        var kin = TestRepo.AddBlankSpecies(root);
+        var keep = RecordEditor.NewFeature(root, "species." + kin, "Old Roots", "1", "Test.");
+        var id = RecordEditor.NewFeature(root, "species." + kin, "Swift", "1", "Test.");
+        RecordEditor.MoveFeature(root, id, "subspecies." + kin);
         var data = SourceRepo.Load(root).Data;
-        Assert.Equal(new[] { keep }, data.Records["species.sylvan"].Fields.StrList("features"));
-        Assert.Equal(new[] { id }, data.Records["subspecies.sylvan"].Fields.StrList("features"));
-        Assert.Equal("subspecies.sylvan", data.Records[id].Get("belongs_to"));
+        Assert.Equal(new[] { keep }, data.Records["species." + kin].Fields.StrList("features"));
+        Assert.Equal(new[] { id }, data.Records["subspecies." + kin].Fields.StrList("features"));
+        Assert.Equal("subspecies." + kin, data.Records[id].Get("belongs_to"));
         CheckClean(root);
 
         RecordEditor.DeleteFeature(root, id);
         Assert.False(File.Exists(Path.Combine(root, "data/features/swift.yaml")));
-        Assert.DoesNotContain("features:", Text(root, "data/subspecies/sylvan.yaml"));
+        Assert.DoesNotContain("features:", Text(root, $"data/subspecies/{kin}.yaml"));
         CheckClean(root);
     }
 

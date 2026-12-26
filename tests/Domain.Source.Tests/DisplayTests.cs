@@ -27,7 +27,12 @@ public class DisplayTests
     {
         var theme = SourceRepo.Load(TestRepo.RealRoot).Theme;
         var css = Display.SchemesCss(theme, ThemeCss.Generate(theme) + PageAssets.BaseCss);
-        Assert.Contains("html.scheme-dark .preset-sidebar { color: #d8ccb0; background: #2c261d; border: 1px solid #7d6a43; }", css);
+        // The sidebar's own settings, each swapped through the dark scheme, so Matt can restyle the
+        // sidebar without this test pinning its colors or border.
+        var sidebar = theme.Presets["sidebar"];
+        string Dark(string key) => theme.Schemes["dark"][sidebar.Get(key)!.ToLowerInvariant()]!;
+        Assert.Contains($"html.scheme-dark .preset-sidebar {{ color: {Dark("color")}; background: {Dark("background")}; " +
+                        $"border: {sidebar.Get("border_width")} solid {Dark("border_color")}; }}", css);
         Assert.Contains("html.scheme-dark { background: #12100d; }", css);
         Assert.Contains("@media (prefers-color-scheme: dark) {\nhtml:not(.scheme-light) .preset-sidebar", css);
         Assert.DoesNotContain(".title", css);

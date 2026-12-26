@@ -11,11 +11,19 @@ public class RepoTests
     [Fact]
     public void The_real_source_checks_clean()
     {
-        var result = Checker.Check(SourceRepo.Load(TestRepo.RealRoot));
+        var repo = SourceRepo.Load(TestRepo.RealRoot);
+        var result = Checker.Check(repo);
         Assert.DoesNotContain(result.Diagnostics, d => d.Severity == Severity.Error);
-        // A link written before its target (a section not written yet) is a warning by design, while
-        // the book is being written; any other warning is a real problem.
-        Assert.DoesNotContain(result.Diagnostics, d => d.Severity == Severity.Warning && !d.Message.Contains("drawn as a link still to come"));
+        // Two kinds of warning are there by design while the book is being written: a link written
+        // before its target (a section not written yet), and a species' score breaking the valuation's
+        // own guidelines (a feature above feature_warning, a total off target), which a rules system
+        // does on purpose in places (Matt, 2026-12-26). Any other warning is a real problem.
+        var rates = Domain.Source.Data.Valuation.Load(repo.Data, out _);
+        var scoreWarnings = rates is null ? new HashSet<string>() : Domain.Source.Data.Scorer.All(repo.Data, rates)
+            .SelectMany(c => c.Problems.Where(p => p.Severity == "warning").Select(p => $"{c.Name} ({c.Subspecies}): {p.Message}"))
+            .ToHashSet();
+        Assert.DoesNotContain(result.Diagnostics, d => d.Severity == Severity.Warning
+            && !d.Message.Contains("drawn as a link still to come") && !scoreWarnings.Contains(d.Message));
     }
 
     /// <summary>

@@ -23,25 +23,44 @@ public class ValuationTests
     }
 
     [Theory]
-    // Species, then each line's points in order: speed, skill points, skill list, vision range,
-    // vision type, pools, attribute, movement; then the feature budget (docs/MILESTONE-4.md).
-    [InlineData("stoneborn", 1, 3, 2, 0, 3, 6, 1, 0, 12)]
-    [InlineData("oculon", 2, 3, 2, 1, 0, 7, 1, 0, 12)]
-    [InlineData("drakeborn", 2, 3, 2, 1, 0, 7, 1, 0, 12)]
-    [InlineData("spiritborn", 2, 1, 1, 1, 3, 7, 1, 0, 12)]
-    [InlineData("sylvan", 1, 2, 1, 1, 3, 7, 1, 0, 12)]
-    [InlineData("furfoot", 3, 1, 2, 1, 0, 8, 1, 0, 12)]
-    [InlineData("orsalin", 2, 2, 1, 0, 3, 6, 2, 0, 12)]
-    [InlineData("human", 2, 4, 3, 1, 0, 8, 2, 0, 8)]
-    public void Every_core_species_scores_28_with_the_planned_breakdown(string slug, params int[] expected)
+    [InlineData("stoneborn")]
+    [InlineData("oculon")]
+    [InlineData("drakeborn")]
+    [InlineData("spiritborn")]
+    [InlineData("sylvan")]
+    [InlineData("furfoot")]
+    [InlineData("orsalin")]
+    [InlineData("human")]
+    public void Every_core_species_is_scored_against_the_valuations_target(string slug)
     {
+        // Matt's species values and the rates change as he balances them, so this checks the card
+        // against the rates file rather than fixed numbers; the scoring itself is tested on the
+        // tests' own species below. A species off target, or a big feature, is a warning, not an error.
         var (data, rates) = Load(TestRepo.RealRoot);
         var card = Scorer.Score(data, rates, "subspecies." + slug)!;
-        Assert.Equal(expected[..8], card.Lines.Select(l => l.Points).ToArray());
-        if (card.UsesBudget) Assert.Equal(expected[8], card.Budget);
-        else Assert.Equal(expected[8], card.FeaturePoints);
-        Assert.Equal(28, card.Total);
-        Assert.DoesNotContain(card.Problems, p => p.Severity is "error" or "warning");
+        Assert.Equal(8, card.Lines.Count);   // speed, skill points, skill list, vision range, vision type, pools, attribute, movement
+        Assert.Equal(rates.Target, card.Target);
+        Assert.Equal(rates.Tolerance, card.Tolerance);
+        Assert.Equal(card.Lines.Sum(l => l.Points) + (card.UsesBudget ? card.Budget : card.FeaturePoints), card.Total);
+        Assert.DoesNotContain(card.Problems, p => p.Severity == "error");
+    }
+
+    [Fact]
+    public void A_feature_above_the_set_limit_is_a_warning_not_an_error()
+    {
+        var root = TestRepo.Copy();
+        var kin = TestRepo.AddBlankSpecies(root);
+        var (_, rates) = Load(root);
+        var over = rates.FeatureWarning + 1;
+        RecordEditor.NewFeature(root, "species." + kin, "Big Gift", over.ToString(), "Test.");
+        RecordEditor.NewFeature(root, "species." + kin, "Fair Gift", rates.FeatureWarning.ToString(), "Test.");
+        var (data, _) = Load(root);
+        var card = Scorer.Score(data, rates, "subspecies." + kin)!;
+        Assert.Contains(card.Problems, p => p.Severity == "warning" && p.Message.Contains($"Big Gift is worth {over}"));
+        Assert.DoesNotContain(card.Problems, p => p.Message.Contains("Fair Gift is worth"));
+        var diags = Checker.Check(SourceRepo.Load(root)).Diagnostics;
+        Assert.Contains(diags, d => d.Severity == Severity.Warning && d.Message.Contains($"Big Gift is worth {over}"));
+        Assert.DoesNotContain(diags, d => d.Severity == Severity.Error);
     }
 
     [Fact]
