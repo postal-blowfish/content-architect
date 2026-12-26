@@ -42,7 +42,9 @@ public static class EditorPage
   #status.error { color: #b0442c; }
   .hint { font-size: 0.8rem; color: #6b5d3d; margin-top: 1rem; }
   main { display: grid; grid-template-rows: auto 1fr; height: 100vh; }
-  #sample { width: 100%; height: 240px; resize: vertical; overflow: auto; border: 0; border-bottom: 1px solid #d6c9a6; background: #fcf9f1; }
+  /* Each frame keeps its own row: with the sample hidden (Roles, Fonts), the chapter preview would
+     otherwise drop into the sample's auto row, draw at an iframe's default 150px and leave the rest empty. */
+  #sample { grid-row: 1; width: 100%; height: 240px; resize: vertical; overflow: auto; border: 0; border-bottom: 1px solid #d6c9a6; background: #fcf9f1; }
   #sample.hidden { display: none; }
   #sample.tall { height: 46vh; }
   textarea { width: 100%; min-height: 4.5rem; padding: 0.35rem 0.45rem; border: 1px solid #c9b98f; border-radius: 4px; font: inherit; background: #fff; resize: vertical; }
@@ -51,7 +53,7 @@ public static class EditorPage
   .aliases li { display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; padding: 0.15rem 0; font-family: ui-monospace, monospace; font-size: 0.85rem; }
   details.parts { margin-top: 0.7rem; }
   details.parts summary { cursor: pointer; font-weight: 600; font-size: 0.85rem; }
-  #page { width: 100%; height: 100%; border: 0; background: #e9e1cc; }
+  #page { grid-row: 2; width: 100%; height: 100%; border: 0; background: #e9e1cc; }
 </style>
 </head>
 <body>
