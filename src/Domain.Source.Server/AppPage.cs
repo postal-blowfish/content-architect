@@ -347,7 +347,35 @@ public static class AppPage
     b.dataset.kind = s.kind; b.dataset.id = s.id;
     return el('li', {}, [b]);
   }
-  var treeClosed = {};
+  // Which branches of the tree are open (Matt, 2026-12-26: everything starts folded, so the tree
+  // opens on its headings, and a fold stays as he left it). Kept per project across reloads;
+  // picking a section opens only its own chapter and group, and every other fold stays put.
+  var treeOpen = null;
+  function openKeys() {
+    if (treeOpen && treeOpen.project === project.id) return treeOpen.keys;
+    var keys = {};
+    try { keys = JSON.parse(localStorage.getItem('domain-source-tree.' + project.id) || '{}') || {}; } catch (e) { }
+    treeOpen = { project: project.id, keys: keys };
+    return keys;
+  }
+  function setOpen(key, open) {
+    var keys = openKeys();
+    if (!!keys[key] === !!open) return;
+    if (open) keys[key] = true; else delete keys[key];
+    try { localStorage.setItem('domain-source-tree.' + project.id, JSON.stringify(keys)); } catch (e) { }
+  }
+  function foldable(key, props) {
+    var d = el('details', props);
+    d.open = !!openKeys()[key];
+    d.addEventListener('toggle', function () { setOpen(key, d.open); });
+    return d;
+  }
+  /** Opens the chapter (and its group) a section is in, leaving every other fold as it is. */
+  function openPath(chapter) {
+    if (!chapter) return;
+    setOpen('chapter:' + chapter.id, true);
+    if (chapter.part && chapter.part !== 'chapters') setOpen('part:' + chapter.part, true);
+  }
   function renderTree() {
     var tree = $('tree');
     tree.textContent = '';
@@ -366,8 +394,7 @@ public static class AppPage
       if (part !== lastPart) {
         lastPart = part;
         if (partLabels[part]) {
-          var group = el('details', { className: 'part part-' + part, open: !(treeClosed[part]) });
-          group.addEventListener('toggle', function () { treeClosed[part] = !group.open; });
+          var group = foldable('part:' + part, { className: 'part part-' + part });
           group.appendChild(el('summary', { className: 'part-head', textContent: partLabels[part] }));
           tree.appendChild(group);
           holder = group;
@@ -383,7 +410,8 @@ public static class AppPage
       var name = el('button', { className: 'chap' + (props.current() === c.id ? ' on' : ''), textContent: (c.number != null ? c.number + ': ' : '') + c.title, title: c.file,
         onclick: function (ev) { ev.preventDefault(); props.show(c.id); renderTree(); scrollPreview(c.id); } });
       name.dataset.kind = 'chapter'; name.dataset.id = c.id;
-      var d = el('details', { open: true }, [el('summary', {}, [name])]);
+      var d = foldable('chapter:' + c.id, {});
+      d.appendChild(el('summary', {}, [name]));
       d.appendChild(el('ul', {}, c.sections.map(entry)));
       if (c.sidebars.length) {
         d.appendChild(el('div', { className: 'group', textContent: 'Sidebars and notes' }));
@@ -400,7 +428,7 @@ public static class AppPage
     if (!found) { selected = null; renderTree(); return Promise.resolve(); }
     var same = selected && selected.id === id;
     selected = found.item;
-    if (!quiet) props.show(id);
+    if (!quiet) { props.show(id); openPath(found.chapter); }
     else if (!editor.active()) props.refresh();
     renderTree();
     $('text-title').textContent = selected.name;
@@ -1884,7 +1912,7 @@ public static class AppPage
         var c = project.chapters.filter(function (x) { return x.id === id; })[0];
         var part = c.part || 'chapters', where = part === 'chapters' ? 'chapter' : 'page';
         list = [['Rename\u2026', function () { rename('chapter', c.id, c.title); }],
-                ['New section at the end\u2026', c.hasText === false || c.kind === 'spine' && c.sections.length ? null : function () { newSection(c, null); }],
+                ['New section at the end\u2026', c.hasText === false ? null : function () { newSection(c, null); }],
                 [part === 'back' ? 'New appendix or page after this\u2026' : 'New chapter after this\u2026', part === 'chapters' || part === 'back' ? function () { newChapter(c); } : null], '-',
                 ['Move ' + where + ' up', function () { move('chapter', c.id, -1); }], ['Move ' + where + ' down', function () { move('chapter', c.id, 1); }], '-',
                 ['Delete if empty\u2026', function () { deleteChapter(c); }]];
