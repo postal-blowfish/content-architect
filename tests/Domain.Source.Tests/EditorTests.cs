@@ -14,12 +14,13 @@ public class EditorTests
     {
         var outline = ProjectOutline.Of(SourceRepo.Load(TestRepo.RealRoot));
         Assert.Equal("text/publication.yaml", outline.File);
-        Assert.Equal(["chapter.branching", "chapter.essence", "chapter.marshall"], outline.Chapters.Select(c => c.Id));
-        var marshall = outline.Chapters[2];
+        var main = outline.Chapters.Where(c => c.Part == Parts.Main).ToList();
+        Assert.Equal(["chapter.branching", "chapter.essence", "chapter.marshall"], main.Select(c => c.Id));
+        var marshall = main[2];
         Assert.Equal(["Marshall", "Powers", "Foes"], marshall.Sections.Select(s => s.Name));
         Assert.Equal("text/ch03-marshall/sections/powers.section", marshall.Sections[1].File);
         Assert.Contains(marshall.Sidebars, s => s.Id == "p.gfg9" && s.Preset == "endnote" && s.Blocks == 1);
-        Assert.Equal(13, outline.Chapters.Sum(c => c.Sections.Count));
+        Assert.Equal(13, main.Sum(c => c.Sections.Count));
         Assert.Equal(8, outline.Chapters.Sum(c => c.Sidebars.Count));
         Assert.All(outline.Chapters, c => Assert.Equal(0, c.Unplaced));
     }
@@ -58,7 +59,7 @@ public class EditorTests
             Assert.Contains("<title>Domain Source</title>", await http.GetStringAsync("/"));
             Assert.Contains("<title>Domain format editor</title>", await http.GetStringAsync("/format"));
             using var project = JsonDocument.Parse(await http.GetStringAsync("/api/project"));
-            Assert.Equal(3, project.RootElement.GetProperty("chapters").GetArrayLength());
+            Assert.Equal(3, project.RootElement.GetProperty("chapters").EnumerateArray().Count(c => c.GetProperty("part").GetString() == "chapters"));
             Assert.StartsWith("# Marshall ^h.marshall", await http.GetStringAsync("/api/markup?id=passage.marshall.marshall"));
             Assert.True(long.Parse(await http.GetStringAsync("/api/changed")) > 0);
             Assert.Equal(System.Net.HttpStatusCode.NotFound, (await http.GetAsync("/api/markup?id=nope")).StatusCode);

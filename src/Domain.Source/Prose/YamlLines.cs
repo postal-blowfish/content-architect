@@ -9,7 +9,7 @@ namespace Domain.Source.Prose;
 /// </summary>
 public static class YamlLines
 {
-    static readonly string[] Lists = ["blocks", "sections", "chapters", "passages"];
+    static readonly string[] Lists = ["blocks", "sections", "covers", "front", "chapters", "back", "passages"];
 
     static List<string> Read(string path) =>
         File.ReadAllText(path).Replace("\r\n", "\n").TrimEnd('\n').Split('\n').ToList();

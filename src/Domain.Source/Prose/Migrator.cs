@@ -20,7 +20,7 @@ public static class Migrator
         var repo = SourceRepo.Load(root);
         if (repo.LoadDiagnostics.HasErrors)
             throw new InvalidOperationException("Fix the errors `check` reports before migrating.");
-        var legacy = repo.Book.Chapters.Where(c => !c.UsesSections).ToList();
+        var legacy = repo.Book.All.Where(c => !c.UsesSections && c.HasText).ToList();
         if (legacy.Count == 0 && !File.Exists(Path.Combine(root, "text", "book.yaml")))
             throw new InvalidOperationException("Nothing to migrate: every chapter already uses sections.");
 
@@ -31,7 +31,7 @@ public static class Migrator
         {
             added = IdWriter.AddMissing(repo, check.MissingIds);
             repo = SourceRepo.Load(root);
-            legacy = repo.Book.Chapters.Where(c => !c.UsesSections).ToList();
+            legacy = repo.Book.All.Where(c => !c.UsesSections && c.HasText).ToList();
         }
 
         int sections = 0, sidebars = 0;

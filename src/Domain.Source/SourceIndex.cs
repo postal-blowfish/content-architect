@@ -19,7 +19,7 @@ public sealed class SourceIndex
     {
         this.repo = repo;
         foreach (var r in repo.Data.Records.Values) Targets[r.Id] = new Target(Record: r);
-        foreach (var ch in repo.Book.Chapters)
+        foreach (var ch in repo.Book.All)
         {
             Add(ch.Id, new Target(Chapter: ch), ch.File, 0);
             foreach (var p in ch.Passages)

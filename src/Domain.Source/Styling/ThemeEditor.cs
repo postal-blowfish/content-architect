@@ -204,7 +204,7 @@ public sealed class ThemeEditor(string root)
         var found = new List<string>();
         bool Uses(Dictionary<string, string> f) => f.Values.Any(v => Palette.Names(v).Contains(name));
         if (Uses(repo.Book.Format)) found.Add("the publication");
-        foreach (var c in repo.Book.Chapters)
+        foreach (var c in repo.Book.All)
         {
             if (Uses(c.Format)) found.Add(c.Title);
             found.AddRange(c.Passages.Where(p => Uses(p.Format)).Select(p => p.Name));

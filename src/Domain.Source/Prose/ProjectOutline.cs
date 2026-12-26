@@ -4,8 +4,12 @@ namespace Domain.Source.Prose;
 public sealed record OutlineItem(string Kind, string Id, string Name, string File, string? Headline, string? Preset, int Blocks);
 
 /// <summary>One chapter in the outline, with its sections in reading order and its sidebars.</summary>
+/// <param name="Part">covers, front, chapters or back (<see cref="Parts"/>).</param>
+/// <param name="Kind">What it draws (<see cref="PageKinds"/>).</param>
+/// <param name="HasText">Whether it has sections to write in; the contents, glossary, index and art page don't.</param>
 public sealed record OutlineChapter(string Id, string Title, int? Number, string File, string? ParagraphsFile,
-                                    List<OutlineItem> Sections, List<OutlineItem> Sidebars, int Unplaced);
+                                    List<OutlineItem> Sections, List<OutlineItem> Sidebars, int Unplaced,
+                                    string Part = Parts.Main, string Kind = PageKinds.Chapter, bool HasText = true);
 
 /// <summary>
 /// The publication as a tree (publication, chapters, sections and sidebars), and the markup of any
@@ -19,12 +23,12 @@ public static class ProjectOutline
         repo.Book.Id,
         repo.Book.Title.Length > 0 ? repo.Book.Title : "Domain",
         repo.Book.File,
-        repo.Book.Chapters.Select(c => new OutlineChapter(
+        repo.Book.All.Select(c => new OutlineChapter(
             c.Id, c.Title, c.Number, c.File, c.ParagraphsFile,
             c.Passages.Select(p => new OutlineItem(p.IsSection ? "section" : "passage", p.Id, p.Name.Length > 0 ? p.Name : FirstHeading(p) ?? p.Id,
                                                    p.SectionFile ?? p.File, p.Headline, null, p.Blocks.Count)).ToList(),
             c.Sidebars.Select(s => new OutlineItem("sidebar", s.Id, s.Name, s.File, null, s.Preset, s.BlockIds.Count)).ToList(),
-            c.Loose?.Blocks.Count ?? 0)).ToList());
+            c.Loose?.Blocks.Count ?? 0, c.Part, c.Kind, c.HasText)).ToList());
 
     /// <summary>
     /// The markup of a section, passage or sidebar, block by block exactly as written, with each
@@ -32,7 +36,7 @@ public static class ProjectOutline
     /// </summary>
     public static string? Markup(SourceRepo repo, string id)
     {
-        foreach (var chapter in repo.Book.Chapters)
+        foreach (var chapter in repo.Book.All)
         {
             if (chapter.Passages.FirstOrDefault(p => p.Id == id) is { } passage)
                 return string.Join("\n\n", passage.Blocks.Select(b => Text(passage, b)));

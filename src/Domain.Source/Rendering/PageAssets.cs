@@ -104,6 +104,35 @@ public static class PageAssets
         .page.sample { margin: 0; padding: 1.2rem 1.6rem; min-height: 100vh; box-shadow: none; }
         .sample .box.box { float: none; margin: 0.4rem 0 0; }
         .sample .sample-note { font-family: system-ui, sans-serif; font-size: 0.78rem; color: #7a6a48; margin: 0 0 0.4rem; }
+        /* Front and back matter (Matt, 2026-12-26). A laid-out page keeps the printed page's shape,
+           its sections boxes stacked down it, each with its height and its text placed up or down. */
+        .matter-page { display: flex; flex-direction: column; aspect-ratio: var(--page-aspect, 8.5 / 11); width: 100%; }
+        .matter-page > .region { display: flex; flex-direction: column; min-height: 0; }
+        .matter-page > .region > :first-child { margin-top: 0; }
+        .matter-page > .region > :last-child { margin-bottom: 0; }
+        .kind-art { padding: 0; }
+        .art-placeholder { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4rem;
+                           border: 2px dashed #bfa877; border-radius: 4px; color: #7a6a48; font-family: var(--role-table-font); }
+        .art-placeholder span { font-size: 1.6rem; letter-spacing: 0.08em; text-transform: uppercase; }
+        .matter-placeholder { padding: 1rem 1.2rem; border: 1px dashed #bfa877; border-radius: 4px; color: #7a6a48; font-family: var(--role-table-font); }
+        ol.contents, ol.contents-sections { list-style: none; margin: 0; padding: 0; }
+        ol.contents-sections { padding-left: 1.6em; margin: 0.15rem 0 0.6rem; }
+        .contents-entry { margin: 0.4rem 0; }
+        .contents-row { display: flex; align-items: baseline; gap: 0.4em; color: inherit; text-decoration: none; margin: 0 !important; }
+        .contents-leader { flex: 1 1 auto; border-bottom: 1px dotted currentColor; opacity: 0.45; transform: translateY(-0.25em); min-width: 1.5em; }
+        .contents-page { min-width: 2em; text-align: right; opacity: 0.35; font-variant-numeric: tabular-nums; }
+        .covers { margin-bottom: 5rem; padding-bottom: 3rem; border-bottom: 2px dashed #bfa877; }
+        .covers-note { font-family: system-ui, sans-serif; font-size: 0.78rem; color: #7a6a48; margin: 0 0 1rem; }
+        .spine-view { margin: 1.5rem 0; }
+        .spine-view figcaption { font-family: system-ui, sans-serif; font-size: 0.78rem; color: #7a6a48; margin-bottom: 0.4rem; }
+        .spine-scroll { overflow: auto; max-width: 100%; }
+        .spine.box { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; margin: 0 auto 0 0; overflow: hidden; float: none; }
+        /* Room at the spine's ends unless the spine preset sets a padding of its own. */
+        :where(.spine-flat) { padding: 0 2rem; }
+        .spine-shelf { writing-mode: vertical-rl; margin: 0 auto; }
+        :where(.spine-shelf) { padding: 2rem 0; }
+        .spine > * { margin: 0 !important; white-space: nowrap; text-indent: 0; }
+        .matter .value, .covers .value { border-bottom: 0; }
         .flash { outline: 3px solid #e0a526; outline-offset: 3px; transition: outline-color 1.2s; }
         """;
 

@@ -8,7 +8,8 @@ namespace Domain.Source.Styling;
 /// Whether what's inside takes it (the text's font, size, color, alignment) or it stays on the box
 /// it's set on (background, border, padding, columns), as in CSS.
 /// </param>
-public sealed record FormatProp(string Key, string Label, string Type, bool PassesDown, string[]? Choices = null);
+/// <param name="PageBox">Only for a box on a laid-out page (a section of the title page or the cover): offered there and nowhere else.</param>
+public sealed record FormatProp(string Key, string Label, string Type, bool PassesDown, string[]? Choices = null, bool PageBox = false);
 
 /// <summary>
 /// Formatting overrides (Milestone 3, P6). Each level of the publication (the publication, a
@@ -24,6 +25,7 @@ public static class Formats
         new("size", "Size", "text", true),
         new("font_style", "Slant", "choice", true, ["normal", "italic"]),
         new("text_align", "Align", "choice", true, ["left", "center", "right", "justify"]),
+        new("hyphens", "Hyphens", "choice", true, ["auto", "manual", "none"]),
         new("line_height", "Line height", "text", true),
         new("color", "Text color", "color", true),
         new("background", "Background", "color", false),
@@ -34,7 +36,19 @@ public static class Formats
         new("columns", "Columns", "number", false),
         new("drop_shadow", "Drop shadow", "text", false),
         new("inner_shadow", "Inner shadow", "text", false),
+        // A box on a laid-out page (Matt, 2026-12-26: the title in "2/3 the page as a bounding box"):
+        // how much of the page's height it takes, and where its text sits in it.
+        new("height", "Height", "text", false, PageBox: true),
+        new("valign", "Vertical align", "choice", false, ["top", "middle", "bottom"], PageBox: true),
     ];
+
+    /// <summary>
+    /// A page box's height: auto (as tall as its text), fill (an even share of what the other boxes
+    /// leave), or a share of the page like 67%.
+    /// </summary>
+    public static bool IsBoxHeight(string value) =>
+        value is "auto" or "fill" || (value.EndsWith('%') && double.TryParse(value[..^1], System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out var pct) && pct is > 0 and <= 100);
 
     public static FormatProp? Find(string key) => All.FirstOrDefault(p => p.Key == key);
 
@@ -52,6 +66,8 @@ public static class Formats
         if (!Theme.IsSafeValue(value)) return $"{prop.Label} can't hold ; {{ }} < > quotes or backslashes.";
         if (prop.Type == "role" && !theme.Roles.ContainsKey(value))
             return $"There's no font role {value} (the roles are {string.Join(", ", theme.Roles.Keys)}).";
+        if (key == "height" && !IsBoxHeight(value.Trim()))
+            return "Height is auto (as tall as its text), fill (a share of what's left), or a share of the page like 67%.";
         if (prop.Type == "number" && !(int.TryParse(value, out var n) && n is >= 1 and <= 6))
             return $"{prop.Label} is a whole number from 1 to 6.";
         if (prop.Choices is { } choices && !choices.Contains(value))
@@ -75,6 +91,7 @@ public static class Formats
         Map("size", "font-size");
         Map("font_style", "font-style");
         Map("text_align", "text-align");
+        if (Rendering.ThemeCss.Hyphens(Ok("text_align"), Ok("hyphens")) is { } hy) decl.Add(hy);
         Map("line_height", "line-height");
         Map("color", "color");
         Map("background", "background");

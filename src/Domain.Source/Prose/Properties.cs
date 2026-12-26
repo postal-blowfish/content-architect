@@ -37,7 +37,7 @@ public static partial class Properties
         var book = repo.Book;
         if (id == book.Id || id == "publication")
             return new Target("publication", book.Id, book.Title.Length > 0 ? book.Title : "Domain", book.File, null, null, null, null, null);
-        foreach (var c in book.Chapters)
+        foreach (var c in book.All)
         {
             if (c.Id == id) return new Target("chapter", c.Id, c.DisplayTitle, c.File, c, null, null, null, null);
             foreach (var p in c.Passages)
@@ -137,7 +137,10 @@ public static partial class Properties
                 break;
             case "chapter":
                 Text("title", "Title", t.Chapter!.Title, false);
-                info.Add(new("Sections", t.Chapter.Passages.Count.ToString()));
+                info.Add(new("Part", Parts.Label(t.Chapter.Part)));
+                if (t.Chapter.Kind != PageKinds.Chapter) info.Add(new("Page", PageLabel(t.Chapter.Kind)));
+                if (t.Chapter.HasText) info.Add(new("Sections", t.Chapter.Passages.Count.ToString()));
+                note = PageNote(t.Chapter.Kind);
                 break;
             case "section":
                 Text("name", "Name", t.Section!.Name, false);
@@ -167,12 +170,21 @@ public static partial class Properties
         }
         if (t.File is not null && t.Block is null) info.Add(new("File", t.File));
 
+        // The book's details (its title, byline and code, the system's name and version, the
+        // copyright line), which the covers and the title page print, with the publication and
+        // with every page of the covers and front matter, so they're filled in where they show.
+        if (t.Kind == "publication" || t.Kind == "chapter" && t.Chapter!.Part is Parts.Covers or Parts.Front)
+            foreach (var rec in DetailRecords(repo))
+                foreach (var f in rec.Schema.Fields.Where(f => f.Name != "id" && f.Type is "string" or "text" && !(f.Name == "name" && rec.Schema.Type == "legal")))
+                    fields.Add(new($"record:{rec.Id}:{f.Name}", DetailLabel(rec, f.Name), "text", null, rec.Get(f.Name), null, null, true, false, "details"));
+
         bool owns = t.Kind is "publication" or "chapter" or "section" or "sidebar";
         bool shows = owns || t.Kind is "paragraph" or "list" or "table";
         if (shows)
         {
             var (levels, own) = Chain(repo, t);
-            foreach (var prop in Formats.All)
+            bool pageBox = t.Kind == "section" && t.Chapter is { } pc && PageKinds.LaidOut.Contains(pc.Kind);
+            foreach (var prop in Formats.All.Where(p => !p.PageBox || pageBox))
             {
                 // Box properties stay on the box they're set on: only the item and its preset count.
                 var reach = prop.PassesDown ? levels : levels.Take(own).ToList();
@@ -197,6 +209,45 @@ public static partial class Properties
         return new ItemProps(t.Kind, t.Id, t.Name, t.File, info, fields, note, preset);
     }
 
+    /// <summary>The types whose records are the book's details, in the order the panel lists them.</summary>
+    static readonly string[] DetailTypes = ["product", "ruleset", "legal"];
+
+    static IEnumerable<Data.Record> DetailRecords(SourceRepo repo) =>
+        DetailTypes.SelectMany(type => repo.Data.OfType(type));
+
+    static string DetailLabel(Data.Record rec, string field) =>
+        (rec.Schema.Type, field) switch
+        {
+            ("product", "name") => "Book title",
+            ("ruleset", "name") => "System name",
+            (_, "name") => rec.Schema.Label,
+            _ => $"{rec.Schema.Label} {field.Replace('_', ' ')}",
+        };
+
+    static string PageLabel(string kind) => kind switch
+    {
+        PageKinds.Page => "a laid-out page",
+        PageKinds.Art => "full-page art",
+        PageKinds.Contents => "table of contents",
+        PageKinds.Glossary => "glossary",
+        PageKinds.Index => "index",
+        PageKinds.Cover => "front cover",
+        PageKinds.Spine => "spine",
+        _ => kind,
+    };
+
+    static string? PageNote(string kind) => kind switch
+    {
+        PageKinds.Page => "One printed page. Each section is a box on it: pick one to set its Height (auto, fill, or a share like 67%) and its Vertical align.",
+        PageKinds.Cover => "The front cover, drawn in the cover preset. Each section is a box on it, with a Height and Vertical align like the title page's.",
+        PageKinds.Spine => "The spine, drawn lying flat and standing on a shelf in the preview. Its paragraphs are its text areas, in order along the spine; the spine preset sets its colors, font and thickness.",
+        PageKinds.Art => "A full page of art. A box saying where the art goes stands in until there's art to place.",
+        PageKinds.Contents => "Built from the chapters and their sections every time the page is drawn, with a place for each page number. The numbers come with the print renderer (docs/LATER.md).",
+        PageKinds.Glossary => "Built from every glossary entry the text links to, grouped by kind. Entries are edited in the Records tab.",
+        PageKinds.Index => "A placeholder for now. The index is planned for later (docs/LATER.md).",
+        _ => null,
+    };
+
     static string Label(string kind) => kind switch
     {
         "publication" => "Publication",
@@ -218,6 +269,16 @@ public static partial class Properties
         var t = Find(repo, id) ?? throw new BlockEditException($"There's nothing with the ID {id}.");
         var path = t.File is null ? null : Path.Combine(root, t.File);
         if (value is not null) value = value.Trim();
+
+        if (key.StartsWith("record:"))
+        {
+            var parts = key.Split(':');
+            if (parts.Length != 3 || !repo.Data.TryGet(parts[1], out var rec) || !DetailTypes.Contains(rec.Schema.Type))
+                throw new BlockEditException($"{key} isn't one of the book's details.");
+            if (parts[2] == "name" && value is not { Length: > 0 }) throw new BlockEditException($"{rec.Schema.Label} can't be empty.");
+            Data.RecordEditor.Set(root, rec.Id, parts[2], value is { Length: > 0 } ? value : null);
+            return $"{DetailLabel(rec, parts[2])} set to {value}";
+        }
 
         if (Formats.Find(key) is { } prop)
         {

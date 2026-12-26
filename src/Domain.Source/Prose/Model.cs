@@ -151,6 +151,72 @@ public sealed class Chapter
     public bool UsesSections => ParagraphsFile is not null;
     /// <summary>The chapter's formatting overrides, from chapter.yaml's format: map.</summary>
     public Dictionary<string, string> Format { get; init; } = new();
+    /// <summary>
+    /// Which part of the publication it's in (<see cref="Parts"/>): the covers, the front matter,
+    /// the main chapters, or the back matter. Set by the list in publication.yaml that names it.
+    /// </summary>
+    public string Part { get; init; } = Parts.Main;
+    /// <summary>What it draws (<see cref="PageKinds"/>), from chapter.yaml's kind: (chapter when left out).</summary>
+    public string Kind { get; init; } = PageKinds.Chapter;
+    /// <summary>chapter.yaml's other fields (art:, note:), for kinds that read them.</summary>
+    public Dictionary<string, object?> Fields { get; init; } = new();
+    public bool IsMain => Part == Parts.Main;
+    /// <summary>A page drawn from the project rather than written: the contents, glossary and index.</summary>
+    public bool IsGenerated => PageKinds.Generated.Contains(Kind);
+    /// <summary>Whether it has text of its own to write in: every kind but the drawn ones and the art page.</summary>
+    public bool HasText => !IsGenerated && Kind != PageKinds.Art;
+}
+
+/// <summary>
+/// The parts of a publication, each a list in publication.yaml, in this order (Matt, 2026-12-26):
+/// the covers (front cover and spine, previewed only), the front matter (inside cover, title page,
+/// contents), the chapters, and the back matter (appendices, glossary, index, credits). Front and
+/// back matter are edited apart from the chapters, as Scrivener keeps them.
+/// </summary>
+public static class Parts
+{
+    public const string Covers = "covers";
+    public const string Front = "front";
+    public const string Main = "chapters";
+    public const string Back = "back";
+    /// <summary>The publication.yaml list for each part, in reading order (the list's key is the part's name).</summary>
+    public static readonly string[] All = [Covers, Front, Main, Back];
+
+    public static string Label(string part) => part switch
+    {
+        Covers => "Covers",
+        Front => "Front matter",
+        Back => "Back matter",
+        _ => "Chapters",
+    };
+}
+
+/// <summary>
+/// What a chapter folder draws, from chapter.yaml's kind:. A chapter flows like any chapter; a page
+/// is one printed page, its sections the boxes laid out on it (the title page, the credits); the
+/// rest are drawn from the project.
+/// </summary>
+public static class PageKinds
+{
+    public const string Chapter = "chapter";
+    public const string Page = "page";
+    /// <summary>A full page of art (the inside cover); a box saying where it goes until there's art.</summary>
+    public const string Art = "art";
+    /// <summary>The table of contents, built from the chapters and their sections.</summary>
+    public const string Contents = "contents";
+    /// <summary>The glossary: every glossary entry the text links to.</summary>
+    public const string Glossary = "glossary";
+    /// <summary>The index: a placeholder until the index is built (docs/LATER.md).</summary>
+    public const string Index = "index";
+    /// <summary>The front cover, laid out like a page, in the cover preset.</summary>
+    public const string Cover = "cover";
+    /// <summary>The spine: its paragraphs drawn along it, lying flat and standing on a shelf.</summary>
+    public const string Spine = "spine";
+
+    public static readonly string[] All = [Chapter, Page, Art, Contents, Glossary, Index, Cover, Spine];
+    public static readonly string[] Generated = [Contents, Glossary, Index];
+    /// <summary>Kinds drawn as one page whose sections are boxes with a height and a vertical alignment.</summary>
+    public static readonly string[] LaidOut = [Page, Cover];
 }
 
 public sealed class Book
@@ -161,5 +227,8 @@ public sealed class Book
     public string File { get; init; } = "text/publication.yaml";
     /// <summary>The publication's formatting overrides, from publication.yaml's format: map.</summary>
     public Dictionary<string, string> Format { get; init; } = new();
-    public List<Chapter> Chapters { get; } = new();
+    /// <summary>Every chapter folder in reading order: the covers, the front matter, the chapters and the back matter.</summary>
+    public List<Chapter> All { get; } = new();
+    /// <summary>The main chapters only, in order (not the covers, front or back matter).</summary>
+    public List<Chapter> Chapters => All.Where(c => c.IsMain).ToList();
 }

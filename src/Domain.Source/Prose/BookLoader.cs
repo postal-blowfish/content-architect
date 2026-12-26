@@ -32,9 +32,12 @@ public static class BookLoader
         var map = Yaml.TryLoadFile(bookPath, bookRel, diags) ?? new();
         if (File.Exists(Path.Combine(root, "text", "publication.yaml")) && File.Exists(Path.Combine(root, "text", "book.yaml")))
             diags.Warn("text/book.yaml", 0, "text/publication.yaml replaces book.yaml, so this file is ignored.");
+        foreach (var key in map.Keys.Where(k => k is not ("id" or "title" or "format") && !Parts.All.Contains(k) && map[k] is List<object?>))
+            diags.Warn(bookRel, 0, $"{key}: isn't one of the publication's parts ({string.Join(", ", Parts.All)}), so its folders aren't loaded.");
         var book = new Book { Id = map.Str("id") ?? "book", Title = map.Str("title") ?? "", File = bookRel, Format = Formats.Of(map) };
 
-        foreach (var folder in map.StrList("chapters"))
+        foreach (var part in Parts.All)
+        foreach (var folder in map.StrList(part))
         {
             var dir = Path.Combine(root, "text", folder);
             var chapterPath = Path.Combine(dir, "chapter.yaml");
@@ -48,6 +51,9 @@ public static class BookLoader
             if (cm is null) continue;
 
             int? number = int.TryParse(cm.Str("number"), out var n) ? n : null;
+            var kind = cm.Str("kind") ?? PageKinds.Chapter;
+            if (!PageKinds.All.Contains(kind))
+                diags.Error(chapterRel, 0, $"kind {kind} isn't one of {string.Join(", ", PageKinds.All)}.");
             bool sections = cm.ContainsKey("sections");
             if (sections && cm.ContainsKey("passages"))
                 diags.Error(chapterRel, 0, "A chapter lists either sections or passages, not both.");
@@ -60,13 +66,17 @@ public static class BookLoader
                 File = chapterRel,
                 ParagraphsFile = sections ? Paths.Rel(root, Path.Combine(dir, ParagraphsFile)) : null,
                 Format = Formats.Of(cm),
+                Part = part,
+                Kind = kind,
+                Fields = cm,
             };
             if (cm.Str("id") is null) diags.Error(chapterRel, 0, "Chapter has no id.");
             if (cm.Str("title") is null) diags.Error(chapterRel, 0, "Chapter has no title.");
 
+            if (!chapter.HasText) { book.All.Add(chapter); continue; }   // drawn from the project: no text of its own
             if (sections) LoadSections(root, dir, chapter, cm.StrList("sections"), diags);
             else LoadPassages(root, dir, chapter, cm.StrList("passages"), diags);
-            book.Chapters.Add(chapter);
+            book.All.Add(chapter);
         }
         return book;
     }

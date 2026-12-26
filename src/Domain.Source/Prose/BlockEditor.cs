@@ -27,7 +27,7 @@ public static partial class BlockEditor
     /// <summary>The blocks of a section (or of a sidebar) in order, a section's sidebars with their blocks inside.</summary>
     public static List<EditorBlock> Blocks(SourceRepo repo, string ownerId)
     {
-        foreach (var c in repo.Book.Chapters.Where(c => c.UsesSections))
+        foreach (var c in repo.Book.All.Where(c => c.UsesSections))
             foreach (var p in c.Passages)
                 if (p.Blocks.FirstOrDefault(b => b.Id == ownerId) is Container { IdLine: < 0 } box)
                     return box.Children.Select(b => Describe(p, b, ownerId)).ToList();
@@ -43,7 +43,7 @@ public static partial class BlockEditor
             list.Add((r.Id, r.Name, r.Has("symbol") ? "symbol" : r.Schema.Type));
         foreach (var (alias, target) in repo.Data.Aliases)
             list.Add((alias, $"{(repo.Data.TryGet(target, out var t) ? t.Name : target)} (alias of {target})", "alias"));
-        foreach (var c in repo.Book.Chapters)
+        foreach (var c in repo.Book.All)
             foreach (var p in c.Passages)
             {
                 list.Add((p.Id, p.Name.Length > 0 ? p.Name : p.Id, "section"));
@@ -181,7 +181,7 @@ public static partial class BlockEditor
         var text = string.Join("\n", at.Passage.Lines[(at.Block.Line - 1)..(at.Block.EndLine + 1)]);
         RemoveText(at.Passage, [at.Block]);
         repo = SourceRepo.Load(root);
-        chapter = repo.Book.Chapters.Single(c => c.Id == chapter.Id);
+        chapter = repo.Book.All.Single(c => c.Id == chapter.Id);
         anchor = afterId is null ? null : Locate(repo, afterId);
         var first = afterId is null ? Owner(repo, ownerId).Blocks.FirstOrDefault(b => b.Id != id) : null;
         InsertText(repo, chapter, anchor?.Block ?? first, before: anchor is null, text);
@@ -193,7 +193,7 @@ public static partial class BlockEditor
 
     static (Chapter, Passage) Section(SourceRepo repo, string sectionId)
     {
-        foreach (var c in repo.Book.Chapters)
+        foreach (var c in repo.Book.All)
             if (c.Passages.FirstOrDefault(p => p.Id == sectionId) is { } p)
             {
                 if (!p.IsSection) throw new BlockEditException($"{sectionId} is in the old passage layout; run domainsrc migrate first.");
@@ -204,7 +204,7 @@ public static partial class BlockEditor
 
     static Place Locate(SourceRepo repo, string id)
     {
-        foreach (var c in repo.Book.Chapters.Where(c => c.UsesSections))
+        foreach (var c in repo.Book.All.Where(c => c.UsesSections))
             foreach (var p in c.Passages)
                 foreach (var b in p.Blocks)
                 {
@@ -218,7 +218,7 @@ public static partial class BlockEditor
     /// <summary>A section or sidebar to put blocks in: its chapter, its list file and its current blocks.</summary>
     static (Chapter Chapter, string File, List<Block> Blocks) Owner(SourceRepo repo, string ownerId)
     {
-        foreach (var c in repo.Book.Chapters.Where(c => c.UsesSections))
+        foreach (var c in repo.Book.All.Where(c => c.UsesSections))
         {
             if (c.Passages.FirstOrDefault(p => p.Id == ownerId) is { } p)
                 return (c, Path.Combine(repo.Root, p.SectionFile!), p.Blocks);

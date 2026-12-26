@@ -138,6 +138,11 @@ public static class AppPage
   .bx-shadow-name { font-size: 0.75rem; color: #7a6a48; }
   .bx-shadows .bx-add { all: unset; cursor: pointer; font-size: 0.75rem; color: #2c64a8; padding: 0.1rem 0.3rem; border-radius: 3px; }
   .bx-shadows .bx-add:hover { background: #efe4c4; }
+  #tree details.part { margin: 0.35rem 0 0.6rem; }
+  #tree .part-head { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #7a6a48; }
+  #tree details.part > details, #tree details.part > .page-row { margin-left: 0.7rem; }
+  #tree .page-row { margin: 0.15rem 0 0.35rem; }
+  #tree .page-row .chap { font-weight: 600; }
   #tree .pub { all: unset; display: block; font-weight: 600; margin: 0 0 0.3rem 0; padding: 0.1rem 0.2rem; border-radius: 3px; cursor: pointer; }
   #tree .pub:hover { background: #efe4c4; }
   #tree .pub.on { background: #7a2e1c; color: #fff; }
@@ -342,6 +347,7 @@ public static class AppPage
     b.dataset.kind = s.kind; b.dataset.id = s.id;
     return el('li', {}, [b]);
   }
+  var treeClosed = {};
   function renderTree() {
     var tree = $('tree');
     tree.textContent = '';
@@ -349,9 +355,33 @@ public static class AppPage
       onclick: function () { props.show(project.id); renderTree(); } });
     pub.dataset.kind = 'publication'; pub.dataset.id = project.id;
     tree.appendChild(pub);
+    // The covers, front matter and back matter each sit in a group of their own, apart from the
+    // chapters (Matt, 2026-12-26: "editable and distinct away from the main project, kind of like
+    // Scrivener"). A page drawn from the project (contents, glossary, index, the art page) has no
+    // sections; picking it shows what it is and scrolls the preview to it.
+    var partLabels = { covers: 'Covers', front: 'Front matter', back: 'Back matter' };
+    var lastPart = null, holder = tree;
     project.chapters.forEach(function (c) {
+      var part = c.part || 'chapters';
+      if (part !== lastPart) {
+        lastPart = part;
+        if (partLabels[part]) {
+          var group = el('details', { className: 'part part-' + part, open: !(treeClosed[part]) });
+          group.addEventListener('toggle', function () { treeClosed[part] = !group.open; });
+          group.appendChild(el('summary', { className: 'part-head', textContent: partLabels[part] }));
+          tree.appendChild(group);
+          holder = group;
+        } else holder = tree;
+      }
+      if (c.hasText === false) {
+        var page = el('button', { className: 'chap page' + (props.current() === c.id ? ' on' : ''), textContent: c.title, title: c.file + ' (drawn from the project)',
+          onclick: function () { props.show(c.id); renderTree(); scrollPreview(c.id); } });
+        page.dataset.kind = 'chapter'; page.dataset.id = c.id;
+        holder.appendChild(el('div', { className: 'page-row' }, [page]));
+        return;
+      }
       var name = el('button', { className: 'chap' + (props.current() === c.id ? ' on' : ''), textContent: (c.number != null ? c.number + ': ' : '') + c.title, title: c.file,
-        onclick: function (ev) { ev.preventDefault(); props.show(c.id); renderTree(); } });
+        onclick: function (ev) { ev.preventDefault(); props.show(c.id); renderTree(); scrollPreview(c.id); } });
       name.dataset.kind = 'chapter'; name.dataset.id = c.id;
       var d = el('details', { open: true }, [el('summary', {}, [name])]);
       d.appendChild(el('ul', {}, c.sections.map(entry)));
@@ -360,7 +390,7 @@ public static class AppPage
         d.appendChild(el('ul', {}, c.sidebars.map(entry)));
       }
       if (c.unplaced) d.appendChild(el('div', { className: 'warn', textContent: c.unplaced + ' block(s) in no section yet; run check to place them.' }));
-      tree.appendChild(d);
+      holder.appendChild(d);
     });
   }
 
@@ -452,6 +482,9 @@ public static class AppPage
       var format = d.fields.filter(function (f) { return f.group === 'format'; });
       if (item.length) { body.appendChild(el('h3', { textContent: 'Properties' })); item.forEach(function (f) { body.appendChild(row(f, d)); }); }
       if (format.length) { body.appendChild(el('h3', { textContent: 'Format' })); format.forEach(function (f) { body.appendChild(row(f, d)); }); }
+      // The book's details: what the covers, spine and title page print, saved in its records.
+      var details = d.fields.filter(function (f) { return f.group === 'details'; });
+      if (details.length) { body.appendChild(el('h3', { textContent: 'Book details', title: 'What the covers, the spine and the title page print. Saved in data/products, data/rulesets and data/legal.' })); details.forEach(function (f) { body.appendChild(row(f, d)); }); }
       if (d.note) body.appendChild(el('div', { className: 'note', textContent: d.note }));
       if (d.preset && typeof presets !== 'undefined') presets.follow(d.preset);
     }
@@ -1695,6 +1728,9 @@ public static class AppPage
       dialog({ title: 'Delete ' + chapter.title, intro: 'Only a chapter with nothing written in it can be deleted here; one with text says so and stays.',
         ok: 'Delete it', onOk: function () { return arrange({ action: 'delete-chapter', id: chapter.id }); } });
     }
+    function addMatter() {
+      return arrange({ action: 'add-matter' }).catch(function (e) { status(e.message); });
+    }
     function move(kind, id, delta) {
       return arrange({ action: kind === 'chapter' ? 'move-chapter' : 'move-section', id: id, delta: String(delta) }).catch(function (e) { status(e.message); });
     }
@@ -1790,6 +1826,7 @@ public static class AppPage
           ['Move chapter up', function () { move('chapter', ch.id, -1); }, null, !ch],
           ['Move chapter down', function () { move('chapter', ch.id, 1); }, null, !ch],
           ['Delete an empty chapter\u2026', function () { deleteChapter(ch); }, null, !ch], '-',
+          ['Add the standard front and back matter', addMatter], '-',
           ['note', 'Tip: right-click a chapter or section in the project tree for the same choices.']];
         case 'import': return [['From another project\u2026', importFrom], '-',
           ['note', 'Presets, symbols, rules (record types with their records) and aliases. New presets can also be made in the Format tab, and symbols in its Glossary tab.']];
@@ -1810,7 +1847,7 @@ public static class AppPage
         if (it === '-') { m.appendChild(el('hr')); return; }
         if (it[0] === 'note') { m.appendChild(el('div', { className: 'note', textContent: it[1] })); return; }
         if (it[0] === 'head') { m.appendChild(el('div', { className: 'head', textContent: it[1] })); return; }
-        var b = el('button', { disabled: !!it[3], onclick: function () { hide(); it[1](); } }, [it[2] ? el('span', { className: 'key', textContent: it[2] }) : null, it[0]]);
+        var b = el('button', { disabled: !!it[3] || !it[1], onclick: function () { hide(); if (it[1]) it[1](); } }, [it[2] ? el('span', { className: 'key', textContent: it[2] }) : null, it[0]]);
         m.appendChild(b);
       });
       m.style.left = x + 'px'; m.style.top = y + 'px';
@@ -1845,9 +1882,11 @@ public static class AppPage
       if (kind === 'publication') list = [['Rename\u2026', function () { rename('publication', id, project.title); }], ['New chapter\u2026', function () { newChapter(null); }]];
       if (kind === 'chapter') {
         var c = project.chapters.filter(function (x) { return x.id === id; })[0];
-        list = [['Rename\u2026', function () { rename('chapter', c.id, c.title); }], ['New section at the end\u2026', function () { newSection(c, null); }],
-                ['New chapter after this\u2026', function () { newChapter(c); }], '-',
-                ['Move up', function () { move('chapter', c.id, -1); }], ['Move down', function () { move('chapter', c.id, 1); }], '-',
+        var part = c.part || 'chapters', where = part === 'chapters' ? 'chapter' : 'page';
+        list = [['Rename\u2026', function () { rename('chapter', c.id, c.title); }],
+                ['New section at the end\u2026', c.hasText === false || c.kind === 'spine' && c.sections.length ? null : function () { newSection(c, null); }],
+                [part === 'back' ? 'New appendix or page after this\u2026' : 'New chapter after this\u2026', part === 'chapters' || part === 'back' ? function () { newChapter(c); } : null], '-',
+                ['Move ' + where + ' up', function () { move('chapter', c.id, -1); }], ['Move ' + where + ' down', function () { move('chapter', c.id, 1); }], '-',
                 ['Delete if empty\u2026', function () { deleteChapter(c); }]];
       }
       if (kind === 'section') {

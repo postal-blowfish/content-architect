@@ -51,7 +51,7 @@ public class SectionTests
             :::
             """.Replace("            ", ""));
         var pub = Path.Combine(root, BookLoader.PublicationPath(root)!);
-        File.AppendAllText(pub, "  - ch09-old\n");
+        YamlLines.InsertInList(pub, "chapters", "ch09-old", "ch03-marshall");
         return root;
     }
 

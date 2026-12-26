@@ -39,7 +39,7 @@ public class BundleTests
     [Fact]
     public void The_prose_tree_is_keyed_by_id()
     {
-        var chapters = Bundle()["prose"]!["chapters"]!.AsArray();
+        var chapters = Bundle()["prose"]!["chapters"]!.AsArray().Where(c => c!["part"] is null).ToList();
         Assert.Equal(["chapter.branching", "chapter.essence", "chapter.marshall"], chapters.Select(c => (string)c!["id"]!));
         var powers = chapters[2]!["passages"]!.AsArray().Single(p => (string)p!["id"]! == "passage.marshall.powers")!;
         var heading = powers["blocks"]![0]!;

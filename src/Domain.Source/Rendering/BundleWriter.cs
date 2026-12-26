@@ -37,18 +37,22 @@ public static class BundleWriter
         }
 
         var chapters = new JsonArray();
-        foreach (var ch in repo.Book.Chapters)
+        foreach (var ch in repo.Book.All)
         {
             var passages = new JsonArray();
             foreach (var p in ch.Passages)
                 passages.Add(new JsonObject { ["id"] = p.Id, ["blocks"] = Blocks(p.Blocks) });
-            chapters.Add(new JsonObject
+            var chapter = new JsonObject
             {
                 ["id"] = ch.Id,
                 ["number"] = ch.Number,
                 ["title"] = ch.Title,
                 ["passages"] = passages,
-            });
+            };
+            // Front and back matter and the covers say where they belong and what they draw.
+            if (!ch.IsMain) chapter["part"] = ch.Part;
+            if (ch.Kind != PageKinds.Chapter) chapter["kind"] = ch.Kind;
+            chapters.Add(chapter);
         }
 
         return new JsonObject

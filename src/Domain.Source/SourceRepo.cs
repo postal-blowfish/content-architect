@@ -25,5 +25,5 @@ public sealed class SourceRepo
         return new SourceRepo { Root = root, Data = data, Theme = theme, Book = book, LoadDiagnostics = diags };
     }
 
-    public IEnumerable<Passage> Passages => Book.Chapters.SelectMany(c => c.Passages);
+    public IEnumerable<Passage> Passages => Book.All.SelectMany(c => c.Passages);
 }

@@ -88,7 +88,7 @@ public static partial class Aliases
     {
         if (repo.Data.Aliases.Count == 0) yield break;
         var files = repo.Passages.Select(p => p.FullPath)
-            .Concat(repo.Book.Chapters.Where(c => c.Loose is not null).Select(c => c.Loose!.FullPath))
+            .Concat(repo.Book.All.Where(c => c.Loose is not null).Select(c => c.Loose!.FullPath))
             .Concat(repo.Data.Records.Values.Select(r => Path.Combine(repo.Root, r.File)));
         foreach (var f in files.Distinct()) yield return f;
     }

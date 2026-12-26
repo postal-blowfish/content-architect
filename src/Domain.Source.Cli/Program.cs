@@ -24,6 +24,7 @@ const string Usage = """
                                                    the editor window shows the same thing
       domainsrc format [--root DIR] [--port N]     open the format editor for theme.yaml presets
                        [--no-open]
+      domainsrc matter [--root DIR]                add the standard covers, front matter and back matter a project lacks
       domainsrc migrate [--root DIR]               move passage files to the chapter layout: paragraphs.txt
                                                    plus section and sidebar files, keeping every ID
 
@@ -63,6 +64,18 @@ switch (command)
             return 1;
         }
         return Commands.Notes(root, revs[0], revs.ElementAtOrDefault(1), Opt("--title"));
+    case "matter":
+        try
+        {
+            var added = Domain.Source.Projects.MatterMaker.AddStandard(root);
+            Console.WriteLine(added.Count == 0 ? "The project already has the standard covers, front matter and back matter." : "Added: " + string.Join("; ", added) + ".");
+            return Commands.Check(root, fix: false);
+        }
+        catch (InvalidOperationException ex)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return 1;
+        }
     case "migrate":
         try
         {
@@ -244,8 +257,8 @@ namespace Domain.Source.Cli
         static int Summary(DiagnosticBag diags, SourceRepo repo)
         {
             var passages = repo.Passages.Count();
-            var kind = repo.Book.Chapters.All(c => c.UsesSections) ? "sections" : "passages";
-            Console.WriteLine($"{repo.Data.Records.Count} records, {repo.Book.Chapters.Count} chapters, {passages} {kind}: " +
+            var kind = repo.Book.All.Where(c => c.HasText).All(c => c.UsesSections) ? "sections" : "passages";
+            Console.WriteLine($"{repo.Data.Records.Count} records, {repo.Book.Chapters.Count} chapters, {repo.Book.All.Count(c => !c.IsMain)} cover, front and back pages, {passages} {kind}: " +
                               $"{diags.ErrorCount} error(s), {diags.WarningCount} warning(s).");
             return diags.HasErrors ? 1 : 0;
         }

@@ -24,6 +24,11 @@ public sealed class HtmlOptions
     public string? Context { get; init; }
     /// <summary>Hold the page to one reading theme ("light", "dark"); null lets the reader's device choose.</summary>
     public string? Scheme { get; init; }
+    /// <summary>
+    /// Draw the covers (front cover and spine) above the book: the editor's preview does, so they
+    /// can be seen while they're styled. A built book leaves them out, since they aren't pages of it.
+    /// </summary>
+    public bool Covers { get; init; }
 }
 
 /// <summary>Renders the prose tree as one screen HTML page, drawing references from the data records.</summary>
@@ -52,8 +57,35 @@ public sealed class HtmlRenderer
     public string Page(HtmlOptions options)
     {
         var body = new StringBuilder();
-        foreach (var chapter in repo.Book.Chapters) RenderChapter(chapter, body);
-        RenderGlossary(body);
+        var book = repo.Book;
+        if (options.Covers && book.All.Any(c => c.Part == Parts.Covers))
+        {
+            body.Append("<section class=\"covers\" id=\"covers\">\n<p class=\"covers-note\">The covers: shown here while you style them, and left out of the built book.</p>\n");
+            foreach (var c in book.All.Where(c => c.Part == Parts.Covers)) RenderMatter(c, body);
+            body.Append("</section>\n");
+        }
+        foreach (var chapter in book.All.Where(c => c.Part == Parts.Front)) RenderMatter(chapter, body);
+        foreach (var chapter in book.Chapters) RenderChapter(chapter, body);
+        // The back matter's glossary lists what the whole book links to, its own pages included, so
+        // it's drawn last and put back in its place.
+        var back = book.All.Where(c => c.Part == Parts.Back).ToList();
+        var drawn = back.Select(c =>
+        {
+            if (c.Kind == PageKinds.Glossary) return "";
+            var html = new StringBuilder();
+            RenderMatter(c, html);
+            return html.ToString();
+        }).ToList();
+        for (int i = 0; i < back.Count; i++)
+        {
+            if (back[i].Kind != PageKinds.Glossary) continue;
+            var html = new StringBuilder();
+            RenderMatter(back[i], html);
+            drawn[i] = html.ToString();
+        }
+        foreach (var d in drawn) body.Append(d);
+        // A publication with no glossary page of its own still gets one at its end.
+        if (back.All(c => c.Kind != PageKinds.Glossary)) RenderGlossary(body);
         var title = repo.Book.Title.Length > 0 ? repo.Book.Title : "Domain";
         return Document(title, "page", SymbolDefs() + body, options, StyleAttr(repo.Book.Format));
     }
@@ -152,10 +184,11 @@ public sealed class HtmlRenderer
         public string Section = "";
     }
 
-    void RenderChapter(Chapter chapter, StringBuilder html)
+    void RenderChapter(Chapter chapter, StringBuilder html, string extraClass = "")
     {
-        var state = new ChapterState();
-        html.Append($"<section class=\"chapter\" id=\"{Attr(chapter.Id)}\"{StyleAttr(chapter.Format)}>\n");
+        // Only a main chapter opens with a drop word; an appendix reads like a chapter without one.
+        var state = new ChapterState { DropWordDone = !chapter.IsMain };
+        html.Append($"<section class=\"chapter{extraClass}\" id=\"{Attr(chapter.Id)}\"{StyleAttr(chapter.Format)}>\n");
         html.Append($"<h1 class=\"title\"><span class=\"title-fit\">{Enc(chapter.DisplayTitle)}</span></h1>\n");
         foreach (var passage in chapter.Passages)
         {
@@ -170,6 +203,130 @@ public sealed class HtmlRenderer
             html.Append("</div>\n");
         }
         foreach (var (note, section) in state.EndNotes) RenderContainer(note, html, state, section);
+        html.Append("</section>\n");
+    }
+
+    // ---- Front and back matter, and the covers ----------------------------------------
+
+    /// <summary>A chapter folder of the covers, front or back matter, drawn as its kind says.</summary>
+    void RenderMatter(Chapter chapter, StringBuilder html)
+    {
+        var id = Attr(chapter.Id);
+        var style = StyleAttr(chapter.Format);
+        var kind = Attr(chapter.Kind);
+        switch (chapter.Kind)
+        {
+            case PageKinds.Chapter:
+                RenderChapter(chapter, html, " matter kind-chapter");
+                break;
+            case PageKinds.Page or PageKinds.Cover:
+            {
+                var box = chapter.Kind == PageKinds.Cover ? " box preset-cover" : "";
+                html.Append($"<section class=\"chapter matter matter-page kind-{kind}{box}\" id=\"{id}\"{style}>\n");
+                var state = new ChapterState { DropWordDone = true };
+                foreach (var region in chapter.Passages)
+                {
+                    state.Section = region.Id;
+                    var css = string.Join("; ", new[] { RegionCss(region.Format), Formats.Css(theme, region.Format) }.Where(x => x.Length > 0));
+                    html.Append($"<div class=\"passage region\" id=\"{Attr(region.Id)}\" style=\"{Attr(css)}\">\n");
+                    if (region.Headline is { } headline) html.Append($"<h2 class=\"headline\">{Inlines(InlineParser.Parse(headline))}</h2>\n");
+                    RenderBlocks(region.Blocks, html, state, inContainer: false);
+                    html.Append("</div>\n");
+                }
+                html.Append("</section>\n");
+                break;
+            }
+            case PageKinds.Art:
+                html.Append($"<section class=\"chapter matter matter-page kind-art\" id=\"{id}\"{style}>\n" +
+                            $"<div class=\"art-placeholder\"><span>Insert art</span><small>{Enc(chapter.Title)}: a full page</small></div>\n</section>\n");
+                break;
+            case PageKinds.Spine:
+                RenderSpine(chapter, html);
+                break;
+            case PageKinds.Contents:
+                html.Append($"<section class=\"chapter matter kind-contents\" id=\"{id}\"{style}>\n");
+                html.Append($"<h1 class=\"title\"><span class=\"title-fit\">{Enc(chapter.Title)}</span></h1>\n<ol class=\"contents\">\n");
+                foreach (var c in repo.Book.All.Where(c => c.IsMain || c.Part == Parts.Back))
+                {
+                    html.Append($"<li class=\"contents-entry\">{ContentsRow(c.Id, c.DisplayTitle, "contents-chapter")}");
+                    var sections = c.Passages.Where(p => p.IsSection && p.Name.Length > 0).ToList();
+                    if (c.Kind == PageKinds.Chapter && sections.Count > 0)
+                    {
+                        html.Append("\n<ol class=\"contents-sections\">\n");
+                        foreach (var p in sections) html.Append($"<li>{ContentsRow(p.Id, p.Name, "contents-section")}</li>\n");
+                        html.Append("</ol>\n");
+                    }
+                    html.Append("</li>\n");
+                }
+                html.Append("</ol>\n</section>\n");
+                break;
+            case PageKinds.Glossary:
+                html.Append($"<section class=\"chapter matter kind-glossary\" id=\"{id}\"{style}>\n");
+                html.Append($"<h1 class=\"title\"><span class=\"title-fit\">{Enc(chapter.Title)}</span></h1>\n<div class=\"glossary\" id=\"glossary\">\n");
+                if (glossary.Count == 0)
+                    html.Append("<p class=\"matter-placeholder\">No entries yet. Every glossary entry the text links to is listed here.</p>\n");
+                GlossaryEntries(glossary, html);
+                html.Append("</div>\n</section>\n");
+                break;
+            case PageKinds.Index:
+                html.Append($"<section class=\"chapter matter kind-index\" id=\"{id}\"{style}>\n");
+                html.Append($"<h1 class=\"title\"><span class=\"title-fit\">{Enc(chapter.Title)}</span></h1>\n" +
+                            "<p class=\"matter-placeholder\">The index goes here. It's planned for later: a list of suggested words to keep or delete, then a search of the text that fills in where each one is found.</p>\n</section>\n");
+                break;
+        }
+    }
+
+    /// <summary>
+    /// One line of the table of contents: the name, a dotted leader, and the page number's place.
+    /// The number comes with the print renderer, so it's an empty slot until then.
+    /// </summary>
+    static string ContentsRow(string target, string name, string preset) =>
+        $"<a class=\"contents-row preset-{preset}\" href=\"#{Attr(target)}\"><span class=\"contents-name\">{Enc(name)}</span>" +
+        "<span class=\"contents-leader\" aria-hidden=\"true\"></span><span class=\"contents-page\" title=\"Page numbers come with the print renderer\">00</span></a>";
+
+    /// <summary>A page box's height and vertical alignment, as flex settings in the page's column.</summary>
+    static string RegionCss(IReadOnlyDictionary<string, string> format)
+    {
+        var height = format.GetValueOrDefault("height")?.Trim();
+        var flex = height switch
+        {
+            "auto" => "flex: 0 0 auto",
+            { } h when h.EndsWith('%') && Formats.IsBoxHeight(h) => $"flex: 0 0 {h}",
+            _ => "flex: 1 1 0",
+        };
+        var justify = format.GetValueOrDefault("valign")?.Trim() switch
+        {
+            "middle" => "center",
+            "bottom" => "flex-end",
+            _ => "flex-start",
+        };
+        return $"{flex}; justify-content: {justify}";
+    }
+
+    /// <summary>
+    /// The spine twice: lying flat with the cover up, its text running left to right, and standing
+    /// on a shelf, the same text turned to run top to bottom. Its paragraphs are its text areas,
+    /// in order along it; its length is the hardcover page's height and its thickness the spine
+    /// preset's width.
+    /// </summary>
+    void RenderSpine(Chapter chapter, StringBuilder html)
+    {
+        var length = Display.Context(theme, "hardcover")?.Height is { } h ? $"{h}px" : "11in";
+        var thickness = theme.Presets.GetValueOrDefault("spine")?.Get("width") is { Length: > 0 } w && Theme.IsSafeValue(w) ? w : "1in";
+        var areas = new StringBuilder();
+        var state = new ChapterState { DropWordDone = true };
+        foreach (var p in chapter.Passages) RenderBlocks(p.Blocks, areas, state, inContainer: true);
+        var own = Formats.Css(theme, chapter.Format);
+        string Style(string width, string height) => $" style=\"{Attr($"width: {width}; height: {height}" + (own.Length > 0 ? "; " + own : ""))}\"";
+        // The second drawing carries no IDs, so the editor finds each paragraph once.
+        var copy = System.Text.RegularExpressions.Regex.Replace(areas.ToString(), " id=\"[^\"]*\"", "");
+        html.Append($"<section class=\"chapter matter kind-spine\" id=\"{Attr(chapter.Id)}\">\n");
+        // A mark for each of its sections, so picking one in the editor scrolls the preview here.
+        foreach (var p in chapter.Passages) html.Append($"<span class=\"spine-anchor\" id=\"{Attr(p.Id)}\"></span>");
+        html.Append($"<figure class=\"spine-view\"><figcaption>{Enc(chapter.Title)}, lying flat with the cover up</figcaption>\n" +
+                    $"<div class=\"spine-scroll\"><div class=\"spine box preset-spine spine-flat\"{Style(length, thickness)}>\n{areas}</div></div></figure>\n");
+        html.Append($"<figure class=\"spine-view\"><figcaption>Standing on a shelf</figcaption>\n" +
+                    $"<div class=\"spine-scroll\"><div class=\"spine box preset-spine spine-shelf\"{Style(thickness, length)}>\n{copy}</div></div></figure>\n");
         html.Append("</section>\n");
     }
 
@@ -509,7 +666,7 @@ public sealed class HtmlRenderer
         var r = new HtmlRenderer(repo, options.Theme);
         var result = new Dictionary<string, string>();
         IEnumerable<Block> blocks = [];
-        foreach (var c in repo.Book.Chapters)
+        foreach (var c in repo.Book.All)
             foreach (var p in c.Passages)
             {
                 if (p.Id == ownerId) blocks = p.Blocks;

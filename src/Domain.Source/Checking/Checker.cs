@@ -70,7 +70,7 @@ public static partial class Checker
         }
 
         // Blocks in a chapter's paragraphs.txt that no section lists: not built until one does.
-        foreach (var chapter in repo.Book.Chapters.Where(c => c.Loose is { Blocks.Count: > 0 }))
+        foreach (var chapter in repo.Book.All.Where(c => c.Loose is { Blocks.Count: > 0 }))
         {
             var loose = chapter.Loose!;
             CheckBlocks(repo, index, loose, loose.Blocks, parent: null, result);
@@ -314,7 +314,7 @@ public static partial class Checker
         foreach (var (message, error) in Rendering.Display.Problems(repo.Theme))
             if (error) d.Error("theme.yaml", 0, message); else d.Warn("theme.yaml", 0, message);
         One(repo.Book.File, repo.Book.Format);
-        foreach (var c in repo.Book.Chapters)
+        foreach (var c in repo.Book.All)
         {
             One(c.File, c.Format);
             foreach (var p in c.Passages.Where(p => p.IsSection)) One(p.SectionFile!, p.Format);

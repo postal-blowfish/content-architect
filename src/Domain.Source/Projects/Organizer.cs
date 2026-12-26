@@ -12,11 +12,11 @@ namespace Domain.Source.Projects;
 public static class Organizer
 {
     static Chapter ChapterOf(SourceRepo repo, string id) =>
-        repo.Book.Chapters.FirstOrDefault(c => c.Id == id) ?? throw new ProjectException($"There's no chapter {id}.");
+        repo.Book.All.FirstOrDefault(c => c.Id == id) ?? throw new ProjectException($"There's no chapter {id}.");
 
     static (Chapter Chapter, Passage Section, int Index) SectionOf(SourceRepo repo, string id)
     {
-        foreach (var c in repo.Book.Chapters)
+        foreach (var c in repo.Book.All)
             for (int i = 0; i < c.Passages.Count; i++)
                 if (c.Passages[i].Id == id)
                 {
@@ -38,15 +38,20 @@ public static class Organizer
         var used = new SourceIndex(repo).AllIds();
         var id = $"chapter.{slug}";
         for (int n = 2; used.Contains(id); n++) id = $"chapter.{slug}-{n}";
-        int number = repo.Book.Chapters.Count(c => c.Number is not null) + 1;
-        var folder = $"ch{number:00}-{slug}";
-        for (int n = 2; Directory.Exists(Path.Combine(root, "text", folder)); n++) folder = $"ch{number:00}-{slug}-{n}";
+        // A chapter added after a back matter page (another appendix) joins the back matter, with
+        // no number; one added from the covers or front matter opens the chapters.
+        var afterChapter = afterId is null ? null : ChapterOf(repo, afterId);
+        var part = afterChapter?.Part == Parts.Back ? Parts.Back : Parts.Main;
+        int? number = part == Parts.Main ? repo.Book.Chapters.Count(c => c.Number is not null) + 1 : null;
+        var folder = number is { } num ? $"ch{num:00}-{slug}" : $"back-{slug}";
+        for (int n = 2; Directory.Exists(Path.Combine(root, "text", folder)); n++) folder = (number is { } nn ? $"ch{nn:00}-{slug}" : $"back-{slug}") + $"-{n}";
         var cslug = id.Split('.').Last();
         var header = $"sec.{cslug}.opening";
         while (used.Contains(header)) header += "-1";
         ProjectMaker.NewChapterFiles(root, folder, id, number, title.Trim(), "opening", "Opening", header);
-        var after = afterId is null ? repo.Book.Chapters.LastOrDefault()?.Folder : ChapterOf(repo, afterId).Folder;
-        YamlLines.InsertInList(PubPath(repo), "chapters", folder, after);
+        var after = afterChapter is null ? repo.Book.Chapters.LastOrDefault()?.Folder
+                  : afterChapter.Part == part ? afterChapter.Folder : null;
+        YamlLines.InsertInList(PubPath(repo), part, folder, after);
         return id;
     }
 
@@ -56,6 +61,7 @@ public static class Organizer
         if (string.IsNullOrWhiteSpace(name)) throw new ProjectException("Give the section a name.");
         var repo = SourceRepo.Load(root);
         var chapter = ChapterOf(repo, chapterId);
+        if (!chapter.HasText) throw new ProjectException($"{chapter.Title} is drawn from the project, so it has no sections to add.");
         if (!chapter.UsesSections) throw new ProjectException($"{chapter.DisplayTitle} is in the old passage layout; run domainsrc migrate first.");
         var cslug = chapter.Id.Split('.').Last();
         var stem = ProjectMaker.Slug(name);
@@ -112,14 +118,16 @@ public static class Organizer
     public static void MoveChapter(string root, string id, int delta)
     {
         var repo = SourceRepo.Load(root);
-        var list = repo.Book.Chapters;
+        var chapter = ChapterOf(repo, id);
+        // A chapter moves among its own part: the front matter's pages among themselves, and so on.
+        var list = repo.Book.All.Where(c => c.Part == chapter.Part).ToList();
         int i = list.FindIndex(c => c.Id == id);
-        if (i < 0) throw new ProjectException($"There's no chapter {id}.");
         int j = i + Math.Sign(delta);
-        if (j < 0 || j >= list.Count) throw new ProjectException(delta < 0 ? "It's already the first chapter." : "It's already the last chapter.");
+        var what = chapter.IsMain ? "chapter" : $"page of the {Parts.Label(chapter.Part).ToLowerInvariant()}";
+        if (j < 0 || j >= list.Count) throw new ProjectException(delta < 0 ? $"It's already the first {what}." : $"It's already the last {what}.");
         var order = list.Select(c => c.Folder).ToList();
         (order[i], order[j]) = (order[j], order[i]);
-        RewriteList(PubPath(repo), "chapters", order);
+        RewriteList(PubPath(repo), chapter.Part, order);
     }
 
     /// <summary>Moves a section one place earlier (-1) or later (+1) in its chapter.</summary>
@@ -216,7 +224,7 @@ public static class Organizer
         bool starter = blocks.All(b => b is Heading || b is Paragraph { Inlines.Count: 1 } p && p.Inlines[0] is TextRun { Text: "Start writing here." });
         if (!starter || chapter.Sidebars.Count > 0)
             throw new ProjectException($"{chapter.DisplayTitle} has text in it, so it isn't deleted. Move or delete its sections first.");
-        if (repo.Book.Chapters.Count == 1) throw new ProjectException("It's the only chapter; a publication needs one.");
+        if (chapter.IsMain && repo.Book.Chapters.Count == 1) throw new ProjectException("It's the only chapter; a publication needs one.");
         YamlLines.RemoveFromList(PubPath(repo), chapter.Folder);
         Directory.Delete(Path.Combine(root, "text", chapter.Folder), recursive: true);
     }

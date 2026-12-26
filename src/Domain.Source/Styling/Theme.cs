@@ -88,6 +88,10 @@ public sealed partial class Theme
         ["dropword"] = "The renderer draws each chapter's opening word with it.",
         ["domain"] = "The renderer draws references to records with a symbol or glyph (BODY, MIND, EGO) with it.",
         ["cell"] = "Tables hold ::: cell blocks, so the name is part of the table markup.",
+        ["contents-chapter"] = "The renderer draws each chapter's line of the table of contents with it.",
+        ["contents-section"] = "The renderer draws each section's line of the table of contents with it.",
+        ["cover"] = "The renderer draws the front cover in it: its colors, font and padding.",
+        ["spine"] = "The renderer draws the spine in it: its colors and font, and its width is the spine's thickness.",
     };
 
     [GeneratedRegex(@"^[a-z][a-z0-9-]*$")]

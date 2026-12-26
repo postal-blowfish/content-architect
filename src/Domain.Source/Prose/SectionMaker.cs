@@ -13,7 +13,7 @@ public static class SectionMaker
     {
         if (ids.Count == 0) throw new BlockEditException("Pick at least one paragraph for the new section.");
         var repo = SourceRepo.Load(root);
-        var chapter = repo.Book.Chapters.FirstOrDefault(c => c.Passages.Any(p => p.Blocks.Any(b => ids.Contains(b.Id!))))
+        var chapter = repo.Book.All.FirstOrDefault(c => c.Passages.Any(p => p.Blocks.Any(b => ids.Contains(b.Id!))))
             ?? throw new BlockEditException("Those blocks aren't in any section.");
         if (!chapter.UsesSections) throw new BlockEditException($"{chapter.DisplayTitle} is in the old passage layout; run domainsrc migrate first.");
 

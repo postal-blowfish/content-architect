@@ -342,7 +342,7 @@ public sealed partial class FormatServer(string startRoot, int port)
                 case ("GET", "/preview"):
                 {
                     var o = Options();
-                    Send(res, HtmlRenderer.RenderPage(Repo(), new HtmlOptions { FontBase = o.FontBase, Theme = o.Theme, Scheme = o.Scheme, Context = req.QueryString["context"] }), "text/html");
+                    Send(res, HtmlRenderer.RenderPage(Repo(), new HtmlOptions { FontBase = o.FontBase, Theme = o.Theme, Scheme = o.Scheme, Context = req.QueryString["context"], Covers = true }), "text/html");
                     break;
                 }
                 case ("GET", "/api/display"):
@@ -607,6 +607,11 @@ public sealed partial class FormatServer(string startRoot, int port)
             case "new-sidebar":
                 var sb = Domain.Source.Projects.Organizer.NewSidebar(root, Get("section"), Get("name"), Opt("preset") ?? "sidebar");
                 return ("Added a sidebar", [sb]);
+            case "add-matter":
+            {
+                var added = Domain.Source.Projects.MatterMaker.AddStandard(root);
+                return (added.Count == 0 ? "The project already has the standard covers, front matter and back matter" : "Added " + string.Join("; ", added), []);
+            }
             case "move-chapter":
                 Domain.Source.Projects.Organizer.MoveChapter(root, Get("id"), Delta());
                 return (Delta() < 0 ? "Moved the chapter up" : "Moved the chapter down", [Get("id")]);

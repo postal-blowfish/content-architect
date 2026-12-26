@@ -52,7 +52,7 @@ public sealed class PatchNotes
 
         var oldBlocks = Blocks(before);
         var seen = new HashSet<string>();
-        foreach (var chapter in after.Book.Chapters)
+        foreach (var chapter in after.Book.All)
         {
             int edited = 0, added = 0, removed = 0;
             foreach (var (id, text) in Blocks(chapter))
@@ -61,12 +61,12 @@ public sealed class PatchNotes
                 if (!oldBlocks.TryGetValue(id, out var was)) added++;
                 else if (was.Text != text) edited++;
             }
-            var beforeChapter = before.Book.Chapters.FirstOrDefault(c => c.Id == chapter.Id);
+            var beforeChapter = before.Book.All.FirstOrDefault(c => c.Id == chapter.Id);
             if (beforeChapter is not null)
                 removed += Blocks(beforeChapter).Count(x => !after.Passages.SelectMany(p => p.AllBlocks()).Any(b => b.Id == x.Id));
             if (edited + added + removed > 0) notes.Text.Add(new TextChange(chapter.Title, edited, added, removed));
         }
-        foreach (var chapter in before.Book.Chapters.Where(c => after.Book.Chapters.All(x => x.Id != c.Id)))
+        foreach (var chapter in before.Book.All.Where(c => after.Book.All.All(x => x.Id != c.Id)))
         {
             var removed = Blocks(chapter).Count(x => !seen.Contains(x.Id));
             if (removed > 0) notes.Text.Add(new TextChange(chapter.Title, 0, 0, removed));
@@ -133,7 +133,7 @@ public sealed class PatchNotes
     static Dictionary<string, BlockText> Blocks(SourceRepo repo)
     {
         var map = new Dictionary<string, BlockText>();
-        foreach (var chapter in repo.Book.Chapters)
+        foreach (var chapter in repo.Book.All)
             foreach (var (id, text) in Blocks(chapter))
                 map.TryAdd(id, new BlockText(id, text));
         return map;

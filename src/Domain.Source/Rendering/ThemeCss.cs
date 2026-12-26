@@ -30,6 +30,9 @@ public static class ThemeCss
             css.AppendLine($"  --role-{role.Name}-weight: {Safe(role.Get("weight") ?? "400")};");
             if (role.Get("screen") is { } size) css.AppendLine($"  --role-{role.Name}-size: {Safe(size)};");
         }
+        // A front or back matter page keeps the printed page's shape: the hardcover context's.
+        if (Display.Context(theme, "hardcover") is { Width: > 0, Height: { } ph } hc)
+            css.AppendLine($"  --page-aspect: {hc.Width} / {ph};");
         if (theme.Roles.TryGetValue("title", out var title) && title.Get("target_width") is { } tw)
             css.AppendLine($"  --title-target: {Safe(tw)};");
         css.Append(Palette.RootDeclarations(theme));
@@ -108,6 +111,7 @@ public static class ThemeCss
         Map("letter_spacing", "letter-spacing");
         Map("line_height", "line-height");
         Map("text_align", "text-align");
+        if (Hyphens(p.Get("text_align"), p.Get("hyphens")) is { } hy) decl.Add(hy);
         Map("color", "color");
         Map("background", "background");
         Map("padding", "padding");
@@ -131,6 +135,13 @@ public static class ThemeCss
                 break;
             case PresetKinds.Container when p.Placement == "chapter-end":
                 decl.Add("margin: 2.5rem 0 0.5rem");
+                break;
+            case PresetKinds.Container when p.Get("width") is { Length: > 0 } boxWidth:
+                // An inline box with a width of its own sits centered (Matt's systeminfo box:
+                // "centered on the page and sized to fit", fit-content as its width).
+                decl.Add($"width: {Safe(boxWidth)}");
+                decl.Add("max-width: 100%");
+                decl.Add("margin: 1.2rem auto");
                 break;
             case PresetKinds.Container:
                 decl.Add("margin: 1.2rem 0");
@@ -156,6 +167,18 @@ public static class ThemeCss
         if (drop is { Length: > 0 } d && d.Trim() != "none") parts.Add(Safe(Palette.Css(theme, d)));
         if (inner is { Length: > 0 } i && i.Trim() != "none") parts.Add("inset " + Safe(Palette.Css(theme, i)));
         return parts.Count == 0 ? null : string.Join(", ", parts);
+    }
+
+    /// <summary>
+    /// Hyphenation: justified text turns it on by itself, so a narrow column doesn't open wide gaps
+    /// between words (Matt, 2026-12-26); a hyphens setting of its own (auto, manual, none) wins.
+    /// The page is marked as English, which is what the browser's hyphenation goes by.
+    /// </summary>
+    public static string? Hyphens(string? align, string? hyphens)
+    {
+        var value = hyphens is { Length: > 0 } h ? h.Trim() : align?.Trim() == "justify" ? "auto" : null;
+        if (value is not ("auto" or "manual" or "none")) return null;
+        return $"-webkit-hyphens: {value}; hyphens: {value}";
     }
 
     /// <summary>Drops a value that could break out of its declaration (the checker reports it).</summary>

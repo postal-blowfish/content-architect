@@ -59,7 +59,7 @@ public static partial class SectionFiles
     public static int PlaceUnlisted(SourceRepo repo)
     {
         int placed = 0;
-        foreach (var chapter in repo.Book.Chapters.Where(c => c.Loose is { Blocks.Count: > 0 }))
+        foreach (var chapter in repo.Book.All.Where(c => c.Loose is { Blocks.Count: > 0 }))
         {
             // Every top-level block of paragraphs.txt in file order, and the file that lists each.
             var owner = new Dictionary<string, string>();
