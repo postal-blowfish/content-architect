@@ -87,7 +87,7 @@ public class SectionTests
 
         var repo = SourceRepo.Load(root);
         var check = Checker.Check(repo);
-        Assert.DoesNotContain(check.Diagnostics, d => d.Severity != Severity.Info);
+        Assert.DoesNotContain(check.Diagnostics, TestRepo.IsNew);
         Assert.Empty(check.MissingIds);
         // The block that had no ID got one in migrate, so the only change on the page is that ID.
         var after = ChapterHtml(root, "chapter.old");
@@ -153,7 +153,7 @@ public class SectionTests
         repo = SourceRepo.Load(root);
         var newId = repo.Book.Chapters.Single(c => c.Id == "chapter.old").Passages[0].Blocks[2].Id;
         Assert.Contains($"  - p.old1\n  - {newId}\n  - p.old2\n", File.ReadAllText(Path.Combine(dir, "sections", "first.section")));
-        Assert.DoesNotContain(Checker.Check(repo).Diagnostics, d => d.Severity != Severity.Info);
+        Assert.DoesNotContain(Checker.Check(repo).Diagnostics, TestRepo.IsNew);
         Assert.Contains("A new paragraph typed by hand.", ChapterHtml(root, "chapter.old"));
     }
 

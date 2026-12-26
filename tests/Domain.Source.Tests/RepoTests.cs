@@ -12,7 +12,10 @@ public class RepoTests
     public void The_real_source_checks_clean()
     {
         var result = Checker.Check(SourceRepo.Load(TestRepo.RealRoot));
-        Assert.DoesNotContain(result.Diagnostics, d => d.Severity != Severity.Info);
+        Assert.DoesNotContain(result.Diagnostics, d => d.Severity == Severity.Error);
+        // A link written before its target (a section not written yet) is a warning by design, while
+        // the book is being written; any other warning is a real problem.
+        Assert.DoesNotContain(result.Diagnostics, d => d.Severity == Severity.Warning && !d.Message.Contains("drawn as a link still to come"));
     }
 
     /// <summary>

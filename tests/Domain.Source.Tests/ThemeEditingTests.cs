@@ -61,7 +61,7 @@ public class ThemeEditingTests
         Assert.Equal("margin", repo.Theme.Presets["flavor"].Get("placement"));
         Assert.Contains("# kind says where a preset may be used", File.ReadAllText(Path.Combine(root, "theme.yaml")));
         Assert.Contains("class=\"box preset-flavor placement-margin\"", HtmlRenderer.RenderSample(repo, "flavor"));
-        Assert.DoesNotContain(Checker.Check(repo).Diagnostics, d => d.Severity != Severity.Info);
+        Assert.DoesNotContain(Checker.Check(repo).Diagnostics, TestRepo.IsNew);
 
         Assert.Throws<ThemeEditException>(() => new ThemeEditor(root).CreatePreset("flavor", PresetKinds.Container));
         Assert.Throws<ThemeEditException>(() => new ThemeEditor(root).CreatePreset("Bad Name", PresetKinds.Container));
@@ -74,7 +74,7 @@ public class ThemeEditingTests
         var changed = new ThemeEditor(root).RenamePreset("sidebar", "margin-note");
         Assert.Equal(6, changed);   // 5 in the bs3 chapters, 1 in the Marshall chapter
         var repo = SourceRepo.Load(root);
-        Assert.DoesNotContain(Checker.Check(repo).Diagnostics, d => d.Severity != Severity.Info);
+        Assert.DoesNotContain(Checker.Check(repo).Diagnostics, TestRepo.IsNew);
         Assert.Equal(6, Regex.Matches(HtmlRenderer.RenderPage(repo), "class=\"box preset-margin-note ").Count);
         // Sidebars name their preset in their sidebar file.
         Assert.Contains("preset: margin-note\n", File.ReadAllText(Path.Combine(root, "text", "ch02-essence", "sidebars", "tides-sidebar.sidebar")));
@@ -114,7 +114,7 @@ public class ThemeEditingTests
         });
 
         var repo = SourceRepo.Load(root);
-        Assert.DoesNotContain(Checker.Check(repo).Diagnostics, d => d.Severity != Severity.Info);
+        Assert.DoesNotContain(Checker.Check(repo).Diagnostics, TestRepo.IsNew);
         var css = ThemeCss.Generate(repo.Theme);
         Assert.Contains("@font-face { font-family: 'Display Face'; src: url('fonts/Cinzel/Cinzel-VariableFont_wght.ttf')", css);
         Assert.Contains("--role-body-font: 'Display Face', serif;", css);

@@ -74,7 +74,7 @@ public class ProjectMenuTests
         Assert.False(Directory.Exists(Path.Combine(root, "text", "ch04-the-ranger")));
         var d = Checker.Check(repo).Diagnostics;
         Assert.False(d.HasErrors, string.Join("\n", d));
-        Assert.Equal(0, d.Count(x => x.Severity == Severity.Warning));
+        Assert.DoesNotContain(d, TestRepo.IsNew);
     }
 
     [Fact]

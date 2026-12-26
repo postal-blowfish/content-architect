@@ -54,21 +54,26 @@ public class DataCheckTests
     [Fact]
     public void A_second_subspecies_checks_clean()
     {
-        var diags = CheckAfter(r => File.WriteAllText(Path.Combine(r, "data/subspecies/oculon-swindler.yaml"), """
-            id: subspecies.oculon-swindler
-            name: Swindler Oculon
-            species: species.oculon
-            summary: Test subspecies.
-            attribute: attr.talent
-            stamina: 21
-            mana: 15
-            faith: 21
-            vision_range: 12
-            vision_type: normal
-            movement: walk
-            skills: 6
-            """));
-        Assert.DoesNotContain(diags, d => d.Severity != Severity.Info);
+        // A second subspecies of the tests' own species, with the default's values (it scores 28 on the budget).
+        var diags = CheckAfter(r =>
+        {
+            TestRepo.AddBlankSpecies(r);
+            File.WriteAllText(Path.Combine(r, "data/subspecies/testkin-swindler.yaml"), """
+                id: subspecies.testkin-swindler
+                name: Swindler
+                species: species.testkin
+                summary: Test subspecies.
+                attribute: attr.logic
+                stamina: 21
+                mana: 24
+                faith: 12
+                vision_range: 12
+                vision_type: normal
+                movement: walk
+                skills: 6
+                """);
+        });
+        Assert.DoesNotContain(diags, TestRepo.IsNew);
     }
 
     [Fact]
@@ -121,12 +126,13 @@ public class DataCheckTests
     {
         var diags = CheckAfter(r =>
         {
-            AddFeature(r, "breath", "6", "species.drakeborn");
-            AddFeature(r, "scales", "6", "subspecies.drakeborn");
-            File.AppendAllText(Path.Combine(r, "data/species/drakeborn.yaml"), "\nfeatures: [feature.breath]\n");
-            File.AppendAllText(Path.Combine(r, "data/subspecies/drakeborn.yaml"), "\nfeatures: [feature.scales]\n");
+            TestRepo.AddBlankSpecies(r);
+            AddFeature(r, "breath", "6", "species.testkin");
+            AddFeature(r, "scales", "6", "subspecies.testkin");
+            File.AppendAllText(Path.Combine(r, "data/species/testkin.yaml"), "\nfeatures: [feature.breath]\n");
+            File.AppendAllText(Path.Combine(r, "data/subspecies/testkin.yaml"), "\nfeatures: [feature.scales]\n");
         });
-        Assert.DoesNotContain(diags, d => d.Severity != Severity.Info);
+        Assert.DoesNotContain(diags, TestRepo.IsNew);
     }
 
     [Fact]
@@ -134,10 +140,11 @@ public class DataCheckTests
     {
         var diags = CheckAfter(r =>
         {
-            AddFeature(r, "scales", "4", "subspecies.drakeborn");
-            File.AppendAllText(Path.Combine(r, "data/subspecies/drakeborn.yaml"), "\nfeatures: [feature.scales]\n");
+            TestRepo.AddBlankSpecies(r);
+            AddFeature(r, "scales", "4", "subspecies.testkin");
+            File.AppendAllText(Path.Combine(r, "data/subspecies/testkin.yaml"), "\nfeatures: [feature.scales]\n");
         });
-        Assert.Contains(diags, d => d.Severity == Severity.Error && d.Message.Contains("species.drakeborn has features only in its subspecies"));
+        Assert.Contains(diags, d => d.Severity == Severity.Error && d.Message.Contains("species.testkin has features only in its subspecies"));
     }
 
     [Fact]
@@ -145,8 +152,9 @@ public class DataCheckTests
     {
         var diags = CheckAfter(r =>
         {
+            TestRepo.AddBlankSpecies(r);
             AddFeature(r, "breath", "6", "species.stoneborn");
-            File.AppendAllText(Path.Combine(r, "data/species/drakeborn.yaml"), "\nfeatures: [feature.breath]\n");
+            File.AppendAllText(Path.Combine(r, "data/species/testkin.yaml"), "\nfeatures: [feature.breath]\n");
         });
         Assert.Contains(diags, d => d.Message.Contains("feature.breath.belongs_to is species.stoneborn"));
     }

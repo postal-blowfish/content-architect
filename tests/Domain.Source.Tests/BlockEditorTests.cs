@@ -15,7 +15,7 @@ public class BlockEditorTests
     static void Clean(string root)
     {
         var diags = Checker.Check(SourceRepo.Load(root)).Diagnostics;
-        Assert.DoesNotContain(diags, d => d.Severity != Severity.Info);
+        Assert.DoesNotContain(diags, TestRepo.IsNew);
     }
 
     [Fact]

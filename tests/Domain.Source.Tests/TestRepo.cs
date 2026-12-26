@@ -8,6 +8,33 @@ static class TestRepo
     public static string RealRoot { get; } =
         Paths.FindRoot(AppContext.BaseDirectory) ?? throw new InvalidOperationException("Repo root not found.");
 
+    /// <summary>
+    /// The warnings the real source has right now, by file and message. Matt's writing in progress
+    /// makes some (a link to a section he hasn't written yet), so a test that checks an operation
+    /// left a copy clean asks only for no problems beyond these.
+    /// </summary>
+    static readonly Lazy<HashSet<(string, string)>> realWarnings = new(() =>
+        Domain.Source.Checking.Checker.Check(SourceRepo.Load(RealRoot)).Diagnostics
+            .Where(d => d.Severity != Severity.Info).Select(d => (d.File, d.Message)).ToHashSet());
+
+    /// <summary>A warning or error the real source doesn't already have: what a "checks clean" test looks for.</summary>
+    public static bool IsNew(Diagnostic d) => d.Severity != Severity.Info && !realWarnings.Value.Contains((d.File, d.Message));
+
+    /// <summary>
+    /// A species of the tests' own, with its default subspecies and no features yet, so tests that
+    /// add features don't depend on how far Matt's own species are filled in. Its numbers are the
+    /// first Drakeborn's (it scores 16 before features, with a 12-point budget). Returns its slug.
+    /// </summary>
+    public static string AddBlankSpecies(string root, string slug = "testkin")
+    {
+        File.WriteAllText(Path.Combine(root, "data", "species", slug + ".yaml"),
+            $"id: species.{slug}\nname: Testkin\nsummary: A species for the tests.\nsize: medium\nspeed: 6\nskill_points: 9\nfeature_points: 12\n");
+        File.WriteAllText(Path.Combine(root, "data", "subspecies", slug + ".yaml"),
+            $"id: subspecies.{slug}\nname: Plain\nspecies: species.{slug}\nsummary: The standard Testkin.\nattribute: attr.logic\n" +
+            "stamina: 21\nmana: 24\nfaith: 12\nvision_range: 12\nvision_type: normal\nmovement: walk\nskills: 6\n");
+        return slug;
+    }
+
     /// <summary>Copies the source files and fonts (not docs or build output) to a temp folder.</summary>
     public static string Copy()
     {

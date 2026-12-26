@@ -75,10 +75,11 @@ public class RecordEditorTests
     public void Features_reorder_within_their_owner()
     {
         var root = TestRepo.Copy();
-        var a = RecordEditor.NewFeature(root, "species.oculon", "Third Eye", "4", "Test.");
-        var b = RecordEditor.NewFeature(root, "species.oculon", "Infernal Blood", "4", "Test.");
+        var kin = "species." + TestRepo.AddBlankSpecies(root);
+        var a = RecordEditor.NewFeature(root, kin, "Third Eye", "4", "Test.");
+        var b = RecordEditor.NewFeature(root, kin, "Infernal Blood", "4", "Test.");
         RecordEditor.ReorderFeature(root, b, -1);
-        Assert.Equal(new[] { b, a }, SourceRepo.Load(root).Data.Records["species.oculon"].Fields.StrList("features"));
+        Assert.Equal(new[] { b, a }, SourceRepo.Load(root).Data.Records[kin].Fields.StrList("features"));
     }
 
     [Fact]

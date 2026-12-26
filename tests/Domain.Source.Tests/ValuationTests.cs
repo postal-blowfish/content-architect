@@ -94,11 +94,12 @@ public class ValuationTests
     public void Entered_features_replace_the_budget_and_a_big_one_is_a_warning()
     {
         var root = TestRepo.Copy();
+        TestRepo.AddBlankSpecies(root);
         File.WriteAllText(Path.Combine(root, "data/features/breath.yaml"),
-            "id: feature.breath\nname: Breath\npoints: 8\nbelongs_to: species.drakeborn\ntext: Test.\n");
-        File.AppendAllText(Path.Combine(root, "data/species/drakeborn.yaml"), "features: [feature.breath]\n");
+            "id: feature.breath\nname: Breath\npoints: 8\nbelongs_to: species.testkin\ntext: Test.\n");
+        File.AppendAllText(Path.Combine(root, "data/species/testkin.yaml"), "features: [feature.breath]\n");
         var (data, rates) = Load(root);
-        var card = Scorer.Score(data, rates, "subspecies.drakeborn")!;
+        var card = Scorer.Score(data, rates, "subspecies.testkin")!;
         Assert.False(card.UsesBudget);
         Assert.Equal(16 + 8, card.Total);
         Assert.Contains(card.Problems, p => p.Severity == "warning" && p.Message.Contains("Breath is worth 8"));
@@ -111,12 +112,13 @@ public class ValuationTests
         // Winged Drakeborn (Matt, 2026-12-22): walking (0), plus a feature granting full-speed
         // limited flight valued at 4, totals the same as charging movement 4 directly.
         var root = TestRepo.Copy();
-        RecordEditor.NewFeature(root, "species.drakeborn", "Breath weapon", "6", "Test.");
-        RecordEditor.NewFeature(root, "subspecies.drakeborn", "Draconic sense", "2", "Test.");
-        var winged = RecordEditor.NewSubspecies(root, "species.drakeborn", "Winged");
+        TestRepo.AddBlankSpecies(root);
+        RecordEditor.NewFeature(root, "species.testkin", "Breath weapon", "6", "Test.");
+        RecordEditor.NewFeature(root, "subspecies.testkin", "Draconic sense", "2", "Test.");
+        var winged = RecordEditor.NewSubspecies(root, "species.testkin", "Winged");
         RecordEditor.NewFeature(root, winged, "Wings", "4", "Full-speed limited flight.");
         RecordEditor.NewFeature(root, winged, "Draconic sense", "2", "Test.");
-        var direct = RecordEditor.NewSubspecies(root, "species.drakeborn", "Flier");
+        var direct = RecordEditor.NewSubspecies(root, "species.testkin", "Flier");
         RecordEditor.Set(root, direct, "movement", "flight_limited");
         RecordEditor.NewFeature(root, direct, "Draconic sense", "2", "Test.");
 

@@ -12,14 +12,16 @@ public class GlossaryBranchTests
     [Fact]
     public void A_new_branch_takes_entries_that_text_can_link()
     {
+        // Branch and entry names of the tests' own, so they never meet one Matt has made.
         var root = TestRepo.Copy();
-        Assert.Equal("schemas/condition.yaml", RecordEditor.NewBranch(root, "condition", null));
-        var id = RecordEditor.NewEntry(root, "condition", "fear", new Dictionary<string, string?> { ["domain"] = "domain.ego", ["summary"] = "You flee." });
-        Assert.Equal("condition.fear", id);
+        var kin = TestRepo.AddBlankSpecies(root);
+        Assert.Equal("schemas/omen.yaml", RecordEditor.NewBranch(root, "omen", null));
+        var id = RecordEditor.NewEntry(root, "omen", "dread", new Dictionary<string, string?> { ["domain"] = "domain.ego", ["summary"] = "You flee." });
+        Assert.Equal("omen.dread", id);
         var data = SourceRepo.Load(root).Data;
-        Assert.Equal("Conditions", data.Schemas["condition"].Label);
-        Assert.Contains(RecordEditor.Branches(data), b => b.Type == "condition");
-        RecordEditor.NewFeature(root, "species.drakeborn", "Fierce Presence", "2", "Targets gain @{condition.fear}.");
+        Assert.Equal("Omens", data.Schemas["omen"].Label);
+        Assert.Contains(RecordEditor.Branches(data), b => b.Type == "omen");
+        RecordEditor.NewFeature(root, "species." + kin, "Dread Aura", "2", "Targets gain @{omen.dread}.");
         CheckClean(root);
     }
 
@@ -38,10 +40,11 @@ public class GlossaryBranchTests
     public void An_entry_can_be_deleted_only_when_nothing_links_to_it()
     {
         var root = TestRepo.Copy();
-        var id = RecordEditor.NewEntry(root, "damage", "fire", new Dictionary<string, string?> { ["domain"] = "domain.body" });
-        RecordEditor.NewFeature(root, "species.oculon", "Infernal Blood", "4", "Resist @[damage.fire].");
+        var kin = TestRepo.AddBlankSpecies(root);
+        var id = RecordEditor.NewEntry(root, "damage", "frostbite", new Dictionary<string, string?> { ["domain"] = "domain.body" });
+        var feature = RecordEditor.NewFeature(root, "species." + kin, "Frost Blood", "4", "Resist @[damage.frostbite].");
         Assert.Contains("still links", Assert.Throws<RecordEditException>(() => RecordEditor.DeleteEntry(root, id)).Message);
-        RecordEditor.DeleteFeature(root, "feature.infernal-blood");
+        RecordEditor.DeleteFeature(root, feature);
         RecordEditor.DeleteEntry(root, id);
         Assert.False(SourceRepo.Load(root).Data.Records.ContainsKey(id));
         CheckClean(root);
@@ -55,17 +58,17 @@ public class GlossaryBranchFixTests
     {
         var root = TestRepo.Copy();
         // Matt's slip on 2026-12-24: the entry's name went in as the branch's heading.
-        RecordEditor.NewBranch(root, "vision", "ultravision");
-        Assert.Equal("ultravision", SourceRepo.Load(root).Data.Schemas["vision"].Label);
-        RecordEditor.SetBranchLabel(root, "vision", "Vision types");
-        Assert.Equal("Vision types", SourceRepo.Load(root).Data.Schemas["vision"].Label);
+        RecordEditor.NewBranch(root, "aura", "ultravision");
+        Assert.Equal("ultravision", SourceRepo.Load(root).Data.Schemas["aura"].Label);
+        RecordEditor.SetBranchLabel(root, "aura", "Vision types");
+        Assert.Equal("Vision types", SourceRepo.Load(root).Data.Schemas["aura"].Label);
 
-        RecordEditor.NewEntry(root, "vision", "ultravision", null);
-        Assert.Contains("still has 1 entry", Assert.Throws<RecordEditException>(() => RecordEditor.DeleteBranch(root, "vision")).Message);
-        RecordEditor.DeleteEntry(root, "vision.ultravision");
-        RecordEditor.DeleteBranch(root, "vision");
-        Assert.False(SourceRepo.Load(root).Data.Schemas.ContainsKey("vision"));
-        Assert.False(Directory.Exists(Path.Combine(root, "data", "visions")));
+        RecordEditor.NewEntry(root, "aura", "ultravision", null);
+        Assert.Contains("still has 1 entry", Assert.Throws<RecordEditException>(() => RecordEditor.DeleteBranch(root, "aura")).Message);
+        RecordEditor.DeleteEntry(root, "aura.ultravision");
+        RecordEditor.DeleteBranch(root, "aura");
+        Assert.False(SourceRepo.Load(root).Data.Schemas.ContainsKey("aura"));
+        Assert.False(Directory.Exists(Path.Combine(root, "data", "auras")));
     }
 
     [Fact]
