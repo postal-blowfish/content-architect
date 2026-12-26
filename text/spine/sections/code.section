@@ -1,0 +1,9 @@
+# A box on Spine: its blocks in reading order, by ID.
+# The text is in ../paragraphs.txt.
+id: passage.spine.code
+name: Code
+format:
+  height: fill
+  vertical_align: bottom
+blocks:
+  - p.s0fc

@@ -103,6 +103,22 @@ public class MatterTests
         Assert.Equal(ids.Distinct(), ids);
         Assert.Contains(".spine-shelf { writing-mode: vertical-rl;", PageAssets.BaseCss);
         Assert.Contains("CODE-000", spine);
+        // Matt's layout (2026-12-26): each section a box along the spine, the system against its top
+        // end, the title centered between two boxes that share what's left evenly, the code at the bottom.
+        var flat = spine[..spine.IndexOf("spine-shelf", StringComparison.Ordinal)];
+        var areas = Regex.Matches(flat, "<div class=\"spine-area\" style=\"([^\"]*)\">\n<p class=\"preset-(spine-[a-z]+)\"")
+                         .Select(m => (m.Groups[2].Value, m.Groups[1].Value)).ToList();
+        Assert.Equal([("spine-system", "flex: 1 1 0; justify-content: flex-start"), ("spine-title", "flex: 0 0 auto; justify-content: center"),
+                      ("spine-code", "flex: 1 1 0; justify-content: flex-end")], areas);
+    }
+
+    [Fact]
+    public void A_spine_section_takes_a_height_and_vertical_align_like_a_cover_box()
+    {
+        var repo = SourceRepo.Load(TestRepo.RealRoot);
+        var fields = Properties.Describe(repo, "passage.spine.system")!.Fields.Select(f => f.Key).ToList();
+        Assert.Contains("height", fields);
+        Assert.Contains("vertical_align", fields);
     }
 
     [Fact]

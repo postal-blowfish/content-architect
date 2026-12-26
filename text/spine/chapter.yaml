@@ -1,6 +1,8 @@
-# The spine: its paragraphs are its text areas, in order along it (top to bottom on a shelf).
+# The spine: each section is a box along it (top to bottom on a shelf), with a height and a vertical align like the cover's.
 id: chapter.spine
 title: Spine
 kind: spine
 sections:
-  - spine
+  - system
+  - title
+  - code

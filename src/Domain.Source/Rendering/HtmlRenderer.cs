@@ -305,9 +305,11 @@ public sealed class HtmlRenderer
 
     /// <summary>
     /// The spine twice: lying flat with the cover up, its text running left to right, and standing
-    /// on a shelf, the same text turned to run top to bottom. Its paragraphs are its text areas,
-    /// in order along it; its length is the hardcover page's height and its thickness the spine
-    /// preset's width.
+    /// on a shelf, the same text turned to run top to bottom. Each section is a box along it, laid
+    /// out like a page's boxes (Matt, 2026-12-26: the system against the top end, the title
+    /// centered): its height is a share of the spine's length and its vertical align where its text
+    /// sits, top being the spine's top end. Its length is the hardcover page's height and its
+    /// thickness the spine preset's width.
     /// </summary>
     void RenderSpine(Chapter chapter, StringBuilder html)
     {
@@ -315,7 +317,13 @@ public sealed class HtmlRenderer
         var thickness = theme.Presets.GetValueOrDefault("spine")?.Get("width") is { Length: > 0 } w && Theme.IsSafeValue(w) ? w : "1in";
         var areas = new StringBuilder();
         var state = new ChapterState { DropWordDone = true };
-        foreach (var p in chapter.Passages) RenderBlocks(p.Blocks, areas, state, inContainer: true);
+        foreach (var region in chapter.Passages)
+        {
+            var css = string.Join("; ", new[] { RegionCss(region.Format), Formats.Css(theme, region.Format) }.Where(x => x.Length > 0));
+            areas.Append($"<div class=\"spine-area\" style=\"{Attr(css)}\">\n");
+            RenderBlocks(region.Blocks, areas, state, inContainer: true);
+            areas.Append("</div>\n");
+        }
         var own = Formats.Css(theme, chapter.Format);
         string Style(string width, string height) => $" style=\"{Attr($"width: {width}; height: {height}" + (own.Length > 0 ? "; " + own : ""))}\"";
         // The second drawing carries no IDs, so the editor finds each paragraph once.

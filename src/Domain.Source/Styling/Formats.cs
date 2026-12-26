@@ -8,7 +8,7 @@ namespace Domain.Source.Styling;
 /// Whether what's inside takes it (the text's font, size, color, alignment) or it stays on the box
 /// it's set on (background, border, padding, columns), as in CSS.
 /// </param>
-/// <param name="PageBox">Only for a box on a laid-out page (a section of the title page or the cover): offered there and nowhere else.</param>
+/// <param name="PageBox">Only for a box on a laid-out page (a section of the title page, the cover or the spine): offered there and nowhere else.</param>
 public sealed record FormatProp(string Key, string Label, string Type, bool PassesDown, string[]? Choices = null, bool PageBox = false);
 
 /// <summary>

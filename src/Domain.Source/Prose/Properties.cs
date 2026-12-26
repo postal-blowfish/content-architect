@@ -240,7 +240,7 @@ public static partial class Properties
     {
         PageKinds.Page => "One printed page. Each section is a box on it: pick one to set its Height (auto, fill, or a share like 67%) and its Vertical align.",
         PageKinds.Cover => "The front cover, drawn in the cover preset. Each section is a box on it, with a Height and Vertical align like the title page's.",
-        PageKinds.Spine => "The spine, drawn lying flat and standing on a shelf in the preview. Its paragraphs are its text areas, in order along the spine; the spine preset sets its colors, font and thickness.",
+        PageKinds.Spine => "The spine, drawn lying flat and standing on a shelf in the preview. Each section is a box along it, with a Height (a share of its length) and Vertical align (top is its top end on a shelf), like the cover's; the spine preset sets its colors, font and thickness.",
         PageKinds.Art => "A full page of art. A box saying where the art goes stands in until there's art to place.",
         PageKinds.Contents => "Built from the chapters and their sections every time the page is drawn, with a place for each page number. The numbers come with the print renderer (docs/LATER.md).",
         PageKinds.Glossary => "Built from every glossary entry the text links to, grouped by kind. Entries are edited in the Records tab.",

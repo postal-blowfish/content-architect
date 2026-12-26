@@ -56,7 +56,7 @@ chapter.yaml saying what it draws:
 | `chapter` | Flowing text, like any chapter (the default). In the back matter: an appendix, with no number or drop word |
 | `page` | One printed page; each section is a box on it, with a `height` (auto, fill, or a share like 67%) and a `vertical_align` in its format |
 | `cover` | The front cover, laid out like a page, in the `cover` preset |
-| `spine` | The spine, drawn lying flat and standing on a shelf; its paragraphs are its text areas |
+| `spine` | The spine, drawn lying flat and standing on a shelf; each section is a box along it, with a `height` (a share of its length) and a `vertical_align` (top is its top end) |
 | `art` | A full page of art (a placeholder box for now) |
 | `contents` | The table of contents, built from the chapters and their sections, with page number slots |
 | `glossary` | Every glossary entry the text links to |

@@ -27,13 +27,12 @@ public static class MatterMaker
         ], "The front cover: each section is a box on it, drawn in the cover preset."),
         new(Parts.Covers, "spine", "chapter.spine", "Spine", PageKinds.Spine,
         [
-            new("spine", "Spine", "", "",
-            [
-                "[spine-title] {product.core-codex.name}",
-                "[spine-system] {ruleset.domain.name}",
-                "[spine-code] {product.core-codex.code}",
-            ]),
-        ], "The spine: its paragraphs are its text areas, in order along it (top to bottom on a shelf)."),
+            // Matt's layout (2026-12-26): the system against the top end and the title centered. The
+            // two fill boxes share what the title leaves evenly, so the title sits at the middle.
+            new("system", "System", "fill", "top", ["[spine-system] {ruleset.domain.name}"]),
+            new("title", "Title", "auto", "middle", ["[spine-title] {product.core-codex.name}"]),
+            new("code", "Code", "fill", "bottom", ["[spine-code] {product.core-codex.code}"]),
+        ], "The spine: each section is a box along it (top to bottom on a shelf), with a height and a vertical align like the cover's."),
         new(Parts.Front, "front-inside-cover", "chapter.inside-cover", "Inside cover", PageKinds.Art, [],
             "The inside cover: a full page of art."),
         new(Parts.Front, "front-title-page", "chapter.title-page", "Title page", PageKinds.Page,

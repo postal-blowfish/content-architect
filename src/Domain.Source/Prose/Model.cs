@@ -210,13 +210,16 @@ public static class PageKinds
     public const string Index = "index";
     /// <summary>The front cover, laid out like a page, in the cover preset.</summary>
     public const string Cover = "cover";
-    /// <summary>The spine: its paragraphs drawn along it, lying flat and standing on a shelf.</summary>
+    /// <summary>The spine, lying flat and standing on a shelf: each section is a box along it, laid out like a page's.</summary>
     public const string Spine = "spine";
 
     public static readonly string[] All = [Chapter, Page, Art, Contents, Glossary, Index, Cover, Spine];
     public static readonly string[] Generated = [Contents, Glossary, Index];
-    /// <summary>Kinds drawn as one page whose sections are boxes with a height and a vertical alignment.</summary>
-    public static readonly string[] LaidOut = [Page, Cover];
+    /// <summary>
+    /// Kinds drawn as one page whose sections are boxes with a height and a vertical alignment. On
+    /// the spine the boxes run along it, so a height is a share of its length and top is its top end.
+    /// </summary>
+    public static readonly string[] LaidOut = [Page, Cover, Spine];
 }
 
 public sealed class Book

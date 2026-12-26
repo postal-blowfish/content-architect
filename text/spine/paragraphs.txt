@@ -1,6 +1,8 @@
-<!-- Section: Spine -->
-[spine-title] {product.core-codex.name} ^p.k5kc
-
+<!-- Section: System -->
 [spine-system] {ruleset.domain.name} ^p.yll3
 
+<!-- Section: Title -->
+[spine-title] {product.core-codex.name} ^p.k5kc
+
+<!-- Section: Code -->
 [spine-code] {product.core-codex.code} ^p.s0fc

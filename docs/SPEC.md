@@ -184,7 +184,8 @@ list of folders: `covers:` (front cover, spine), `front:` (inside cover, title p
 `chapters:`, and `back:` (appendices, glossary, index, credits). Each folder is laid out like a
 chapter, and its chapter.yaml's `kind:` says what it draws: `chapter` (flowing text; the default),
 `page` (one printed page whose sections are boxes with a height and a vertical alignment),
-`cover`, `spine`, `art`, `contents`, `glossary` or `index`. The last three are drawn from the
+`cover`, `spine` (its sections are boxes along it, laid out the same way, top being its top end
+on a shelf), `art`, `contents`, `glossary` or `index`. The last three are drawn from the
 project and have no text of their own. Front and back matter have no chapter numbers, and only
 the main chapters open with a drop word. The covers are previewed in the editor and left out of
 the built book. What the covers and title page print (book title, byline, product code, system

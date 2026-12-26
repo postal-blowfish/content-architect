@@ -126,12 +126,15 @@ public static class PageAssets
         .spine-view { margin: 1.5rem 0; }
         .spine-view figcaption { font-family: system-ui, sans-serif; font-size: 0.78rem; color: #7a6a48; margin-bottom: 0.4rem; }
         .spine-scroll { overflow: auto; max-width: 100%; }
-        .spine.box { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; margin: 0 auto 0 0; overflow: hidden; float: none; }
+        /* Its sections are boxes along it, sized and placed like a page's (flex runs along the text,
+           so the same rules serve it flat and standing up). */
+        .spine.box { display: flex; align-items: stretch; gap: 1.5rem; margin: 0 auto 0 0; overflow: hidden; float: none; }
+        .spine-area { display: flex; align-items: center; gap: 1.5rem; }
         /* Room at the spine's ends unless the spine preset sets a padding of its own. */
         :where(.spine-flat) { padding: 0 2rem; }
         .spine-shelf { writing-mode: vertical-rl; margin: 0 auto; }
         :where(.spine-shelf) { padding: 2rem 0; }
-        .spine > * { margin: 0 !important; white-space: nowrap; text-indent: 0; }
+        .spine-area > * { margin: 0 !important; white-space: nowrap; text-indent: 0; }
         .matter .value, .covers .value { border-bottom: 0; }
         .flash { outline: 3px solid #e0a526; outline-offset: 3px; transition: outline-color 1.2s; }
         """;
