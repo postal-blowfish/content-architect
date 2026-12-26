@@ -174,6 +174,17 @@ powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
 <h3>Making a section by dragging</h3>
 <p>Turn on <b class="ui">Boxes</b> in the preview, then drag across the paragraphs that should become a section. The box snaps to whole blocks; press <b class="ui">Make section</b> in the blue bar. The run has to start or end a section, or run from the end of one into the start of the next, so the reading order never changes. The new section is called <i>Section N</i> until you rename it.</p>
 
+<h2 id="matter">Covers, front matter and back matter</h2>
+<p>The project tree keeps them apart from the chapters, the way Scrivener does, in groups of their own:</p>
+<ul>
+  <li><b>Covers:</b> the <i>Front cover</i> and the <i>Spine</i>. They show at the top of the preview while you style them, and the built book leaves them out. The spine is drawn twice, lying flat with the cover up and standing on a shelf. Its paragraphs are its text areas, in order along it (book title, system name, product code to start); move them like any paragraphs.</li>
+  <li><b>Front matter:</b> the <i>Inside cover</i> (a full page of art, with a box saying where it goes for now), the <i>Title page</i>, and the <i>Contents</i>, which is built from the chapters and their sections every time, with a place for each page number.</li>
+  <li><b>Back matter:</b> <i>Appendix A</i> (written like a chapter, with no number or drop word), the <i>Glossary</i> (every glossary entry the text links to), the <i>Index</i> (a placeholder for now) and the <i>Credits</i>.</li>
+</ul>
+<p>The title page, the cover and the credits are laid-out pages: one printed page, each section a box on it. Pick a section to set its <b class="ui">Height</b> (<i>auto</i> as tall as its text, <i>fill</i> a share of what's left, or a share of the page like <i>67%</i>) and its <b class="ui">Vertical align</b>. The look of each part is its preset (<i>title</i>, <i>byline</i>, <i>systeminfo</i> and <i>system</i>, <i>copyright</i>, <i>cover-title</i>, <i>spine</i>, <i>spine-title</i> and the rest) in the Format tab. The <i>systeminfo</i> box has its width set to <i>fit-content</i>, so it shrinks to its widest line and sits centered, while its lines start at its left edge.</p>
+<p>What the covers and the title page print (the book's title, byline and code, the system's name, version and date, the copyright line) is under <b class="ui">Book details</b> in the Properties tab when the publication, a cover or a front matter page is picked. It's kept in records, so the text shows it as <code>{product.core-codex.name}</code> and the like, and one change reaches every place it's printed.</p>
+<p>A right-click on a back matter page offers <b class="ui">New appendix or page after this…</b>. A project without these pages gets them from <b class="ui">Arrange &gt; Add the standard front and back matter</b>.</p>
+
 <h2 id="properties">Properties and formatting</h2>
 <p>The <b class="ui">Properties</b> tab shows the picked item: click the publication's or a chapter's name in the tree, pick a section or sidebar, or click a block in the text.</p>
 <ul>
@@ -181,6 +192,7 @@ powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
   <li>Under <b class="ui">Format</b> is every formatting property. <b>Bold</b> means this item sets it. Faded means it takes it from above, and the small line says from where: <i>from chapter 3: The Marshall</i>, <i>from preset sidebar</i>, <i>from theme</i>.</li>
   <li>Type a value to set it for this item only. The <b class="ui">×</b> takes it away so it inherits again.</li>
 </ul>
+<p><b class="ui">Align</b> <i>justify</i> lines up both edges of the text by widening the gaps between words, and it turns on <b class="ui">Hyphens</b> so a narrow column doesn't open wide gaps. Set Hyphens to <i>none</i> to keep justified text from breaking words. Set it on the publication to justify the whole book.</p>
 <p>Text properties pass down: set a chapter's font role and its paragraphs follow. Box properties (background, border, padding, columns) stay on the box they're set on, as on a web page. A paragraph shows what it inherits; change it through its preset or its section.</p>
 
 <h2 id="presets">Presets and the look</h2>

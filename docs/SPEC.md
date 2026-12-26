@@ -178,6 +178,19 @@ The list of styles stays open. Container styles come later: they wrap other elem
 
 Art is not part of the prose. For print and PDF it lives in page layouts, and on screens it is placed near its passage.
 
+### Covers, front matter and back matter
+*Added 2026-12-26 (Matt's notes).* publication.yaml lists the publication in four parts, each a
+list of folders: `covers:` (front cover, spine), `front:` (inside cover, title page, contents),
+`chapters:`, and `back:` (appendices, glossary, index, credits). Each folder is laid out like a
+chapter, and its chapter.yaml's `kind:` says what it draws: `chapter` (flowing text; the default),
+`page` (one printed page whose sections are boxes with a height and a vertical alignment),
+`cover`, `spine`, `art`, `contents`, `glossary` or `index`. The last three are drawn from the
+project and have no text of their own. Front and back matter have no chapter numbers, and only
+the main chapters open with a drop word. The covers are previewed in the editor and left out of
+the built book. What the covers and title page print (book title, byline, product code, system
+name, revision, publish date, copyright line) lives in records (`product.`, `ruleset.`, `legal.`),
+so one value reaches every page that prints it and the data carries the version.
+
 ## Type roles
 Text never names a font; it names one of five roles, and one theme file maps each role to a font. Every role but Title also has a fixed size. Changing a role changes it everywhere, which is the point.
 

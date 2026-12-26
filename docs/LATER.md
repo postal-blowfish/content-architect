@@ -96,6 +96,36 @@ presets by name). The next step he floated is grouping further: "maybe the prese
 themes", so a whole look (palette and presets together) could be swapped as one. Planned only; how
 a theme would be picked (per publication, per edition, per reader) is his to settle first.
 
-## Related items flagged before (not planned yet)
-- Page headers, footers and page numbers, for print only (Matt, 2026-12-23; docs/MILESTONE-3.md).
+## Page numbers, headers and footers (Matt, 2026-12-23)
+Page headers, footers and page numbers, for print only (docs/MILESTONE-3.md). They need the print
+renderer to lay out pages, since a page number exists only once the pages do. Page breaks belong
+with them.
+
+### Slices that wait on it
+- **The table of contents' page numbers (Matt, 2026-12-26):** the contents page is built (front
+  matter) and each line already ends in a dotted leader and an empty slot for its page number,
+  drawn as a faint 00. Once the renderer knows where each chapter and section starts, it fills the
+  slots. Until then they stay placeholders; a button to fill them later would do as well.
+- **Margin references with page numbers:** step 2 of the margin references above.
+
+## The index (Matt, 2026-12-23 and 2026-12-26)
+The index is a back matter page (built as a placeholder, 2026-12-26). In print it's part of the
+bake; the digital book might use it as a clickable table of terms that leads to the references.
+Earlier idea: build it at build time from what the project already knows (each term's reference
+home as its main entry, the sections that link to it as its see-also), with hand entries only for
+extras, so nothing is stored that can go stale.
+
+### Slice: the pre-bake button (Matt, 2026-12-26)
+His words: "Press a button, get an index full of suggested words in alpha order and delete any you
+don't want, hit GO and it searches the text for references and fills it out." So: a button lists
+suggested index words alphabetically; he deletes the ones he doesn't want; GO searches the text
+for each word and fills in where it's found. Page numbers wait on the print renderer, so until
+then a reference can name the chapter and section, as the margin references' step 1 does.
+
+## Publishing (Matt, 2026-12-23)
+One process bakes every form at once, in four steps: bake to print, bake to digital (with its own
+digital index), bake the data, and version handling, which comes first: one version is stamped on
+every edition, in each edition's front matter and in a version field in the data. The version
+field exists now (the `ruleset.domain` record's revision and publish date, printed on the title
+page, 2026-12-26); the bake steps are planned only.
 - The hardcover page's proportions look wrong; to talk over (Matt, 2026-12-23; docs/MILESTONE-3.md).

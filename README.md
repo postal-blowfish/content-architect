@@ -12,7 +12,8 @@ later, like margin references.
 ```
 data/         one YAML record per file, a folder per type (data/domains/body.yaml)
 schemas/      one schema per record type (schemas/domain.yaml)
-text/         publication.yaml gives the title and chapter order; each chapter is a folder (below)
+text/         publication.yaml gives the title and the order of the covers, front matter, chapters
+              and back matter; each is a folder (below)
 theme.yaml    type roles (fonts, sizes) and the named style presets
 symbols/      SVG symbols records point at (domains, attributes, outcomes, currencies)
 fonts/        the three typefaces and their licenses
@@ -43,6 +44,30 @@ paragraph typed into `paragraphs.txt` by hand gets an ID from `check` and joins 
 the block before it. `domainsrc migrate` moved the old `.passage` files to this layout
 (2026-12-23), keeping every ID; passage files still load, so older releases work for `notes`.
 
+## Covers, front matter and back matter
+
+publication.yaml lists four parts, each a list of folders under `text/`, in reading order:
+`covers:` (front cover, spine), `front:` (inside cover, title page, contents), `chapters:`, and
+`back:` (appendix, glossary, index, credits). Each folder is like a chapter, with a `kind:` in its
+chapter.yaml saying what it draws:
+
+| kind | Draws |
+|---|---|
+| `chapter` | Flowing text, like any chapter (the default). In the back matter: an appendix, with no number or drop word |
+| `page` | One printed page; each section is a box on it, with a `height` (auto, fill, or a share like 67%) and a `valign` in its format |
+| `cover` | The front cover, laid out like a page, in the `cover` preset |
+| `spine` | The spine, drawn lying flat and standing on a shelf; its paragraphs are its text areas |
+| `art` | A full page of art (a placeholder box for now) |
+| `contents` | The table of contents, built from the chapters and their sections, with page number slots |
+| `glossary` | Every glossary entry the text links to |
+| `index` | A placeholder until the index is built (docs/LATER.md) |
+
+The covers show only in the editor's preview. What they and the title page print comes from the
+records `product.core-codex` (title, byline, code), `ruleset.domain` (system name, revision,
+publish date) and `legal.core-codex` (copyright line), edited under Book details in the Properties
+tab. `domainsrc matter` (or Arrange > Add the standard front and back matter) adds whichever
+standard pages a project lacks.
+
 ## The domainsrc tool
 
 Needs the .NET 10 SDK. From the repository root:
@@ -55,6 +80,7 @@ dotnet run --project src/Domain.Source.Cli -- notes v0.7 # patch notes from a re
 dotnet run --project src/Domain.Source.Cli -- edit      # the editor in a browser, at http://localhost:5170/
 dotnet run --project src/Domain.Source.Cli -- format    # the format editor alone, at http://localhost:5170/format
 dotnet run --project src/Domain.Source.Cli -- migrate   # move .passage chapters to the section layout
+dotnet run --project src/Domain.Source.Cli -- matter    # add the standard covers, front and back matter
 dotnet test                                             # run the tests
 ```
 
