@@ -128,6 +128,31 @@ over later. The shortcut script now offers to close a running editor before it r
 
 With slice 7, every slice of Milestone 3 is built. Outcomes and currencies have no glossary text yet.
 
+Matt's format editor batch (2026-12-26), built in one go:
+- **Fixes:** the properties panel opens at half the left column; the box diagram's border band
+  no longer grows to the panel's height (its side markers shared the panel's .left class name);
+  a table's outer border no longer adds to its cells' borders (the table draws the outside, each
+  cell only the line between it and the one before); the picked tab keeps dark text in the dark
+  window.
+- **One color picker** for every color box (panels, Format tab, records): the palette, a color of
+  its own, and opacity (saved as #rrggbbaa, or "name 85%" for a palette color). Symbol colors take
+  no opacity, since records keep #rrggbb.
+- **Shadows:** drop_shadow and inner_shadow ("across down blur color") on presets and in a
+  section's format; the Preset tab shows them under the box diagram, blur starting at 0.
+- **The palette:** theme.yaml's palette: names each color with its light and dark value; presets
+  name it. The page draws each as a variable the dark theme changes, so named colors go dark in
+  section formats too (the "Not yet" under slice 7). The Palette tab edits them, with Suggest
+  buttons that fill one side from the other by the dark window's rule, and a one-click move of the
+  colors written out by hand (the dark scheme's list) into the palette, names taken from its notes.
+- **Drop words** are written into the text as {dropword:Word} by check, Check and tidy, or opening
+  the section, so markup mode shows them.
+- **Calls:** the move into the palette is a button rather than done to theme.yaml in the commit,
+  so it runs on Matt's own theme with his latest edits in it. Grouping presets into themes is in
+  docs/LATER.md.
+- **Not checked here:** driven by a script against a copy of the repo (palette moved, a dark
+  color suggested, a shadow added, a border color picked from the palette at 60%, a section's
+  background picker, the drop word written on opening a section); not on a screen.
+
 Matt put the content editor ahead of the data editors on 2026-12-22, so this
 takes the Milestone 3 slot. Valuations and record editors, the old Milestone 3,
 are now Milestone 4 (docs/MILESTONE-4.md). Slice 1 is built (Status above); "What

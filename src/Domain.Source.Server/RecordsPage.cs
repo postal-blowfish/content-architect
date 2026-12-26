@@ -311,13 +311,17 @@ public static class RecordsPage
         return d && glossary && glossary.domainColors ? glossary.domainColors[d.value] || null : null;
       };
       box = el('input', { value: f.value || '', placeholder: '#b0442c' });
-      var sw = el('span', { className: 'swatch' });
+      var row = el('div', { className: 'color-row' }, [box]);
+      // The shared picker (plain colors here: a record keeps #rrggbb); its swatch shows the domain's color when the box is empty.
+      var cpick = window.ColorPick ? window.ColorPick.enhance(box, { alpha: false, palette: false }) : null;
+      var sw = cpick ? cpick.firstChild : el('span', { className: 'swatch' });
+      if (!cpick) row.insertBefore(sw, box);
       var paint = function () {
         var own = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(box.value.trim()) ? box.value.trim() : null;
         var dc = f.key === 'color' ? fromDomain() : null;
         sw.style.background = own || dc || 'transparent';
         box.placeholder = dc && f.key === 'color' ? 'from its domain' : '#b0442c';
-        sw.title = own ? 'Its own color' : dc ? 'Its domain\u2019s color' : 'The text color';
+        (cpick || sw).title = (own ? 'Its own color' : dc ? 'Its domain\u2019s color' : 'The text color') + ': click to pick';
       };
       box.addEventListener('input', paint);
       setTimeout(function () {
@@ -329,7 +333,7 @@ public static class RecordsPage
       var cmsg = el('div', { className: 'msg' });
       box.addEventListener('input', live);
       box.addEventListener('change', function () { save(box, cmsg); });
-      return el('div', { className: 'field' }, [el('label', { textContent: labels[f.key] || label(f.key), title: f.note || '' }), el('div', { className: 'color-row' }, [sw, box]), cmsg]);
+      return el('div', { className: 'field' }, [el('label', { textContent: labels[f.key] || label(f.key), title: f.note || '' }), row, cmsg]);
     } else if (f.type === 'text' || f.type === 'markup') {
       box = el('textarea', { value: f.value || '', rows: 2 });
     } else {

@@ -90,6 +90,12 @@ every link along. His words: "we should definitely gather as much intent into th
 we can before we start trying to structure it. i mean, obviously im gonna try to structure it as i
 go but i expect i'll have some trouble keeping it stable."
 
+## Themes as sets of presets (Matt, 2026-12-26)
+The palette is built (one place to pick colors, each with a light and a dark value, assigned to
+presets by name). The next step he floated is grouping further: "maybe the presets themselves into
+themes", so a whole look (palette and presets together) could be swapped as one. Planned only; how
+a theme would be picked (per publication, per edition, per reader) is his to settle first.
+
 ## Related items flagged before (not planned yet)
 - Page headers, footers and page numbers, for print only (Matt, 2026-12-23; docs/MILESTONE-3.md).
 - The hardcover page's proportions look wrong; to talk over (Matt, 2026-12-23; docs/MILESTONE-3.md).

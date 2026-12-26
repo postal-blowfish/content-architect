@@ -289,12 +289,11 @@ public static class EditorPage
     } else {
       e = el('input', { type: 'text', value: v, oninput: function () { set(sec, name, key, this.value); markEdited(this, sec, name, key); } });
       if (type === 'color') {
-        var text = e, picker = el('input', { type: 'color', value: toHex(v), oninput: function () { text.value = this.value; set(sec, name, key, this.value); markEdited(this, sec, name, key); } });
-        text.addEventListener('input', function () { if (/^#[0-9a-f]{3,6}$/i.test(text.value)) picker.value = toHex(text.value); });
+        // The shared picker: the palette, a color of its own, and opacity (it types into the box).
         e.id = 'f-' + key;
-        var frag = document.createDocumentFragment();
-        frag.appendChild(picker); frag.appendChild(text);
-        return frag;
+        var wrap = el('span', { className: 'cp-wrap' }, [e]);
+        if (window.ColorPick) window.ColorPick.enhance(e, { alpha: true, transparent: key === 'background' });
+        return wrap;
       }
     }
     e.id = 'f-' + key;
@@ -471,10 +470,10 @@ public static class EditorPage
   function colorField(key, label) {
     var v = gl.edit;
     var text = el('input', { type: 'text', id: 'gl-' + key, value: v[key] || '', placeholder: key === 'color' ? '#b0442c' : '(same as the color)' });
-    var picker = el('input', { type: 'color', value: toHex(v[key] || '#000000') });
-    text.addEventListener('input', function () { v[key] = this.value; if (/^#[0-9a-f]{3,6}$/i.test(this.value)) picker.value = toHex(this.value); tint(); });
-    picker.addEventListener('input', function () { v[key] = text.value = this.value; tint(); });
-    var row = el('div', { className: 'row' }, [picker, text]);
+    text.addEventListener('input', function () { v[key] = this.value; tint(); });
+    var row = el('div', { className: 'row' }, [text]);
+    // A symbol's colors are plain colors (no palette, no opacity): records keep #rrggbb.
+    if (window.ColorPick) window.ColorPick.enhance(text, { alpha: false, palette: false });
     if (key !== 'color' || gl.isNew || (entry(gl.id) && entry(gl.id).required.indexOf('color') < 0))
       row.appendChild(el('button', { className: 'x', textContent: '\u00d7', title: 'Remove ' + label.toLowerCase(), onclick: function () { v[key] = ''; render(); tint(); } }));
     return el('div', {}, [el('label', { htmlFor: 'gl-' + key }, [label, el('span', { className: 'help', textContent: '  ' + PART_HELP[key] })]), row]);

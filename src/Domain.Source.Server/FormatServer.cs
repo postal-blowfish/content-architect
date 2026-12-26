@@ -133,10 +133,10 @@ public sealed partial class FormatServer(string startRoot, int port)
             switch (req.HttpMethod, path)
             {
                 case ("GET", "/"):
-                    Send(res, UiTheme.WithDark(AppPage.Html), "text/html");
+                    Send(res, UiTheme.WithDark(ColorPick.Into(AppPage.Html)), "text/html");
                     break;
                 case ("GET", "/format"):
-                    Send(res, UiTheme.WithDark(EditorPage.Html), "text/html");
+                    Send(res, UiTheme.WithDark(ColorPick.Into(EditorPage.Html)), "text/html");
                     break;
                 case ("GET", "/api/project"):
                     SendJson(res, ProjectOutline.Of(Repo()));
@@ -171,6 +171,25 @@ public sealed partial class FormatServer(string startRoot, int port)
                     catch (BlockEditException ex) { Fail(res, 404, ex.Message); }
                     break;
                 }
+                case ("GET", "/colorpick.js"):
+                    Send(res, ColorPick.Js, "text/javascript");
+                    break;
+                case ("GET", "/api/palette"):
+                {
+                    var theme = Repo().Theme;
+                    SendJson(res, Palette.Entries(theme).Select(e => new { name = e.Name, light = e.Light, dark = e.Dark, use = e.Use, users = ThemeEditor.PaletteUsers(theme, e.Name) }));
+                    break;
+                }
+                case ("GET", "/api/palette/loose"):
+                    SendJson(res, new { count = ThemeEditor.LooseColors(Repo().Theme).Count });
+                    break;
+                case ("POST", "/api/palette/move"):
+                    Write(res, () =>
+                    {
+                        var (colors, props) = editor.MoveColorsIntoPalette();
+                        return colors == 0 ? "Nothing to move" : $"Moved {colors} color(s) into the palette; {props} preset propert{(props == 1 ? "y names one" : "ies name them")} now";
+                    });
+                    break;
                 case ("GET", "/fonts.css"):
                     Send(res, ThemeCss.FontFaces(Options().Theme ?? Repo().Theme, "/fonts/"), "text/css");
                     break;
@@ -419,6 +438,40 @@ public sealed partial class FormatServer(string startRoot, int port)
                                 }
                             }
                         return $"Saved {string.Join(", ", body.All().Where(x => x.Props.Count > 0).Select(x => x.Item).Distinct())}";
+                    });
+                    break;
+                case ("POST", "/api/palette/add"):
+                    Write(res, () =>
+                    {
+                        var b = Read<Dictionary<string, string?>>(req);
+                        editor.AddPaletteColor(b.GetValueOrDefault("name") ?? "", b.GetValueOrDefault("light") ?? "", b.GetValueOrDefault("dark") ?? "");
+                        return $"Added {b.GetValueOrDefault("name")?.Trim()} to the palette";
+                    });
+                    break;
+                case ("POST", "/api/palette/set"):
+                    Write(res, () =>
+                    {
+                        var b = Read<Dictionary<string, string?>>(req);
+                        var name = b.GetValueOrDefault("name") ?? "";
+                        editor.SetPaletteColor(name, b.GetValueOrDefault("light"), b.GetValueOrDefault("dark"));
+                        return $"Saved {name}";
+                    });
+                    break;
+                case ("POST", "/api/palette/rename"):
+                    Write(res, () =>
+                    {
+                        var b = Read<Dictionary<string, string?>>(req);
+                        string from = b.GetValueOrDefault("from") ?? "", to = b.GetValueOrDefault("to") ?? "";
+                        var changed = editor.RenamePaletteColor(from, to);
+                        return $"Renamed {from} to {to.Trim()}" + (changed > 0 ? $" and updated {changed} preset propert{(changed == 1 ? "y" : "ies")}" : "");
+                    });
+                    break;
+                case ("POST", "/api/palette/delete"):
+                    Write(res, () =>
+                    {
+                        var name = Read<Dictionary<string, string?>>(req).GetValueOrDefault("name") ?? "";
+                        editor.DeletePaletteColor(name);
+                        return $"Took {name} out of the palette";
                     });
                     break;
                 case ("POST", "/api/preset/create"):

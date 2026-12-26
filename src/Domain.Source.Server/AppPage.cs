@@ -97,7 +97,22 @@ public static class AppPage
   .ptabs button { all: unset; cursor: pointer; padding: 0.15rem 0.55rem; border-radius: 3px; }
   .ptabs button.on { background: #7a2e1c; color: #fff; }
   #preset-body { overflow: auto; padding: 0.6rem 0.8rem 0.9rem; }
-  #preset-body[hidden], #props-body[hidden] { display: none; }
+  #preset-body[hidden], #props-body[hidden], #palette-body[hidden] { display: none; }
+  /* The palette: one row per named color, its light and dark value side by side. */
+  #palette-body { overflow: auto; padding: 0.6rem 0.8rem 0.9rem; font-size: 0.85rem; }
+  .pal-move { background: #efe4c4; border: 1px solid #d3c49d; border-radius: 5px; padding: 0.5rem 0.6rem; margin-bottom: 0.7rem; font-size: 0.8rem; color: #5d4f31; }
+  .pal-move button, .pal-add button { font: inherit; font-size: 0.8rem; margin-top: 0.35rem; padding: 0.15rem 0.7rem; border-radius: 4px; border: 1px solid #7a2e1c; background: #7a2e1c; color: #fff; cursor: pointer; }
+  .pal-head, .pal-row { display: grid; grid-template-columns: minmax(4.5rem, 1fr) minmax(6.5rem, 1.2fr) auto minmax(6.5rem, 1.2fr) auto; gap: 0.25rem 0.35rem; align-items: center; }
+  .pal-head { font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; color: #7a6a48; margin-bottom: 0.2rem; }
+  .pal-row { margin: 0.3rem 0 0; }
+  .pal-row input { font: 12px ui-monospace, monospace; width: 100%; min-width: 0; padding: 0.1rem 0.25rem; border: 1px solid #d3c49d; border-radius: 3px; background: #fffdf7; color: #221c12; }
+  .pal-row input.pal-name { font: 600 0.82rem system-ui, sans-serif; }
+  .pal-row .suggest { all: unset; cursor: pointer; color: #2c64a8; font-size: 0.72rem; padding: 0 0.2rem; border-radius: 3px; }
+  .pal-row .suggest:hover { background: #efe4c4; }
+  .pal-row .reset { all: unset; cursor: pointer; color: #b0442c; padding: 0 0.2rem; border-radius: 3px; }
+  .pal-row .reset:hover { background: #efe4c4; }
+  .pal-used { grid-column: 1 / -1; font-size: 0.7rem; color: #a08f69; margin-top: -0.1rem; }
+  .pal-add { margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px solid #e0d5b8; }
   #preset-body select.pick { font: inherit; font-size: 0.9rem; font-weight: 600; width: 100%; padding: 0.15rem 0.3rem; border: 1px solid #d3c49d; border-radius: 3px; background: #fffdf7; }
   #preset-body .meta { font-size: 0.78rem; color: #8c7b58; margin: 0.3rem 0 0.6rem; }
   /* The box diagram: border round padding round the content, as in a browser's F12 view. */
@@ -116,6 +131,13 @@ public static class AppPage
   .bx .bx-mid { grid-column: 2; grid-row: 2; width: 100%; }
   .bx-border.drag-ns, .bx-pad.drag-ns { cursor: ns-resize; } .bx-border.drag-ew, .bx-pad.drag-ew { cursor: ew-resize; }
   .bx-hint { font-size: 0.7rem; color: #a08f69; margin-top: 0.2rem; }
+  .bx-shadows { margin-top: 0.55rem; display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .bx-shadow { display: grid; grid-template-columns: 5.4rem 2.6rem 2.6rem 2.6rem auto 1fr auto; gap: 0.2rem; align-items: center; width: 100%; }
+  .bx-shadow > input { font: 11px ui-monospace, monospace; padding: 1px 3px; border: 1px solid #d3c49d; border-radius: 2px; background: #fffdf7; color: #221c12; min-width: 0; width: 100%; }
+  .bx-shadow .cp-swatch { width: 1.1rem; height: 1.1rem; }
+  .bx-shadow-name { font-size: 0.75rem; color: #7a6a48; }
+  .bx-shadows .bx-add { all: unset; cursor: pointer; font-size: 0.75rem; color: #2c64a8; padding: 0.1rem 0.3rem; border-radius: 3px; }
+  .bx-shadows .bx-add:hover { background: #efe4c4; }
   #tree .pub { all: unset; display: block; font-weight: 600; margin: 0 0 0.3rem 0; padding: 0.1rem 0.2rem; border-radius: 3px; cursor: pointer; }
   #tree .pub:hover { background: #efe4c4; }
   #tree .pub.on { background: #7a2e1c; color: #fff; }
@@ -231,8 +253,8 @@ public static class AppPage
   <div class="left">
     <section class="tree-box"><div class="panel-head">Project</div><nav id="tree"></nav></section>
     <div class="handle h" id="handle-props" title="Drag to resize"></div>
-    <section class="props-box"><div class="panel-head"><span class="ptabs"><button id="ptab-props" class="on">Properties</button><button id="ptab-preset" title="The preset the picked item draws with, as in the Format tab">Preset</button></span></div>
-      <div id="props-body"></div><div id="preset-body" hidden></div></section>
+    <section class="props-box"><div class="panel-head"><span class="ptabs"><button id="ptab-props" class="on">Properties</button><button id="ptab-preset" title="The preset the picked item draws with, as in the Format tab">Preset</button><button id="ptab-palette" title="The theme's named colors, each with its light and dark value">Palette</button></span></div>
+      <div id="props-body"></div><div id="preset-body" hidden></div><div id="palette-body" hidden></div></section>
   </div>
   <div class="handle v" id="handle-left" title="Drag to resize"></div>
   <div class="middle">
@@ -390,6 +412,11 @@ public static class AppPage
         input.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') input.blur(); if (ev.key === 'Escape') { input.value = own ? f.value : ''; input.blur(); } });
       }
       input.addEventListener('change', function () { set(d, f, input.value); });
+      if (f.type === 'color' && input.tagName === 'INPUT' && window.ColorPick) {
+        var w = el('span', { className: 'cp-wrap' }, [input]);
+        window.ColorPick.enhance(input, { alpha: true, transparent: f.key === 'background' });
+        return w;
+      }
       return input;
     }
     function set(d, f, v) {
@@ -409,7 +436,7 @@ public static class AppPage
         onclick: function () { set(d, f, ''); } }) : el('span'));
       if (f.group === 'format' && f.from) {
         var from = el('div', { className: 'from' });
-        if (f.type === 'color' && f.inherited) from.appendChild(el('span', { className: 'swatch', style: 'background:' + f.inherited }));
+        if (f.type === 'color' && f.inherited) from.appendChild(el('span', { className: 'swatch', style: 'background:' + (window.ColorPick ? window.ColorPick.css(f.inherited) : f.inherited) }));
         from.appendChild(document.createTextNode((own ? 'instead of ' + inherited(f) + ', ' : '') + 'from ' + f.from));
         r.appendChild(from);
       }
@@ -790,7 +817,7 @@ public static class AppPage
   // ---- the preset panel: the picked item's preset, with a box diagram to drag or type ----
   var presets = (function () {
     var theme = null, name = null, live = {};
-    var BOX = ['padding', 'border_width', 'border_color', 'border_radius', 'width'];
+    var BOX = ['padding', 'border_width', 'border_color', 'border_radius', 'width', 'drop_shadow', 'inner_shadow'];
     var STEP = { px: 1, rem: 0.05, em: 0.05, pt: 0.5, '%': 1 };
 
     function save(changes) {
@@ -840,7 +867,27 @@ public static class AppPage
       if (live.border_width) css.push('border-width: ' + live.border_width);
       if (live.border_radius) css.push('border-radius: ' + live.border_radius);
       if (live.width) css.push('width: ' + live.width);
+      var colorProp = { color: 'color', background: 'background', border_color: 'border-color' }[live.key];
+      if (colorProp && live.value) css.push(colorProp + ': ' + cssValue(live.value));
+      if (live.drop_shadow || live.inner_shadow) {
+        var p = preset(), drop = live.drop_shadow || (p && p.props.drop_shadow), inner = live.inner_shadow || (p && p.props.inner_shadow);
+        var list = [];
+        if (drop) list.push(cssValue(drop));
+        if (inner) list.push('inset ' + cssValue(inner));
+        if (list.length) css.push('box-shadow: ' + list.join(', '));
+      }
       st.textContent = css.length ? '.preset-' + name + ' { ' + css.map(function (c) { return c + ' !important'; }).join('; ') + '; }' : '';
+    }
+
+    /** A preset value as CSS for the live view: a palette name becomes its variable, as on the page. */
+    function cssValue(v) {
+      v = (v || '').trim();
+      var m = /^([a-z][a-z0-9-]*)(?:\s+(\d{1,3})%)?$/.exec(v);
+      if (!m || !window.ColorPick || !window.ColorPick.palette().some(function (e) { return e.name === m[1]; })) {
+        var sh = /^(.*\s)([a-z][a-z0-9-]*)(?:\s+(\d{1,3})%)?$/.exec(v);
+        return sh && /\d/.test(sh[1]) && window.ColorPick && window.ColorPick.palette().some(function (e) { return e.name === sh[2]; }) ? sh[1] + cssValue(sh[2] + (sh[3] ? ' ' + sh[3] + '%' : '')) : v;
+      }
+      return m[2] && +m[2] < 100 ? 'color-mix(in srgb, var(--pal-' + m[1] + ') ' + m[2] + '%, transparent)' : 'var(--pal-' + m[1] + ')';
     }
 
     function boxInput(key, side, value, cls) {
@@ -873,7 +920,46 @@ public static class AppPage
         el('span', { className: 'bx-r' }), el('span', { className: 'bx-b', style: 'color:#6b5d3d' }, ['corners ', boxInput('border_radius', null, p.props.border_radius, '')])]);
       wireDrag(border, 'border_width', p);
       wireDrag(padBox, 'padding', p);
-      return el('div', { className: 'bx' }, [border, el('div', { className: 'bx-hint', textContent: 'Type a value, or drag a side of the border or the padding.' })]);
+      return el('div', { className: 'bx' }, [border, el('div', { className: 'bx-hint', textContent: 'Type a value, or drag a side of the border or the padding.' }), shadows(p)]);
+    }
+
+    // ---- shadows: a drop shadow under the box and an inner one for an embossed look ----
+    // Each is "across down blur color"; blur starts at 0, since Matt likes them sharp.
+    var SHADOW = { drop_shadow: { label: 'Drop shadow', start: '2px 2px 0px #0000001f', help: 'under the box' },
+                   inner_shadow: { label: 'Inner shadow', start: '1px 1px 0px #00000026', help: 'inside the edge, for an embossed look' } };
+    function splitShadow(v) {
+      var m = /^\s*(-?[\d.]+[a-z%]*)\s+(-?[\d.]+[a-z%]*)(?:\s+(-?[\d.]+[a-z%]*))?\s+(.+?)\s*$/.exec(v || '');
+      return m ? { x: m[1], y: m[2], blur: m[3] || '0px', color: m[4] } : { x: '0px', y: '0px', blur: '0px', color: v || '' };
+    }
+    function shadows(p) {
+      var box = el('div', { className: 'bx-shadows' });
+      Object.keys(SHADOW).forEach(function (key) {
+        var spec = SHADOW[key], v = p.props[key];
+        if (v == null) {
+          box.appendChild(el('button', { className: 'bx-add', textContent: '+ ' + spec.label, title: 'A sharp ' + spec.label.toLowerCase() + ', ' + spec.help,
+            onclick: function () { var c = {}; c[key] = spec.start; save(c); } }));
+          return;
+        }
+        var s = splitShadow(v);
+        function part(name, title) {
+          var i = el('input', { value: s[name], title: title });
+          i.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') i.blur(); });
+          i.addEventListener('change', function () { s[name] = i.value.trim() || '0px'; commit(); });
+          return i;
+        }
+        var color = el('input', { value: s.color, title: 'Shadow color: a palette color, or one with an opacity' });
+        color.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') color.blur(); });
+        color.addEventListener('input', function () { s.color = color.value.trim(); live[key] = [s.x, s.y, s.blur, s.color].join(' '); showLive(); });
+        color.addEventListener('change', function () { s.color = color.value.trim() || '#00000026'; commit(); });
+        function commit() { var c = {}; c[key] = [s.x, s.y, s.blur, s.color].join(' '); live = {}; save(c); }
+        var row = el('div', { className: 'bx-shadow' }, [el('span', { className: 'bx-shadow-name', textContent: spec.label, title: spec.help }),
+          part('x', 'Across (negative goes left)'), part('y', 'Down (negative goes up)'), part('blur', 'Blur: 0 keeps the edge sharp'), color,
+          el('button', { className: 'reset', textContent: '\u00d7', title: 'Take the ' + spec.label.toLowerCase() + ' off', onclick: function () { var c = {}; c[key] = null; save(c); } })]);
+        box.appendChild(row);
+        if (window.ColorPick) window.ColorPick.enhance(color, { alpha: true });
+      });
+      if (box.querySelector('.bx-shadow')) box.appendChild(el('div', { className: 'bx-hint', textContent: 'Across, down, blur, then the color.' }));
+      return box;
     }
     function side(box, ev) {
       var r = box.getBoundingClientRect();
@@ -938,11 +1024,15 @@ public static class AppPage
         input = el('input', { type: 'text', value: v });
         input.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') input.blur(); });
       }
-      input.addEventListener('change', function () { var c = {}; c[spec.key] = input.value.trim() || null; save(c); });
+      input.addEventListener('change', function () { var c = {}; c[spec.key] = input.value.trim() || null; live = {}; save(c); });
       r.appendChild(input);
+      if (spec.type === 'color' && window.ColorPick) {
+        window.ColorPick.wrap(input, { alpha: true, transparent: spec.key === 'background' });
+        input.addEventListener('input', function () { live = { key: spec.key, value: input.value }; showLive(); });
+      }
       r.appendChild(spec.key === 'role' ? el('span') : el('button', { className: 'reset', textContent: '\u00d7', title: 'Take this property off the preset',
         onclick: function () { var c = {}; c[spec.key] = null; save(c); } }));
-      if (spec.type === 'color') { var f = el('div', { className: 'from' }); f.appendChild(el('span', { className: 'swatch', style: 'background:' + v })); f.appendChild(document.createTextNode(spec.help)); r.appendChild(f); }
+      if (spec.type === 'color') r.appendChild(el('div', { className: 'from', textContent: spec.help }));
       return r;
     }
     function draw() {
@@ -969,7 +1059,7 @@ public static class AppPage
       if (boxed) body.appendChild(diagram(p));
       var all = specs(p.kind), shown = all.filter(function (sp) { return p.props[sp.key] != null && !(boxed && BOX.indexOf(sp.key) >= 0 && sp.key !== 'border_color'); });
       shown.forEach(function (sp) { body.appendChild(row(p, sp)); });
-      var missing = all.filter(function (sp) { return p.props[sp.key] == null && !(boxed && ['padding', 'border_width', 'border_radius', 'width'].indexOf(sp.key) >= 0); });
+      var missing = all.filter(function (sp) { return p.props[sp.key] == null && !(boxed && ['padding', 'border_width', 'border_radius', 'width', 'drop_shadow', 'inner_shadow'].indexOf(sp.key) >= 0); });
       if (missing.length) {
         var add = el('select', { className: 'pick', style: 'font-weight:400;margin-top:0.5rem' }, [el('option', { value: '', textContent: '+ Add a property' })]);
         missing.forEach(function (sp) { add.appendChild(el('option', { value: sp.key, textContent: sp.key.replace(/_/g, ' ') + ': ' + sp.help })); });
@@ -982,19 +1072,82 @@ public static class AppPage
       body.appendChild(el('div', { className: 'note', textContent: 'New presets, renames and deletes, roles and fonts are in the Format tab.' }));
     }
     function showTab(which) {
-      $('props-body').hidden = which !== 'props';
-      $('preset-body').hidden = which !== 'preset';
-      $('ptab-props').className = which === 'props' ? 'on' : '';
-      $('ptab-preset').className = which === 'preset' ? 'on' : '';
+      ['props', 'preset', 'palette'].forEach(function (t) { $(t + '-body').hidden = which !== t; $('ptab-' + t).className = which === t ? 'on' : ''; });
       if (which === 'preset' && !theme) load();
+      if (which === 'palette') palette.load();
     }
     $('ptab-props').addEventListener('click', function () { showTab('props'); });
     $('ptab-preset').addEventListener('click', function () { showTab('preset'); });
+    $('ptab-palette').addEventListener('click', function () { showTab('palette'); });
     return {
       follow: function (n) { if (n === name) return; name = n; if (theme) draw(); },
       refresh: function () { if (theme && !$('preset-body').hidden) return load(); theme = null; },
       current: function () { return name; },
     };
+  })();
+
+  // ---- the palette: named colors, each with a light and a dark value, assigned from the color picker ----
+  var palette = (function () {
+    var entries = null, loose = 0;
+    function post(url, body) {
+      return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Domain-Editor': '1' }, body: JSON.stringify(body) })
+        .then(function (r) { return r.ok ? r.json() : r.text().then(function (t) { throw new Error(t); }); })
+        .then(function (res) { status(res.message + ' in theme.yaml'); }, function (e) { status(e.message); })
+        .then(function () { if (window.ColorPick) window.ColorPick.refresh(); presets.refresh(); return load(); });
+    }
+    function load() {
+      return Promise.all([getJson('/api/palette'), getJson('/api/palette/loose')]).then(function (r) { entries = r[0]; loose = r[1].count; draw(); });
+    }
+    function colorBox(value, title, onChange) {
+      var i = el('input', { value: value, title: title, spellcheck: false });
+      i.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') i.blur(); });
+      i.addEventListener('change', function () { onChange(i.value.trim()); });
+      var w = el('span', { className: 'cp-wrap' }, [i]);
+      if (window.ColorPick) window.ColorPick.enhance(i, { alpha: false, palette: false });
+      return { box: i, node: w };
+    }
+    function row(e) {
+      var name = el('input', { className: 'pal-name', value: e.name, title: 'Rename it; the presets that use it follow', spellcheck: false });
+      name.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') name.blur(); });
+      name.addEventListener('change', function () { var to = name.value.trim(); if (to && to !== e.name) post('/api/palette/rename', { from: e.name, to: to }); else name.value = e.name; });
+      var light = colorBox(e.light, 'The color in the light theme', function (v) { post('/api/palette/set', { name: e.name, light: v }); });
+      var dark = colorBox(e.dark, 'The color in the dark theme', function (v) { post('/api/palette/set', { name: e.name, dark: v }); });
+      // Suggest fills one side from the other by the dark window's rule; it only sets the color, so it can still be picked by hand.
+      var toLight = el('button', { className: 'suggest', textContent: '\u2190', title: 'Suggest a light color from the dark one',
+        onclick: function () { if (window.ColorPick) post('/api/palette/set', { name: e.name, light: window.ColorPick.toLight(e.dark, e.use) }); } });
+      var toDark = el('button', { className: 'suggest', textContent: 'Suggest', title: 'Suggest a dark color from the light one (as a ' + e.use + ')',
+        onclick: function () { if (window.ColorPick) post('/api/palette/set', { name: e.name, dark: window.ColorPick.toDark(e.light, e.use) }); } });
+      var del = el('button', { className: 'reset', textContent: '\u00d7', title: e.users.length ? 'Used by ' + e.users.join(', ') + '; give those another color first' : 'Take it out of the palette',
+        onclick: function () { post('/api/palette/delete', { name: e.name }); } });
+      return [el('div', { className: 'pal-row' }, [name, light.node, toLight, dark.node, el('span', {}, [toDark, del])]),
+              el('div', { className: 'pal-used', textContent: e.users.length ? 'Used by ' + e.users.join(', ') : 'Not used yet' })];
+    }
+    function draw() {
+      var body = $('palette-body');
+      body.textContent = '';
+      if (!entries) return;
+      if (loose) body.appendChild(el('div', { className: 'pal-move' }, [
+        document.createTextNode(loose === 1 ? 'One color is written out by hand in the presets or the dark scheme.' : loose + ' colors are written out by hand in the presets or the dark scheme.'),
+        el('div', { textContent: 'Moving them gives each a name and its dark color (the dark scheme\u2019s, or a suggested one), and the presets name it instead. Both themes look the same afterwards.' }),
+        el('button', { textContent: 'Move them into the palette', onclick: function () { post('/api/palette/move', {}); } })]));
+      if (entries.length) {
+        body.appendChild(el('div', { className: 'pal-head' }, [el('span', { textContent: 'Name' }), el('span', { textContent: 'Light' }), el('span'), el('span', { textContent: 'Dark' }), el('span')]));
+        entries.forEach(function (e) { row(e).forEach(function (n) { body.appendChild(n); }); });
+      }
+      var nm = el('input', { placeholder: 'name, like parchment', spellcheck: false });
+      var lc = colorBox('', 'Its light color', function () { if (window.ColorPick && /^#[0-9a-f]{6}$/i.test(lc.box.value.trim())) dc.box.value = window.ColorPick.toDark(lc.box.value.trim(), 'surface'); dc.box.dispatchEvent(new Event('input')); });
+      var dc = colorBox('', 'Its dark color (suggested from the light one; pick another if you like)', function () { });
+      lc.box.placeholder = '#f4edda'; dc.box.placeholder = 'suggested';
+      body.appendChild(el('div', { className: 'pal-add' }, [
+        el('div', { className: 'pal-head' }, [el('span', { textContent: 'New color' })]),
+        el('div', { className: 'pal-row' }, [nm, lc.node, el('span'), dc.node, el('span')]),
+        el('button', { textContent: 'Add to the palette', onclick: function () {
+          var l = lc.box.value.trim(), d = dc.box.value.trim() || (window.ColorPick && /^#[0-9a-f]{6}$/i.test(l) ? window.ColorPick.toDark(l, 'surface') : '');
+          post('/api/palette/add', { name: nm.value.trim(), light: l, dark: d });
+        } })]));
+      body.appendChild(el('div', { className: 'note', textContent: 'A preset (or a section\u2019s format) picks these by name from any color box\u2019s swatch, at any opacity. The dark reading theme draws each with its dark color.' }));
+    }
+    return { load: load, refresh: function () { if (!$('palette-body').hidden) return load(); } };
   })();
 
   // ---- contexts and reading themes: the page as it reads on a phone, a tablet, a printed page ----
@@ -1306,6 +1459,8 @@ public static class AppPage
         reloadPreview();
         editor.forgetAddresses();
         presets.refresh();
+        palette.refresh();
+        if (window.ColorPick) window.ColorPick.refresh();
         loadProject();
       }
       stamp = t;

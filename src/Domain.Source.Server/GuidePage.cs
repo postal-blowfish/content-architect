@@ -189,7 +189,17 @@ powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
 <p>Beside Properties, <b class="ui">Preset</b> opens on the picked item's preset, or any other from its list. It says how many places use it, since a change reaches all of them.</p>
 <ul>
   <li><b>The box diagram</b> works like a browser's inspector: the outer ring is the border (its thickness on top, its corners at the bottom), the inner ring is the padding (one value per side), and the middle is the content (a margin box shows its width there). Type a value, or drag a side of a ring outward or inward; the preview follows the drag and the value saves when you let go.</li>
+  <li><b>Shadows</b> sit under the box diagram: <b class="ui">+ Drop shadow</b> (under the box) and <b class="ui">+ Inner shadow</b> (inside the edge, for an embossed look). Each takes how far across, how far down, the blur and a color. Blur starts at 0, so the edge stays sharp; a faint color (a low opacity) keeps it subtle.</li>
   <li>The preset's other properties are listed under it. <b class="ui">×</b> removes one; <b class="ui">+ Add a property</b> adds one with a starting value.</li>
+</ul>
+<h3>Picking a color</h3>
+<p>Every color box, in the panels, the Format tab and the records, has a swatch beside it. Click it for the color picker: the theme's palette at the top, then a color of its own (the computer's own picker, or a hex code typed in), then <b class="ui">Opacity</b>, from 0 (see-through) to 100. <b class="ui">Done</b> (or Enter, or a click elsewhere) keeps it; <b class="ui">Cancel</b> (or Esc) puts it back. A color with an opacity is saved like <code>#f4edda99</code>; a palette color at an opacity like <code>parchment 85%</code>. A symbol's colors take no opacity.</p>
+<h3>The Palette tab</h3>
+<p>The third tab beside Properties holds the theme's named colors, each with its light value and its dark one. Presets and sections pick them by name from any color box's swatch, so a color is set in one place and changes everywhere it's used; the dark reading theme draws each with its dark value.</p>
+<ul>
+  <li><b class="ui">Suggest</b>, beside a dark color, picks a dark counterpart for the light one, the way the dark window turns its own colors; <b class="ui">←</b>, beside the light color, does the same the other way. It only fills in the color: click the swatch to pick another.</li>
+  <li>Rename a color in its name box, and the presets that use it follow. <b class="ui">×</b> takes it out once nothing uses it.</li>
+  <li>If the presets still write colors out by hand, the tab offers <b class="ui">Move them into the palette</b>: each color gets a name (from the dark scheme's notes where it has one) and its dark value, and the presets name it instead. Both themes look the same afterwards; rename the colors to taste.</li>
 </ul>
 <h3>The Format tab</h3>
 <p>The full format editor: <b class="ui">Presets</b> (create, rename, delete), <b class="ui">Roles</b> (the five type roles: title, headline, header, body, table), <b class="ui">Fonts</b>, and <b class="ui">Glossary</b> (symbols). Edits there wait for its <b class="ui">Save</b> button; the Preset tab saves straight away.</p>

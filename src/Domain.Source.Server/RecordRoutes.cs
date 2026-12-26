@@ -29,7 +29,7 @@ public sealed partial class FormatServer
         switch (req.HttpMethod, path)
         {
             case ("GET", "/records"):
-                Send(res, UiTheme.WithDark(RecordsPage.Html), "text/html");
+                Send(res, UiTheme.WithDark(ColorPick.Into(RecordsPage.Html)), "text/html");
                 break;
             case ("GET", "/api/records/species"):
             {
