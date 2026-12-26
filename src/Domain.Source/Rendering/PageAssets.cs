@@ -26,9 +26,18 @@ public static class PageAssets
         ul.body li, ol.body li { margin: 0.2rem 0; }
         .box ul.body { margin: 0; padding-left: 1.1em; }
 
-        .preset-table > .box { margin: 0; }
+        [class*="preset-"].grid > .box { margin: 0; }
         .preset-table.cols-collapse { grid-template-columns: 1fr; }
-        @media (max-width: 700px) { [class*="preset-"].grid { grid-template-columns: 1fr; } }
+        /* A table's own border is its outside edge; its cells' borders only draw the lines between
+           them, so the two never add up along the outside (each cell keeps a line on its left,
+           or above it once the cells stack on a narrow page). */
+        [class*="preset-"].grid > .box { border-top-style: none !important; border-right-style: none !important; border-bottom-style: none !important; }
+        [class*="preset-"].grid > .box:first-child { border-left-style: none !important; }
+        @media (max-width: 700px) {
+          [class*="preset-"].grid { grid-template-columns: 1fr; }
+          [class*="preset-"].grid > .box { border-left-style: none !important; border-top-style: solid !important; }
+          [class*="preset-"].grid > .box:first-child { border-top-style: none !important; }
+        }
 
         .dropword { display: inline-block; line-height: 1; margin-right: 0.04em; }
 
