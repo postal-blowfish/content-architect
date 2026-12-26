@@ -8,10 +8,6 @@
 #   regular / italic: the upright and italic files   bold / bold_italic: only for static families
 #   weights: what the files cover ("400 900" for a variable font)   fallback: generic family
 fonts:
-  Cinzel:
-    regular: "Cinzel/Cinzel-VariableFont_wght.ttf"
-    weights: 400 900
-    fallback: serif
   Source Serif 4:
     regular: "SourceSerif4/SourceSerif4-VariableFont_opsz,wght.ttf"
     italic: "SourceSerif4/SourceSerif4-Italic-VariableFont_opsz,wght.ttf"
@@ -22,19 +18,28 @@ fonts:
     italic: "SourceSans3/SourceSans3-Italic-VariableFont_wght.ttf"
     weights: 200 900
     fallback: sans-serif
+  Medulla:
+    regular: "Medula_One/MedulaOne-Regular.ttf"
+    weights: 400
+    fallback: sans-serif
+  Fira Sans:
+    regular: "Fira_Sans_Extra_Condensed/FiraSansExtraCondensed-Medium.ttf"
+    italic: "Fira_Sans_Extra_Condensed/FiraSansExtraCondensed-MediumItalic.ttf"
+    weights: 400
+    fallback: sans-serif
 
 roles:
   title:
-    font: Cinzel
+    font: Medulla
     weight: 700
     target_width: 0.67     # Title has no fixed size: fitted to this share of the text width
   headline:
-    font: Cinzel
+    font: Medulla
     weight: 700
     print: 22pt
     screen: 2.1rem
   header:
-    font: Cinzel
+    font: Fira Sans
     weight: 400
     print: 14pt
     screen: 1.4rem
@@ -60,10 +65,10 @@ presets:
     width: 15rem
     role: table
     font_style: italic
-    background: "#f4edda"
-    color: "#4a3f2a"
+    background: sidebar
+    color: sidebar-text
     border_width: 2px
-    border_color: "#bfa877"
+    border_color: borders
     border_radius: 16px
     padding: 0.8rem 1rem
   endnote:
@@ -71,10 +76,10 @@ presets:
     placement: chapter-end
     role: table
     font_style: italic
-    background: "#f4edda"
-    color: "#4a3f2a"
+    background: sidebar
+    color: sidebar-text
     border_width: 2px
-    border_color: "#bfa877"
+    border_color: borders
     border_radius: 16px
     padding: 1rem 1.4rem
   callout:
@@ -82,36 +87,36 @@ presets:
     role: body
     font_weight: 700
     text_align: center
-    background: "#efe6cf"
-    color: "#2b2418"
+    background: callout
+    color: dark-text
     border_width: 0px
-    border_color: "#bfa877"
+    border_color: borders
     border_radius: 4px
     padding: 0.9rem 1.2rem
   table:
     kind: table
     role: table
     background: transparent
-    color: "#2b2418"
+    color: dark-text
     border_width: 2px
-    border_color: "#bfa877"
+    border_color: borders
     border_radius: 16px
     padding: 0px
   cell:
     kind: container
     placement: inline
     role: table
-    background: "#faf6ea"
-    color: "#2b2418"
+    background: table-cell
+    color: dark-text
     border_width: 1px
-    border_color: "#bfa877"
+    border_color: borders
     border_radius: 0px
     padding: 0.6rem 0.8rem
   dropword:
     kind: inline
     role: body
     size: 1.5em
-    color: "#7a2e1c"
+    color: drop-word
     font_weight: 700
     text_transform: none
     font_variant: small-caps
@@ -169,40 +174,46 @@ presets:
     kind: container
     placement: inline
     role: title
-    background: "#3a2a1c"
-    color: "#f1e6cc"
+    background: cover-fill
+    color: cover-text
     border_width: 0px
     border_radius: 0px
     padding: 3rem 2.5rem
   cover-title:
     kind: paragraph
     role: title
-    size: 4.2rem
-    font_weight: 700
+    size: 5.5rem
+    font_weight: 500
     text_align: center
   cover-system:
     kind: paragraph
     role: title
-    size: 1.5rem
-    letter_spacing: 0.08em
+    size: 2.0rem
+    letter_spacing: 0.025em
     text_align: center
+    font_weight: 400
   spine:
     kind: container
     placement: inline
     role: title
     width: 1in
-    background: "#3a2a1c"
-    color: "#f1e6cc"
+    background: cover-fill
+    color: cover-text
     border_width: 0px
     border_radius: 0px
   spine-title:
     kind: paragraph
-    size: 1.7rem
-    font_weight: 700
+    size: 2.5rem
+    font_weight: 400
+    font_style: normal
+    font: Medulla
+    letter_spacing: 0.025em
   spine-system:
     kind: paragraph
-    size: 0.95rem
-    letter_spacing: 0.06em
+    size: 01.25rem
+    letter_spacing: 0.03em
+    font: Medulla
+    font_weight: 500
   spine-code:
     kind: paragraph
     role: table
@@ -236,17 +247,53 @@ contexts:
 # dark is drawn when the reader's device is set to dark, so every viewer shows the same dark
 # version. Placeholder colors: tune them in the preview with its Dark switch.
 schemes:
-  dark:
-    "#e9e1cc": "#12100d"       # backdrop
-    "#fcf9f1": "#1f1b16"       # page
-    "#221c12": "#e6dccb"       # ink
-    "#2b2418": "#e9e0cc"       # dark text in presets and the tooltip
-    "#4a3f2a": "#d8ccb0"       # sidebar text
-    "#f4edda": "#2c261d"       # sidebar and roll button
-    "#efe6cf": "#2a2419"       # callout
-    "#f8f2e2": "#26211a"       # card
-    "#faf6ea": "#231f19"       # table cell
-    "#bfa877": "#7d6a43"       # borders
-    "#d8caa4": "#5a4c33"       # cell borders
-    "#7a6a48": "#b3a27c"       # labels
-    "#7a2e1c": "#e08a6e"       # drop word
+
+# The palette: every color the presets use, named once, with its light value and its dark one.
+# A preset names a color (background: parchment) or names it at an opacity (background: parchment 85%).
+# The dark reading theme uses each color's dark value. Edit them in the Write tab's Palette panel.
+palette:
+  backdrop:
+    light: "#e9e1cc"
+    dark: "#12100d"
+  page:
+    light: "#fcf9f1"
+    dark: "#1f1b16"
+  ink:
+    light: "#221c12"
+    dark: "#e6dccb"
+  dark-text:
+    light: "#2b2418"
+    dark: "#e9e0cc"
+  sidebar-text:
+    light: "#4a3f2a"
+    dark: "#d8ccb0"
+  sidebar:
+    light: "#f4edda"
+    dark: "#2c261d"
+  callout:
+    light: "#efe6cf"
+    dark: "#2a2419"
+  card:
+    light: "#f8f2e2"
+    dark: "#26211a"
+  table-cell:
+    light: "#faf6ea"
+    dark: "#231f19"
+  borders:
+    light: "#bfa877"
+    dark: "#7d6a43"
+  cell-borders:
+    light: "#d8caa4"
+    dark: "#5a4c33"
+  labels:
+    light: "#7a6a48"
+    dark: "#b3a27c"
+  drop-word:
+    light: "#7a2e1c"
+    dark: "#e08a6e"
+  cover-fill:
+    light: "#3a2a1c"
+    dark: "#7b593b"
+  cover-text:
+    light: "#f1e6cc"
+    dark: "#9a875b"
