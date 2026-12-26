@@ -32,6 +32,7 @@ public static class ThemeCss
         }
         if (theme.Roles.TryGetValue("title", out var title) && title.Get("target_width") is { } tw)
             css.AppendLine($"  --title-target: {Safe(tw)};");
+        css.Append(Palette.RootDeclarations(theme));
         css.AppendLine("}");
 
         foreach (var role in theme.Roles.Values)
@@ -97,7 +98,7 @@ public static class ThemeCss
 
         void Map(string key, string property)
         {
-            if (p.Get(key) is { Length: > 0 } v) decl.Add($"{property}: {Safe(v)}");
+            if (p.Get(key) is { Length: > 0 } v) decl.Add($"{property}: {Safe(Palette.Css(theme, v))}");
         }
         Map("size", "font-size");
         Map("font_weight", "font-weight");
@@ -112,7 +113,8 @@ public static class ThemeCss
         Map("padding", "padding");
         Map("border_radius", "border-radius");
         if (p.Get("border_width") is { } bw)
-            decl.Add($"border: {Safe(bw)} solid {Safe(p.Get("border_color") ?? "currentColor")}");
+            decl.Add($"border: {Safe(bw)} solid {Safe(Palette.Css(theme, p.Get("border_color") ?? "currentColor"))}");
+        if (Shadows(theme, p.Get("drop_shadow"), p.Get("inner_shadow")) is { } shadow) decl.Add($"box-shadow: {shadow}");
 
         switch (p.Kind)
         {
@@ -141,6 +143,19 @@ public static class ThemeCss
 
         css.Insert(0, $"{sel} {{ {string.Join("; ", decl)}; }}\n");
         return css.ToString();
+    }
+
+    /// <summary>
+    /// The box-shadow for a drop shadow and an inner one (Matt, 2026-12-26: "an internal shadow (for
+    /// like an embossed effect) and a drop shadow"); each is "across down blur color", and a palette
+    /// color may stand for the color. Null when neither is set.
+    /// </summary>
+    public static string? Shadows(Theme theme, string? drop, string? inner)
+    {
+        var parts = new List<string>();
+        if (drop is { Length: > 0 } d && d.Trim() != "none") parts.Add(Safe(Palette.Css(theme, d)));
+        if (inner is { Length: > 0 } i && i.Trim() != "none") parts.Add("inset " + Safe(Palette.Css(theme, i)));
+        return parts.Count == 0 ? null : string.Join(", ", parts);
     }
 
     /// <summary>Drops a value that could break out of its declaration (the checker reports it).</summary>

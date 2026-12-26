@@ -45,6 +45,7 @@ public static partial class Display
             foreach (var key in c.Keys.Where(k => k is not ("label" or "width" or "height" or "font_scale" or "sidebars")))
                 yield return ($"Context {name}: {key} isn't a context setting (label, width, height, font_scale, sidebars).", false);
         }
+        foreach (var (message, error) in Palette.Problems(theme)) yield return (message, error);
         foreach (var (name, swaps) in theme.Schemes)
         {
             if (name == "light") yield return ("Scheme light: the theme's own colors are the light theme; list only the others.", false);
@@ -82,22 +83,47 @@ public static partial class Display
     public static string SchemesCss(Theme theme, string css)
     {
         var sb = new StringBuilder();
-        foreach (var (name, swaps) in theme.Schemes)
+        // The palette's dark values are the dark scheme too: its colors join the swap list (the
+        // scheme's own entries win), and its variables take their dark values.
+        var schemes = theme.Schemes.ToDictionary(kv => kv.Key, kv => kv.Value);
+        if (theme.Palette.Count > 0) schemes.TryAdd("dark", new());
+        foreach (var (name, swaps) in schemes)
         {
             var map = swaps.Where(kv => HexColor().IsMatch(kv.Key) && Theme.IsSafeValue(kv.Value) && kv.Value.Trim().Length > 0)
                            .ToDictionary(kv => kv.Key.ToLowerInvariant(), kv => kv.Value.Trim());
-            if (map.Count == 0 || !SafeName().IsMatch(name)) continue;
-            sb.Append(Swapped(css, map, $"html.scheme-{name}"));
+            var vars = "";
             if (name == "dark")
-                sb.Append("@media (prefers-color-scheme: dark) {\n").Append(Swapped(css, map, "html:not(.scheme-light)")).Append("}\n");
+            {
+                foreach (var (light, dark) in Palette.Swaps(theme)) map.TryAdd(light, dark);
+                vars = Palette.DarkDeclarations(theme);
+            }
+            if ((map.Count == 0 && vars.Length == 0) || !SafeName().IsMatch(name)) continue;
+            sb.Append(Swapped(css, map, $"html.scheme-{name}"));
+            if (vars.Length > 0) sb.Append($"html.scheme-{name} {{ {vars}; }}\n");
+            if (name == "dark")
+            {
+                sb.Append("@media (prefers-color-scheme: dark) {\n").Append(Swapped(css, map, "html:not(.scheme-light)"));
+                if (vars.Length > 0) sb.Append($"html:not(.scheme-light) {{ {vars}; }}\n");
+                sb.Append("}\n");
+            }
         }
         return sb.ToString();
     }
 
     [GeneratedRegex("^[a-z][a-z0-9-]*$")]
     private static partial Regex SafeName();
-    [GeneratedRegex("#[0-9a-fA-F]{6}\\b|#[0-9a-fA-F]{3}\\b")]
+    [GeneratedRegex("#[0-9a-fA-F]{8}\\b|#[0-9a-fA-F]{6}\\b|#[0-9a-fA-F]{3}\\b")]
     private static partial Regex AnyHex();
+
+    /// <summary>A color's swap: #rrggbbaa (a color at an opacity) swaps its #rrggbb and keeps the opacity.</summary>
+    static string? Swap(Dictionary<string, string> map, string hex)
+    {
+        var h = hex.ToLowerInvariant();
+        if (map.TryGetValue(h, out var to)) return to;
+        if (h.Length == 9 && map.TryGetValue(h[..7], out var baseTo))
+            return Regex.IsMatch(baseTo, "^#[0-9a-fA-F]{6}$") ? baseTo + h[7..] : null;
+        return null;
+    }
 
     static string Swapped(string css, Dictionary<string, string> map, string scope)
     {
@@ -108,8 +134,8 @@ public static partial class Display
             foreach (var rule in rules)
             {
                 var decls = rule.Declarations
-                    .Where(d => AnyHex().Matches(d).Any(m => map.ContainsKey(m.Value.ToLowerInvariant())))
-                    .Select(d => AnyHex().Replace(d, m => map.GetValueOrDefault(m.Value.ToLowerInvariant(), m.Value)))
+                    .Where(d => AnyHex().Matches(d).Any(m => Swap(map, m.Value) is not null))
+                    .Select(d => AnyHex().Replace(d, m => Swap(map, m.Value) ?? m.Value))
                     .ToList();
                 if (decls.Count == 0) continue;
                 var selectors = rule.Selector.Split(',').Select(x => Scope(x.Trim(), scope));

@@ -109,6 +109,44 @@ public static partial class ThemeFile
         return string.Join(nl, lines);
     }
 
+    /// <summary>Each property of an item with the comment written after it ("#fcf9f1" -> "page"), for those that have one.</summary>
+    public static Dictionary<string, string> PropComments(string yaml, string section, string item)
+    {
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var (lines, _) = Split(yaml);
+        if (FindSection(lines, section) is not var (secStart, secEnd)) return result;
+        var header = FindItem(lines, secStart, secEnd, item);
+        if (header < 0) return result;
+        var (end, indent) = ItemExtent(lines, header, secEnd);
+        for (int i = header + 1; i < end; i++)
+        {
+            var m = PropLine().Match(lines[i]);
+            if (!m.Success || m.Groups["indent"].Value.Length != indent || !m.Groups["comment"].Success) continue;
+            var key = m.Groups["key"].Value;
+            // A quoted key ("#fcf9f1": ...) isn't matched by PropLine's key; read it by hand.
+            result[key] = m.Groups["comment"].Value.Trim().TrimStart('#').Trim();
+        }
+        for (int i = header + 1; i < end; i++)
+        {
+            var q = Regex.Match(lines[i], "^\\s+\"(?<key>[^\"]+)\":\\s*(?<value>\"[^\"]*\"|[^#]*?)\\s+#\\s*(?<comment>.*)$");
+            if (q.Success) result[q.Groups["key"].Value] = q.Groups["comment"].Value.Trim();
+        }
+        return result;
+    }
+
+    /// <summary>Sets a property whose key is quoted in the file ("#fcf9f1": ...); a null value removes its line.</summary>
+    public static string RemoveQuotedProp(string yaml, string section, string item, string key)
+    {
+        var (lines, nl) = Split(yaml);
+        if (FindSection(lines, section) is not var (secStart, secEnd)) return yaml;
+        var header = FindItem(lines, secStart, secEnd, item);
+        if (header < 0) return yaml;
+        var (end, _) = ItemExtent(lines, header, secEnd);
+        for (int i = header + 1; i < end; i++)
+            if (Regex.IsMatch(lines[i], "^\\s+\"" + Regex.Escape(key) + "\":", RegexOptions.IgnoreCase)) { lines.RemoveAt(i); break; }
+        return string.Join(nl, lines);
+    }
+
     // ---- Structure ---------------------------------------------------------------------
 
     static (List<string>, string) Split(string yaml)

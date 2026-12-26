@@ -122,54 +122,9 @@ public static partial class UiTheme
 
     /// <summary>
     /// The color with its lightness turned over, its hue kept: surfaces go dark (paper becomes a warm
-    /// near-black, a mid-tone backdrop a deep brown), text goes light, lines sit between.
+    /// near-black, a mid-tone backdrop a deep brown), text goes light, lines sit between. The rule
+    /// itself is Styling.ColorMath, shared with the palette's suggest buttons.
     /// </summary>
-    public static string Flip(string hex, Use use = Use.Text)
-    {
-        var (r, g, b) = Rgb(hex);
-        double max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b));
-        double l = (max + min) / 2, s = 0, h = 0;
-        if (max > min)
-        {
-            var d = max - min;
-            s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-            h = max == r ? (g - b) / d + (g < b ? 6 : 0) : max == g ? (b - r) / d + 2 : (r - g) / d + 4;
-            h /= 6;
-        }
-        // Lightness turned over and kept off the extremes, so white paper is #191510-ish, not black.
-        var nl = use switch
-        {
-            Use.Surface => 0.075 + 0.34 * (1 - l),
-            Use.Line => 0.2 + 0.4 * (1 - l),
-            _ => 0.42 + 0.48 * (1 - l),
-        };
-        // Very pale tints (paper, rules) lose most of their saturation in the dark; strong colors keep it.
-        var ns = l > 0.85 ? s * 0.45 : s;
-        return Hsl(h, ns, nl);
-    }
-
-    static string Hsl(double h, double s, double l)
-    {
-        double Hue(double p, double q, double t)
-        {
-            if (t < 0) t += 1;
-            if (t > 1) t -= 1;
-            if (t < 1 / 6.0) return p + (q - p) * 6 * t;
-            if (t < 1 / 2.0) return q;
-            if (t < 2 / 3.0) return p + (q - p) * (2 / 3.0 - t) * 6;
-            return p;
-        }
-        double r, g, b;
-        if (s == 0) r = g = b = l;
-        else
-        {
-            var q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-            var p = 2 * l - q;
-            r = Hue(p, q, h + 1 / 3.0);
-            g = Hue(p, q, h);
-            b = Hue(p, q, h - 1 / 3.0);
-        }
-        int C(double v) => (int)Math.Round(Math.Clamp(v, 0, 1) * 255);
-        return $"#{C(r):x2}{C(g):x2}{C(b):x2}";
-    }
+    public static string Flip(string hex, Use use = Use.Text) =>
+        Domain.Source.Styling.ColorMath.ToDark(hex, use switch { Use.Surface => "surface", Use.Line => "line", _ => "text" });
 }

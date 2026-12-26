@@ -32,6 +32,8 @@ public static class Formats
         new("border_radius", "Corners", "text", false),
         new("padding", "Padding", "text", false),
         new("columns", "Columns", "number", false),
+        new("drop_shadow", "Drop shadow", "text", false),
+        new("inner_shadow", "Inner shadow", "text", false),
     ];
 
     public static FormatProp? Find(string key) => All.FirstOrDefault(p => p.Key == key);
@@ -69,7 +71,7 @@ public static class Formats
             decl.Add($"font-weight: var(--role-{role}-weight)");
             if (theme.Roles[role].Get("screen") is not null) decl.Add($"font-size: var(--role-{role}-size)");
         }
-        void Map(string key, string property) { if (Ok(key) is { } v) decl.Add($"{property}: {v}"); }
+        void Map(string key, string property) { if (Ok(key) is { } v) decl.Add($"{property}: {Palette.Css(theme, v)}"); }
         Map("size", "font-size");
         Map("font_style", "font-style");
         Map("text_align", "text-align");
@@ -78,8 +80,9 @@ public static class Formats
         Map("background", "background");
         Map("padding", "padding");
         Map("border_radius", "border-radius");
-        if (Ok("border_width") is { } bw) decl.Add($"border: {bw} solid {Ok("border_color") ?? "currentColor"}");
-        else if (Ok("border_color") is { } bc) decl.Add($"border-color: {bc}");
+        if (Ok("border_width") is { } bw) decl.Add($"border: {bw} solid {Palette.Css(theme, Ok("border_color") ?? "currentColor")}");
+        else if (Ok("border_color") is { } bc) decl.Add($"border-color: {Palette.Css(theme, bc)}");
+        if (Rendering.ThemeCss.Shadows(theme, Ok("drop_shadow"), Ok("inner_shadow")) is { } shadow) decl.Add($"box-shadow: {shadow}");
         if (Ok("columns") is { } cols) { decl.Add($"column-count: {cols}"); decl.Add("column-gap: 1.6rem"); }
         return string.Join("; ", decl);
     }

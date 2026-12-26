@@ -1,3 +1,4 @@
+using Domain.Source.Styling;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Domain.Source.Data;
@@ -78,7 +79,10 @@ public static class BundleWriter
             foreach (var (from, to) in swaps) colors[from] = to;
             schemes[name] = colors;
         }
-        return new JsonObject { ["contexts"] = contexts, ["schemes"] = schemes };
+        // The palette: each named color's light and dark value (presets name these, like background: parchment 85%).
+        var palette = new JsonObject();
+        foreach (var e in Palette.Entries(repo.Theme)) palette[e.Name] = new JsonObject { ["light"] = e.Light, ["dark"] = e.Dark };
+        return new JsonObject { ["contexts"] = contexts, ["schemes"] = schemes, ["palette"] = palette };
     }
 
     /// <summary>
