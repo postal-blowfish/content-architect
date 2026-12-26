@@ -54,7 +54,9 @@ public static partial class UiTheme
     {
         // Native controls and scrollbars in dark, and controls that would keep the browser's black text.
         var sb = new StringBuilder("html.ui-dark { color-scheme: dark; }\n" +
-            "html.ui-dark input, html.ui-dark select, html.ui-dark textarea, html.ui-dark button { color: inherit; }\n");
+            // Under :where, so it weighs nothing: a page rule that gives a control its own color (the
+            // picked tab's dark text on its light ground) always wins over it.
+            ":where(html.ui-dark) :where(input, select, textarea, button) { color: inherit; }\n");
         css = Regex.Replace(css.Replace("/*light*/", "keep-light: 1;"), @"/\*.*?\*/", "", RegexOptions.Singleline);
         var rules = Rule().Matches(css).Select(m => (Selector: m.Groups[1].Value.Trim(), Decls: m.Groups[2].Value.Split(';')
             .Select(d => d.Trim()).Where(d => d.Contains(':')).ToList())).Where(r => !r.Selector.StartsWith('@')).ToList();
