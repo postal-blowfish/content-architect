@@ -203,16 +203,16 @@ presets:
     border_radius: 0px
   spine-title:
     kind: paragraph
+    role: title
     size: 2.5rem
     font_weight: 400
     font_style: normal
-    font: Medulla
     letter_spacing: 0.025em
   spine-system:
     kind: paragraph
+    role: title
     size: 01.25rem
     letter_spacing: 0.03em
-    font: Medulla
     font_weight: 500
   spine-code:
     kind: paragraph
