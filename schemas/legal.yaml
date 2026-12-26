@@ -1,0 +1,17 @@
+# Schema for legal records: a book's legal lines (Matt, 2026-12-26: the copyright line along the
+# bottom of the title page is "populated by the document's legal data").
+type: legal
+prefix: legal.
+folder: data/legal
+label: Legal
+fields:
+  id:
+    type: id
+    required: true
+  name:
+    type: string
+    required: true
+    note: Which book these lines belong to.
+  copyright:
+    type: string
+    note: The copyright line, as the title page prints it.

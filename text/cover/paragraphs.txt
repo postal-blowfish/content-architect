@@ -1,0 +1,5 @@
+<!-- Section: System -->
+[cover-system] {ruleset.domain.name} ^p.z0qi
+
+<!-- Section: Title -->
+[cover-title] {product.core-codex.name} ^p.g8wt

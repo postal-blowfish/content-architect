@@ -1,0 +1,21 @@
+# Schema for ruleset records: the game system a book is written for, with its version (Matt,
+# 2026-12-26: the title page shows "Version" and "Published" under the system's name). One
+# version is stamped on every edition, so it lives here, in the data.
+type: ruleset
+prefix: ruleset.
+folder: data/rulesets
+label: System
+fields:
+  id:
+    type: id
+    required: true
+  name:
+    type: string
+    required: true
+    note: The system's name, as the title page and the spine print it.
+  revision:
+    type: string
+    note: The rules version the book is printed from.
+  publish_date:
+    type: string
+    note: When this version was published, as it reads on the title page.

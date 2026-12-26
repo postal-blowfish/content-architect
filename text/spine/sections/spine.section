@@ -1,0 +1,8 @@
+# A box on Spine: its blocks in reading order, by ID.
+# The text is in ../paragraphs.txt.
+id: passage.spine.spine
+name: Spine
+blocks:
+  - p.k5kc
+  - p.yll3
+  - p.s0fc

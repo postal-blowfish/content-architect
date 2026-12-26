@@ -1,0 +1,10 @@
+# A box on Credits: its blocks in reading order, by ID.
+# The text is in ../paragraphs.txt.
+id: passage.credits.credits
+name: Credits
+format:
+  height: fill
+  valign: top
+blocks:
+  - h.credits.credits
+  - p.zpe7

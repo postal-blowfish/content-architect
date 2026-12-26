@@ -1,0 +1,7 @@
+# The front cover: each section is a box on it, drawn in the cover preset.
+id: chapter.cover
+title: Front cover
+kind: cover
+sections:
+  - system
+  - title

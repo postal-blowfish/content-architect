@@ -1,0 +1,9 @@
+# The title page (Matt's layout, 2026-12-26): each section is a box on the page.
+id: chapter.title-page
+title: Title page
+kind: page
+sections:
+  - title
+  - byline
+  - system-info
+  - copyright

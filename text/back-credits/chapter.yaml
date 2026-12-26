@@ -1,0 +1,6 @@
+# The credits page.
+id: chapter.credits
+title: Credits
+kind: page
+sections:
+  - credits

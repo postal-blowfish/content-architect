@@ -3,7 +3,19 @@
 # chapter 3 is the Milestone 2 test chapter (placeholder text).
 id: book.domain
 title: Domain
+covers:
+  - cover
+  - spine
+front:
+  - front-inside-cover
+  - front-title-page
+  - front-contents
 chapters:
   - ch01-branching
   - ch02-essence
   - ch03-marshall
+back:
+  - back-appendix-a
+  - back-glossary
+  - back-index
+  - back-credits

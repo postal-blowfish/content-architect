@@ -1,0 +1,6 @@
+# The spine: its paragraphs are its text areas, in order along it (top to bottom on a shelf).
+id: chapter.spine
+title: Spine
+kind: spine
+sections:
+  - spine

@@ -1,0 +1,20 @@
+# Schema for product records: one book of the line (Core Codex), with what its covers, spine and
+# title page print about it (Matt, 2026-12-26).
+type: product
+prefix: product.
+folder: data/products
+label: Book
+fields:
+  id:
+    type: id
+    required: true
+  name:
+    type: string
+    required: true
+    note: The book's title, as its cover, spine and title page print it.
+  byline:
+    type: string
+    note: Who wrote it, as the title page prints it under the title.
+  code:
+    type: string
+    note: The product code printed on the spine.

@@ -1,0 +1,17 @@
+<!-- Section: Title -->
+[title] {product.core-codex.name} ^p.rmkc
+
+<!-- Section: Byline -->
+[byline] {product.core-codex.byline} ^p.iezh
+
+<!-- Section: System info -->
+::: systeminfo ^p.kfs0
+[system] {ruleset.domain.name} ^p.b22e
+
+Version {ruleset.domain.revision} ^p.n3eu
+
+Published {ruleset.domain.publish_date} ^p.tsqi
+:::
+
+<!-- Section: Copyright -->
+[copyright] {legal.core-codex.copyright} ^p.hfsi

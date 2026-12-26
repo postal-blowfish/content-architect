@@ -1,0 +1,6 @@
+# An appendix: written like any chapter, with no number or drop word.
+id: chapter.appendix-a
+title: Appendix A
+kind: chapter
+sections:
+  - opening

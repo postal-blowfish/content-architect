@@ -1,0 +1,6 @@
+# A box on Appendix A: its blocks in reading order, by ID.
+# The text is in ../paragraphs.txt.
+id: passage.appendix-a.opening
+name: Opening
+blocks:
+  - p.hcf4

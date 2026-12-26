@@ -1,0 +1,4 @@
+<!-- Section: Credits -->
+# Credits ^h.credits.credits
+
+Placeholder: list everyone who worked on the book here. ^p.zpe7

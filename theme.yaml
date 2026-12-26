@@ -118,6 +118,92 @@ presets:
     font_weight: 700
     size: 0.92em
     letter_spacing: 0.04em
+  # The title page (Matt, 2026-12-26): [title], [byline], the ::: systeminfo box with [system]
+  # in it, and [copyright], as he laid them out. A starting point, to be tuned here.
+  title:
+    kind: paragraph
+    role: title
+    size: 3.6rem
+    font_weight: 700
+    text_align: center
+  byline:
+    kind: paragraph
+    role: body
+    size: 1.4rem
+    font_weight: 800
+    text_align: center
+  systeminfo:
+    kind: container
+    placement: inline
+    role: body
+    width: fit-content
+    text_align: left
+    background: transparent
+    border_width: 0px
+    padding: 0px
+  system:
+    kind: paragraph
+    role: title
+    size: 1.8rem
+    font_weight: 700
+    text_align: left
+  copyright:
+    kind: paragraph
+    role: table
+    size: 0.85rem
+    text_align: center
+  # The table of contents' lines (each ends in a dotted leader and its page number's place).
+  contents-chapter:
+    kind: paragraph
+    role: header
+    font_weight: 700
+  contents-section:
+    kind: paragraph
+    role: body
+  # The covers. cover and spine are the boxes (colors, font, the spine's thickness as its width);
+  # the title presets take the title role's font until they're given one of their own.
+  cover:
+    kind: container
+    placement: inline
+    role: title
+    background: "#3a2a1c"
+    color: "#f1e6cc"
+    border_width: 0px
+    border_radius: 0px
+    padding: 3rem 2.5rem
+  cover-title:
+    kind: paragraph
+    role: title
+    size: 4.2rem
+    font_weight: 700
+    text_align: center
+  cover-system:
+    kind: paragraph
+    role: title
+    size: 1.5rem
+    letter_spacing: 0.08em
+    text_align: center
+  spine:
+    kind: container
+    placement: inline
+    role: title
+    width: 1in
+    background: "#3a2a1c"
+    color: "#f1e6cc"
+    border_width: 0px
+    border_radius: 0px
+  spine-title:
+    kind: paragraph
+    size: 1.7rem
+    font_weight: 700
+  spine-system:
+    kind: paragraph
+    size: 0.95rem
+    letter_spacing: 0.06em
+  spine-code:
+    kind: paragraph
+    role: table
+    size: 0.75rem
 
 # Where the publication is read (Matt's notes, 2026-12-23). The editor's preview draws the page at
 # a context's width and follows its rules there; every context scrolls top to bottom. Placeholder

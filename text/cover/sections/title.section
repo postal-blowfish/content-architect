@@ -1,0 +1,9 @@
+# A box on Front cover: its blocks in reading order, by ID.
+# The text is in ../paragraphs.txt.
+id: passage.cover.title
+name: Title
+format:
+  height: fill
+  valign: middle
+blocks:
+  - p.g8wt

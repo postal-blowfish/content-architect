@@ -1,0 +1,9 @@
+# A box on Title page: its blocks in reading order, by ID.
+# The text is in ../paragraphs.txt.
+id: passage.title-page.byline
+name: Byline
+format:
+  height: auto
+  valign: top
+blocks:
+  - p.iezh

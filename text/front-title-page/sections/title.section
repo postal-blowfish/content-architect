@@ -1,0 +1,9 @@
+# A box on Title page: its blocks in reading order, by ID.
+# The text is in ../paragraphs.txt.
+id: passage.title-page.title
+name: Title
+format:
+  height: "67%"
+  valign: middle
+blocks:
+  - p.rmkc
