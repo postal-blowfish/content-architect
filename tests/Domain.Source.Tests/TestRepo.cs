@@ -35,13 +35,17 @@ static class TestRepo
         return slug;
     }
 
-    /// <summary>Copies the source files and fonts (not docs or build output) to a temp folder.</summary>
+    /// <summary>
+    /// Copies the source files and fonts (not docs or build output) to a temp folder. Text files
+    /// are copied with LF line endings, as the repository stores them: a Windows checkout can have
+    /// CRLF, and the tests edit and compare the copies' text exactly.
+    /// </summary>
     public static string Copy()
     {
         var dest = Path.Combine(Path.GetTempPath(), "domainsrc-test-" + Guid.NewGuid().ToString("N")[..8]);
         foreach (var dir in new[] { "data", "schemas", "text", "fonts", "symbols" })
             CopyDir(Path.Combine(RealRoot, dir), Path.Combine(dest, dir));
-        File.Copy(Path.Combine(RealRoot, "theme.yaml"), Path.Combine(dest, "theme.yaml"));
+        CopyFile(Path.Combine(RealRoot, "theme.yaml"), Path.Combine(dest, "theme.yaml"));
         return dest;
     }
 
@@ -66,7 +70,16 @@ static class TestRepo
     static void CopyDir(string from, string to)
     {
         Directory.CreateDirectory(to);
-        foreach (var f in Directory.GetFiles(from)) File.Copy(f, Path.Combine(to, Path.GetFileName(f)));
+        foreach (var f in Directory.GetFiles(from)) CopyFile(f, Path.Combine(to, Path.GetFileName(f)));
         foreach (var d in Directory.GetDirectories(from)) CopyDir(d, Path.Combine(to, Path.GetFileName(d)));
+    }
+
+    static readonly HashSet<string> binary = new(StringComparer.OrdinalIgnoreCase)
+        { ".ttf", ".otf", ".woff", ".woff2", ".png", ".jpg", ".jpeg", ".gif", ".pdf" };
+
+    static void CopyFile(string from, string to)
+    {
+        if (binary.Contains(Path.GetExtension(from))) File.Copy(from, to);
+        else File.WriteAllText(to, File.ReadAllText(from).Replace("\r\n", "\n"), new System.Text.UTF8Encoding(false));
     }
 }

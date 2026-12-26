@@ -53,11 +53,16 @@ public class PatchNotesTests
         void Git(params string[] args)
         {
             var psi = new ProcessStartInfo("git") { RedirectStandardOutput = true, RedirectStandardError = true };
+            // core.autocrlf=false: the machine's own setting (true on Windows) would warn about every
+            // file. Both streams are read before waiting, or git blocks once a pipe fills.
             psi.ArgumentList.Add("-C"); psi.ArgumentList.Add(root);
+            psi.ArgumentList.Add("-c"); psi.ArgumentList.Add("core.autocrlf=false");
             foreach (var a in args) psi.ArgumentList.Add(a);
             using var p = Process.Start(psi)!;
+            var error = p.StandardError.ReadToEndAsync();
+            var output = p.StandardOutput.ReadToEnd();
             p.WaitForExit();
-            Assert.Equal(0, p.ExitCode);
+            Assert.True(p.ExitCode == 0, $"git {string.Join(' ', args)}: {error.Result}{output}");
         }
         Git("init", "-q");
         Git("add", "-A");

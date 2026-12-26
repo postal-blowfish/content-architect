@@ -1,0 +1,3 @@
+# Keep LF line endings in the working tree on every machine. The tools write LF, and the
+# tests compare text exactly, so a Windows checkout with CRLF made 8 tests fail.
+* text=auto eol=lf
