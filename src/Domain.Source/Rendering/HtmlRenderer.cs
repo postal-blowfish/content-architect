@@ -790,7 +790,7 @@ public sealed class HtmlRenderer
 
     readonly Dictionary<string, SvgSymbol?> loaded = new();
     SvgSymbol? Load(string name) =>
-        loaded.TryGetValue(name, out var s) ? s : loaded[name] = Symbols.TryLoad(repo.Root, name, out _);
+        loaded.TryGetValue(name, out var s) ? s : loaded[name] = Symbols.TryLoad(repo.RulesetRoot, name, out _);
 
     /// <summary>Every symbol the page used, defined once in a hidden block at the top.</summary>
     string SymbolDefs()

@@ -14,11 +14,13 @@ const string Usage = """
                                                    adds missing paragraph IDs and writes aliases
                                                    as full addresses unless --no-fix
       domainsrc build  [--root DIR] [--out DIR]    check, then write the HTML page and the JSON bundle
-                       [--mono]                    (default out/); --mono draws the page in black and white
+                       [--mono]                    (default out/); --mono draws the page in black and white.
+                                                   A book bakes from the ruleset_version its publication.yaml names
       domainsrc score  [--root DIR]                every species and subspecies scored against the rates in
                                                    data/valuations/, line by line, with any off the target flagged
       domainsrc notes  FROM [TO] [--root DIR]      patch notes between two releases: git revisions such as
-                       [--title TEXT]              tags; TO defaults to the files as they are now
+                       [--title TEXT]              tags; TO defaults to the files as they are now. For a book
+                                                   with its own ruleset, these are ruleset versions
       domainsrc edit   [--root DIR] [--port N]     open the editor in a browser (project tree, text,
                        [--no-open]                 preview, properties, and the format editor);
                                                    the editor window shows the same thing
@@ -28,7 +30,8 @@ const string Usage = """
       domainsrc migrate [--root DIR]               move passage files to the chapter layout: paragraphs.txt
                                                    plus section and sidebar files, keeping every ID
 
-    The root is found by walking up from the current folder to the one holding theme.yaml.
+    The root is found by walking up from the current folder to the one holding theme.yaml. A book
+    finds its rules in the folder its publication.yaml's ruleset: line names (../domain-ruleset).
     """;
 
 if (args.Length == 0 || args[0] is "-h" or "--help" or "help")
@@ -44,7 +47,7 @@ bool Flag(string name) => args.Contains(name);
 var root = Opt("--root") is { } r ? Path.GetFullPath(r) : Paths.FindRoot(Directory.GetCurrentDirectory());
 if (root is null)
 {
-    Console.Error.WriteLine("Couldn't find the source root (a folder with theme.yaml and text/book.yaml). Use --root.");
+    Console.Error.WriteLine("Couldn't find the project (a folder with theme.yaml and text/publication.yaml). Run it in the book's folder, or use --root.");
     return 2;
 }
 
@@ -167,8 +170,42 @@ namespace Domain.Source.Cli
         public static int Build(string root, string outDir, bool mono)
         {
             var repo = SourceRepo.Load(root);
+            string? pinned = null;
+            (string From, string To)? shown = null;
+            try
+            {
+                // A book that names its ruleset version bakes from that version's files, not the
+                // ruleset folder as it is, so the numbers printed match the version the book states.
+                if (repo.HasOwnRuleset && repo.RulesetVersion is { } version && Directory.Exists(repo.RulesetRoot))
+                {
+                    try { pinned = GitSnapshot.Export(repo.RulesetRoot, version); }
+                    catch (InvalidOperationException ex)
+                    {
+                        Console.Error.WriteLine($"Build stopped: the book bakes from ruleset version {version}, which couldn't be read. {ex.Message}");
+                        return 1;
+                    }
+                    if (GitSnapshot.DriftFrom(repo.RulesetRoot, version) is { } drift)
+                        Console.WriteLine($"Note: baking from ruleset {version}; the ruleset folder has {drift}, which this book leaves out.");
+                    else Console.WriteLine($"Baking from ruleset {version}.");
+                    var working = repo.RulesetRoot;
+                    repo = SourceRepo.Load(root, pinned);
+                    // Name the pinned files as the ruleset's, at that version, not by their temp folder.
+                    shown = (Paths.Rel(root, pinned) + "/", Paths.Rel(root, working) + "@" + version + "/");
+                }
+                else if (repo.HasOwnRuleset)
+                    Console.WriteLine("Note: publication.yaml names no ruleset_version, so this bakes from the ruleset folder as it is.");
+                return Bake(repo, outDir, mono, shown);
+            }
+            finally
+            {
+                if (pinned is not null) try { Directory.Delete(pinned, recursive: true); } catch (IOException) { }
+            }
+        }
+
+        static int Bake(SourceRepo repo, string outDir, bool mono, (string From, string To)? shown)
+        {
             var result = Checker.Check(repo);
-            Print(result.Diagnostics);
+            Print(result.Diagnostics, shown);
             if (result.Diagnostics.HasErrors)
             {
                 Console.Error.WriteLine("Build stopped: fix the errors above first.");
@@ -219,9 +256,18 @@ namespace Domain.Source.Cli
             var temps = new List<string>();
             try
             {
+                // A book with a ruleset of its own: the releases are the ruleset's versions, and the
+                // book's text is read as it is now on both sides, so the notes list the rule changes.
+                var current = SourceRepo.Load(root);
                 SourceRepo Load(string? rev)
                 {
-                    if (rev is null) return SourceRepo.Load(root);
+                    if (rev is null) return current;
+                    if (current.HasOwnRuleset)
+                    {
+                        var rules = GitSnapshot.Export(current.RulesetRoot, rev);
+                        temps.Add(rules);
+                        return SourceRepo.Load(root, rules);
+                    }
                     var dir = GitSnapshot.Export(root, rev);
                     temps.Add(dir);
                     return SourceRepo.Load(dir);
@@ -245,12 +291,13 @@ namespace Domain.Source.Cli
             }
         }
 
-        static void Print(DiagnosticBag diags)
+        static void Print(DiagnosticBag diags, (string From, string To)? shown = null)
         {
             foreach (var d in diags.OrderBy(d => d.Severity).ThenBy(d => d.File).ThenBy(d => d.Line))
             {
                 var writer = d.Severity == Severity.Error ? Console.Error : Console.Out;
-                writer.WriteLine(d);
+                var line = d.ToString();
+                writer.WriteLine(shown is { } s && line.StartsWith(s.From, StringComparison.Ordinal) ? s.To + line[s.From.Length..] : line);
             }
         }
 

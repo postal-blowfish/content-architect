@@ -22,7 +22,8 @@ public static partial class Aliases
     [GeneratedRegex(@"^([a-z][a-z0-9-]*)\s*:")]
     private static partial Regex EntryLine();
 
-    public static string PathIn(string root) => Path.Combine(root, File);
+    /// <summary>The aliases file, in the project's ruleset folder (its own folder when it names none).</summary>
+    public static string PathIn(string root) => Path.Combine(Paths.Ruleset(root), File);
 
     /// <summary>Reads the aliases, in file order. A missing file means no aliases.</summary>
     public static Dictionary<string, string> Load(string root, DiagnosticBag diags)

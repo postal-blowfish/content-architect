@@ -95,9 +95,9 @@ static class Program
         <body style="font: 15px/1.5 system-ui, sans-serif; max-width: 36rem; margin: 4rem auto; color: #221c12">
         <h1 style="font-size: 1.3rem">Domain Source couldn't find your files</h1>
         <p>It looks for the folder that holds <code>theme.yaml</code> and <code>text/publication.yaml</code>
-        (the content-architect repository). Start it with <code>--root</code> and that folder, for example
-        in the shortcut's Target:</p>
-        <pre style="background: #f4edda; padding: 0.6rem 0.8rem">DomainSource.exe --root "F:\path\to\content-architect"</pre>
+        (a book, like domain-core-codex, with its ruleset folder beside it). Start it with <code>--root</code>
+        and that folder, for example in the shortcut's Target, or run tools\install-editor-shortcut.ps1 again:</p>
+        <pre style="background: #f4edda; padding: 0.6rem 0.8rem">DomainSource.exe --root "F:\path\to\domain-core-codex"</pre>
         <p>It remembers the folder after that. It looked in {WebUtility.HtmlEncode(Directory.GetCurrentDirectory())}.</p>
         </body></html>
         """;

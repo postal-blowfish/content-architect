@@ -12,7 +12,7 @@ public class EditorTests
     [Fact]
     public void The_outline_lists_chapters_sections_and_sidebars_in_order()
     {
-        var outline = ProjectOutline.Of(SourceRepo.Load(TestRepo.RealRoot));
+        var outline = ProjectOutline.Of(SourceRepo.Load(TestRepo.SampleRoot));
         Assert.Equal("text/publication.yaml", outline.File);
         var main = outline.Chapters.Where(c => c.Part == Parts.Main).ToList();
         Assert.Equal(["chapter.branching", "chapter.essence", "chapter.marshall"], main.Select(c => c.Id));
@@ -28,7 +28,7 @@ public class EditorTests
     [Fact]
     public void The_text_panel_shows_a_sections_markup_with_its_sidebars_as_boxes()
     {
-        var repo = SourceRepo.Load(TestRepo.RealRoot);
+        var repo = SourceRepo.Load(TestRepo.SampleRoot);
         var powers = ProjectOutline.Markup(repo, "passage.marshall.powers")!;
         Assert.StartsWith("## Powers ^sec.marshall.powers\n\nUppercut costs", powers);
         Assert.EndsWith("::: endnote ^p.gfg9\nEvery number in this chapter is a placeholder from the sample data. ^p.c562\n:::", powers);
@@ -42,7 +42,7 @@ public class EditorTests
     {
         var root = TestRepo.Copy();
         var before = ProjectOutline.LastChange(root);
-        var file = Path.Combine(root, "data", "domains", "body.yaml");
+        var file = Path.Combine(TestRepo.Rules(root), "data", "domains", "body.yaml");
         File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddMinutes(1));
         Assert.True(ProjectOutline.LastChange(root) > before);
     }
@@ -73,7 +73,7 @@ public class EditorTests
     [Fact]
     public void The_text_panel_draws_each_block_on_its_own()
     {
-        var repo = SourceRepo.Load(TestRepo.RealRoot);
+        var repo = SourceRepo.Load(TestRepo.SampleRoot);
         var (defs, html) = HtmlRenderer.RenderFragments(repo, "passage.marshall.powers");
         Assert.Contains("<symbol", defs);
         Assert.StartsWith("<h3 class=\"header\"", html["sec.marshall.powers"]);
@@ -87,7 +87,7 @@ public class EditorTests
     [Fact]
     public void The_at_picker_offers_symbols_first_then_records_aliases_and_headings()
     {
-        var all = BlockEditor.Addresses(SourceRepo.Load(TestRepo.RealRoot));
+        var all = BlockEditor.Addresses(SourceRepo.Load(TestRepo.SampleRoot));
         Assert.Equal("symbol", all.First(a => a.Address == "domain.body").Kind);
         var firstPlain = all.FindIndex(a => a.Kind != "symbol");
         Assert.All(all.Take(firstPlain), a => Assert.Equal("symbol", a.Kind));

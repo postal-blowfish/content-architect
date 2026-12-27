@@ -14,7 +14,7 @@ public class DataCheckTests
 
     static void Replace(string root, string rel, string from, string to)
     {
-        var path = Path.Combine(root, rel);
+        var path = TestRepo.PathOf(root, rel);
         var text = File.ReadAllText(path);
         Assert.Contains(from, text);
         File.WriteAllText(path, text.Replace(from, to));
@@ -40,7 +40,7 @@ public class DataCheckTests
     [Fact]
     public void Every_species_needs_its_default_subspecies()
     {
-        var diags = CheckAfter(r => File.Delete(Path.Combine(r, "data/subspecies/furfoot.yaml")));
+        var diags = CheckAfter(r => File.Delete(Path.Combine(TestRepo.Rules(r), "data/subspecies/furfoot.yaml")));
         Assert.Contains(diags, d => d.Severity == Severity.Error && d.Message.Contains("species.furfoot has no default subspecies"));
     }
 
@@ -58,7 +58,7 @@ public class DataCheckTests
         var diags = CheckAfter(r =>
         {
             TestRepo.AddBlankSpecies(r);
-            File.WriteAllText(Path.Combine(r, "data/subspecies/testkin-swindler.yaml"), """
+            File.WriteAllText(Path.Combine(TestRepo.Rules(r), "data/subspecies/testkin-swindler.yaml"), """
                 id: subspecies.testkin-swindler
                 name: Swindler
                 species: species.testkin
@@ -82,7 +82,7 @@ public class DataCheckTests
         var diags = CheckAfter(r =>
         {
             Replace(r, "data/creatures/ash-wolf.yaml", "stamina: ", "stamina: lots #");
-            File.AppendAllText(Path.Combine(r, "data/creatures/ash-wolf.yaml"), "\nextra: 1\n");
+            File.AppendAllText(Path.Combine(TestRepo.Rules(r), "data/creatures/ash-wolf.yaml"), "\nextra: 1\n");
         });
         Assert.Contains(diags, d => d.Message.Contains("creature.ash-wolf.pools.stamina should be a whole number"));
         Assert.Contains(diags, d => d.Severity == Severity.Warning && d.Message.Contains("field extra"));
@@ -118,7 +118,7 @@ public class DataCheckTests
     }
 
     static void AddFeature(string root, string slug, string points, string owner) =>
-        File.WriteAllText(Path.Combine(root, "data", "features", slug + ".yaml"),
+        File.WriteAllText(Path.Combine(TestRepo.Rules(root), "data", "features", slug + ".yaml"),
             $"id: feature.{slug}\nname: Test {slug}\npoints: {points}\nbelongs_to: {owner}\ntext: Test text.\n");
 
     [Fact]
@@ -129,8 +129,8 @@ public class DataCheckTests
             TestRepo.AddBlankSpecies(r);
             AddFeature(r, "breath", "6", "species.testkin");
             AddFeature(r, "scales", "6", "subspecies.testkin");
-            File.AppendAllText(Path.Combine(r, "data/species/testkin.yaml"), "\nfeatures: [feature.breath]\n");
-            File.AppendAllText(Path.Combine(r, "data/subspecies/testkin.yaml"), "\nfeatures: [feature.scales]\n");
+            File.AppendAllText(Path.Combine(TestRepo.Rules(r), "data/species/testkin.yaml"), "\nfeatures: [feature.breath]\n");
+            File.AppendAllText(Path.Combine(TestRepo.Rules(r), "data/subspecies/testkin.yaml"), "\nfeatures: [feature.scales]\n");
         });
         Assert.DoesNotContain(diags, TestRepo.IsNew);
     }
@@ -142,7 +142,7 @@ public class DataCheckTests
         {
             TestRepo.AddBlankSpecies(r);
             AddFeature(r, "scales", "4", "subspecies.testkin");
-            File.AppendAllText(Path.Combine(r, "data/subspecies/testkin.yaml"), "\nfeatures: [feature.scales]\n");
+            File.AppendAllText(Path.Combine(TestRepo.Rules(r), "data/subspecies/testkin.yaml"), "\nfeatures: [feature.scales]\n");
         });
         Assert.Contains(diags, d => d.Severity == Severity.Error && d.Message.Contains("species.testkin has features only in its subspecies"));
     }
@@ -154,7 +154,7 @@ public class DataCheckTests
         {
             TestRepo.AddBlankSpecies(r);
             AddFeature(r, "breath", "6", "species.stoneborn");
-            File.AppendAllText(Path.Combine(r, "data/species/testkin.yaml"), "\nfeatures: [feature.breath]\n");
+            File.AppendAllText(Path.Combine(TestRepo.Rules(r), "data/species/testkin.yaml"), "\nfeatures: [feature.breath]\n");
         });
         Assert.Contains(diags, d => d.Message.Contains("feature.breath.belongs_to is species.stoneborn"));
     }
@@ -168,35 +168,35 @@ public class DataCheckTests
         var outside = CheckAfter(r => Replace(r, "data/domains/body.yaml", "symbol: body.svg", "symbol: ../theme.svg"));
         Assert.Contains(outside, d => d.Message.Contains("should be a file inside symbols/"));
 
-        var broken = CheckAfter(r => File.WriteAllText(Path.Combine(r, "symbols", "body.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"><path"));
+        var broken = CheckAfter(r => File.WriteAllText(Path.Combine(TestRepo.Rules(r), "symbols", "body.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"><path"));
         Assert.Contains(broken, d => d.Message.Contains("isn't readable SVG"));
 
-        var noViewBox = CheckAfter(r => File.WriteAllText(Path.Combine(r, "symbols", "body.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M0 0\"/></svg>"));
+        var noViewBox = CheckAfter(r => File.WriteAllText(Path.Combine(TestRepo.Rules(r), "symbols", "body.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M0 0\"/></svg>"));
         Assert.Contains(noViewBox, d => d.Message.Contains("needs a viewBox"));
     }
 
     [Fact]
     public void A_symbol_file_no_record_names_is_still_checked()
     {
-        var diags = CheckAfter(r => File.WriteAllText(Path.Combine(r, "symbols", "outcomes", "unused.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M0 0\"/></svg>"));
-        Assert.Contains(diags, d => d.Severity == Severity.Error && d.File == "symbols/outcomes/unused.svg" && d.Message.Contains("needs a viewBox"));
+        var diags = CheckAfter(r => File.WriteAllText(Path.Combine(TestRepo.Rules(r), "symbols", "outcomes", "unused.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M0 0\"/></svg>"));
+        Assert.Contains(diags, d => d.Severity == Severity.Error && d.File == "../domain-ruleset/symbols/outcomes/unused.svg" && d.Message.Contains("needs a viewBox"));
     }
 
     [Fact]
     public void A_symbols_style_must_be_an_inline_preset()
     {
-        var missing = CheckAfter(r => File.AppendAllText(Path.Combine(r, "data", "outcomes", "messy.yaml"), "style: shiny\n"));
+        var missing = CheckAfter(r => File.AppendAllText(Path.Combine(TestRepo.Rules(r), "data", "outcomes", "messy.yaml"), "style: shiny\n"));
         Assert.Contains(missing, d => d.Severity == Severity.Error && d.Message.Contains("outcome.messy.style is shiny, which isn't a preset"));
-        var wrongKind = CheckAfter(r => File.AppendAllText(Path.Combine(r, "data", "outcomes", "messy.yaml"), "style: sidebar\n"));
+        var wrongKind = CheckAfter(r => File.AppendAllText(Path.Combine(TestRepo.Rules(r), "data", "outcomes", "messy.yaml"), "style: sidebar\n"));
         Assert.Contains(wrongKind, d => d.Severity == Severity.Error && d.Message.Contains("needs an inline preset"));
-        var fine = CheckAfter(r => File.AppendAllText(Path.Combine(r, "data", "outcomes", "messy.yaml"), "style: domain\n"));
+        var fine = CheckAfter(r => File.AppendAllText(Path.Combine(TestRepo.Rules(r), "data", "outcomes", "messy.yaml"), "style: domain\n"));
         Assert.DoesNotContain(fine, d => d.Severity == Severity.Error);
     }
 
     [Fact]
     public void The_real_symbols_pass_the_check()
     {
-        var diags = Checker.Check(SourceRepo.Load(TestRepo.RealRoot)).Diagnostics;
+        var diags = Checker.Check(SourceRepo.Load(TestRepo.SampleRoot)).Diagnostics;
         Assert.DoesNotContain(diags, d => d.Severity == Severity.Error);
     }
 }

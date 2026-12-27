@@ -45,7 +45,7 @@ public static partial class ProjectMaker
 
         File.Copy(Path.Combine(template, "theme.yaml"), Path.Combine(root, "theme.yaml"));
         CopyDir(Path.Combine(template, "fonts"), Path.Combine(root, "fonts"));
-        var term = Path.Combine(template, "schemas", "term.yaml");
+        var term = Path.Combine(Paths.Ruleset(template), "schemas", "term.yaml");   // the open book's ruleset holds it
         Directory.CreateDirectory(Path.Combine(root, "schemas"));
         if (File.Exists(term)) File.Copy(term, Path.Combine(root, "schemas", "term.yaml"));
         Directory.CreateDirectory(Path.Combine(root, "data"));

@@ -15,7 +15,7 @@ public class GlossaryBranchTests
         // Branch and entry names of the tests' own, so they never meet one Matt has made.
         var root = TestRepo.Copy();
         var kin = TestRepo.AddBlankSpecies(root);
-        Assert.Equal("schemas/omen.yaml", RecordEditor.NewBranch(root, "omen", null));
+        Assert.Equal("../domain-ruleset/schemas/omen.yaml", RecordEditor.NewBranch(root, "omen", null));
         var id = RecordEditor.NewEntry(root, "omen", "dread", new Dictionary<string, string?> { ["domain"] = "domain.ego", ["summary"] = "You flee." });
         Assert.Equal("omen.dread", id);
         var data = SourceRepo.Load(root).Data;
@@ -68,7 +68,7 @@ public class GlossaryBranchFixTests
         RecordEditor.DeleteEntry(root, "aura.ultravision");
         RecordEditor.DeleteBranch(root, "aura");
         Assert.False(SourceRepo.Load(root).Data.Schemas.ContainsKey("aura"));
-        Assert.False(Directory.Exists(Path.Combine(root, "data", "auras")));
+        Assert.False(Directory.Exists(Path.Combine(TestRepo.Rules(root), "data", "auras")));
     }
 
     [Fact]

@@ -13,7 +13,7 @@ public class DisplayTests
     [Fact]
     public void Contexts_and_schemes_load_from_the_theme()
     {
-        var theme = SourceRepo.Load(TestRepo.RealRoot).Theme;
+        var theme = SourceRepo.Load(TestRepo.SampleRoot).Theme;
         Assert.Equal(["hardcover", "tablet", "phone", "app"], Display.Contexts(theme).Select(c => c.Name));
         var phone = Display.Context(theme, "phone")!;
         Assert.Equal((390, (int?)null, 0.95, "inline"), (phone.Width, phone.Height, phone.Scale, phone.Sidebars));
@@ -28,7 +28,7 @@ public class DisplayTests
     [Fact]
     public void A_scheme_swaps_only_the_rules_that_use_its_colors()
     {
-        var theme = SourceRepo.Load(TestRepo.RealRoot).Theme;
+        var theme = SourceRepo.Load(TestRepo.SampleRoot).Theme;
         var css = Display.SchemesCss(theme, ThemeCss.Generate(theme) + PageAssets.BaseCss);
         // The sidebar's own settings, each gone dark, so Matt can restyle the sidebar without this
         // test pinning its colors or border: a palette color through its variable, a color written
@@ -57,7 +57,7 @@ public class DisplayTests
     [Fact]
     public void A_context_sets_the_type_scale_and_the_sidebar_rule()
     {
-        var theme = SourceRepo.Load(TestRepo.RealRoot).Theme;
+        var theme = SourceRepo.Load(TestRepo.SampleRoot).Theme;
         Assert.Equal("html { font-size: 95%; }\n.placement-margin { float: none !important; width: auto !important; margin: 1.2rem 0 !important; }\n",
                      Display.ContextCss(theme, "phone").Replace("\r\n", "\n"));
         Assert.Equal("", Display.ContextCss(theme, "tablet"));
@@ -67,7 +67,7 @@ public class DisplayTests
     [Fact]
     public void The_page_follows_the_device_unless_held_to_a_theme()
     {
-        var repo = SourceRepo.Load(TestRepo.RealRoot);
+        var repo = SourceRepo.Load(TestRepo.SampleRoot);
         var page = HtmlRenderer.RenderPage(repo);
         Assert.Contains("<html lang=\"en\">", page);
         Assert.Contains("<style id=\"scheme-css\">", page);
@@ -99,7 +99,7 @@ public class DisplayTests
     [Fact]
     public void The_bundle_carries_the_contexts_and_schemes()
     {
-        var repo = SourceRepo.Load(TestRepo.RealRoot);
+        var repo = SourceRepo.Load(TestRepo.SampleRoot);
         var json = BundleWriter.Build(repo);
         Assert.Equal(390, (int)json["display"]!["contexts"]!["phone"]!["width"]!);
         var dark = Display.Schemes(repo.Theme)["dark"];

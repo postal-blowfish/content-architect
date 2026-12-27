@@ -59,14 +59,15 @@ public static class ProjectOutline
 
     /// <summary>
     /// When the source files last changed (the newest write under text/, data/, schemas/, symbols/
-    /// and theme.yaml), so an open preview can redraw after an edit made anywhere.
+    /// and theme.yaml, the ruleset folder's included), so an open preview can redraw after an edit made anywhere.
     /// </summary>
     public static long LastChange(string root)
     {
         long latest = 0;
-        foreach (var dir in new[] { "text", "data", "schemas", "symbols" })
+        var rules = Paths.Ruleset(root);
+        foreach (var full in new[] { "text", "data", "schemas", "symbols" }.Select(d => Path.Combine(root, d))
+                     .Concat(new[] { "data", "schemas", "symbols" }.Select(d => Path.Combine(rules, d))).Distinct())
         {
-            var full = Path.Combine(root, dir);
             if (!Directory.Exists(full)) continue;
             foreach (var f in Directory.EnumerateFiles(full, "*", SearchOption.AllDirectories))
                 latest = Math.Max(latest, File.GetLastWriteTimeUtc(f).Ticks);

@@ -15,7 +15,7 @@ public class RenderTests
     [Fact]
     public void Page_has_every_element_the_test_chapter_needs()
     {
-        var page = Render(TestRepo.RealRoot);
+        var page = Render(TestRepo.SampleRoot);
         Assert.Contains("id=\"glossary-domain.body\"", page);
         var html = Bs3(page);
         Assert.Contains("<span class=\"title-fit\">1: Branching Into New Domains</span>", html);
@@ -34,7 +34,7 @@ public class RenderTests
     [Fact]
     public void Drop_word_only_on_each_chapter_opener()
     {
-        var html = Render(TestRepo.RealRoot);
+        var html = Render(TestRepo.SampleRoot);
         var drops = Regex.Matches(html, "<span class=\"dropword preset-dropword\">([^<]+)</span>").Select(m => m.Groups[1].Value);
         Assert.Equal(["Imagine", "Welcome", "Placeholder"], drops);
     }
@@ -42,7 +42,7 @@ public class RenderTests
     [Fact]
     public void End_note_is_placed_at_the_end_of_its_chapter()
     {
-        var html = Render(TestRepo.RealRoot);
+        var html = Render(TestRepo.SampleRoot);
         var chapter1 = html[html.IndexOf("id=\"chapter.branching\"")..html.IndexOf("id=\"chapter.essence\"")];
         var endnote = chapter1.IndexOf("preset-endnote");
         Assert.True(endnote > chapter1.LastIndexOf("</div>\n<div class=\"passage\"") && endnote > chapter1.LastIndexOf("Keep an eye out"));
@@ -68,7 +68,7 @@ public class RenderTests
     public void Changing_the_body_record_changes_every_BODY()
     {
         var root = TestRepo.Copy();
-        var body = Path.Combine(root, "data", "domains", "body.yaml");
+        var body = Path.Combine(TestRepo.Rules(root), "data", "domains", "body.yaml");
         File.WriteAllText(body, File.ReadAllText(body).Replace("#b0442c", "#0a7d3c"));
 
         var html = Render(root);
@@ -85,7 +85,7 @@ public class RenderTests
     [Fact]
     public void Each_symbol_is_defined_once_and_draws_in_its_record_color()
     {
-        var html = Render(TestRepo.RealRoot);
+        var html = Render(TestRepo.SampleRoot);
         foreach (var slug in new[] { "body", "mind", "ego" })
             Assert.Single(Regex.Matches(html, $"<symbol id=\"symbol-{slug}\" viewBox="));
         // The symbol files carry no color: every shape takes the text color.
@@ -103,7 +103,7 @@ public class RenderTests
     {
         var root = TestRepo.Copy();
         TestRepo.AddBlocks(root, "ch01-branching", "unique", "Roll @[attr.physique] or @[attr.empathy]. ^p.tst1", "p.tst1");
-        var body = Path.Combine(root, "data", "domains", "body.yaml");
+        var body = Path.Combine(TestRepo.Rules(root), "data", "domains", "body.yaml");
         File.WriteAllText(body, File.ReadAllText(body).Replace("#b0442c", "#0a7d3c"));
 
         var html = Render(root);
@@ -135,9 +135,9 @@ public class RenderTests
     public void A_symbol_can_mark_out_its_icon_or_its_text_with_a_color_of_its_own()
     {
         var root = TestRepo.Copy();
-        var body = Path.Combine(root, "data", "domains", "body.yaml");
+        var body = Path.Combine(TestRepo.Rules(root), "data", "domains", "body.yaml");
         File.WriteAllText(body, File.ReadAllText(body) + "icon_color: \"#112233\"\n");
-        var mind = Path.Combine(root, "data", "domains", "mind.yaml");
+        var mind = Path.Combine(TestRepo.Rules(root), "data", "domains", "mind.yaml");
         File.WriteAllText(mind, File.ReadAllText(mind) + "text_color: \"#445566\"\n");
 
         var html = Render(root);
@@ -152,7 +152,7 @@ public class RenderTests
     [Fact]
     public void The_symbol_sample_shows_every_symbol_and_its_glossary_entry()
     {
-        var html = HtmlRenderer.RenderSymbolSample(SourceRepo.Load(TestRepo.RealRoot));
+        var html = HtmlRenderer.RenderSymbolSample(SourceRepo.Load(TestRepo.SampleRoot));
         Assert.Equal(18, Regex.Matches(html, "<a class=\"domain-ref").Count);   // 3 domains, 6 attributes, 6 outcomes, 3 currencies
         Assert.Equal(18, Regex.Matches(html, "class=\"glossary-entry\"").Count);
         Assert.Contains("<use href=\"#symbol-currency-skill-point\"", html);
@@ -161,7 +161,7 @@ public class RenderTests
     [Fact]
     public void Black_and_white_is_a_switch_on_the_page()
     {
-        var repo = SourceRepo.Load(TestRepo.RealRoot);
+        var repo = SourceRepo.Load(TestRepo.SampleRoot);
         var color = HtmlRenderer.RenderPage(repo);
         var mono = HtmlRenderer.RenderPage(repo, new HtmlOptions { Mono = true });
         Assert.Contains("<body>", color);
@@ -174,7 +174,7 @@ public class RenderTests
     [Fact]
     public void A_symbol_is_placed_by_its_own_viewbox_once_and_keeps_its_files_paint()
     {
-        var html = HtmlRenderer.RenderSymbolTest(SourceRepo.Load(TestRepo.RealRoot));
+        var html = HtmlRenderer.RenderSymbolTest(SourceRepo.Load(TestRepo.SampleRoot));
         // The box round a reference has no viewBox of its own: giving it the file's viewBox too drew
         // the symbol shifted by the viewBox's origin (BODY, MIND and EGO by different amounts).
         Assert.DoesNotMatch("<svg class=\"glyph symbol\"[^>]*viewBox", html);
@@ -189,7 +189,7 @@ public class RenderTests
     public void A_record_without_a_symbol_falls_back_to_its_text_glyph()
     {
         var root = TestRepo.Copy();
-        var body = Path.Combine(root, "data", "domains", "body.yaml");
+        var body = Path.Combine(TestRepo.Rules(root), "data", "domains", "body.yaml");
         File.WriteAllText(body, File.ReadAllText(body).Replace("symbol: body.svg\n", "").Replace("glyph: \"▲\"", "glyph: \"♦\""));
 
         var html = Render(root);
@@ -201,7 +201,7 @@ public class RenderTests
     [Fact]
     public void The_Marshall_chapter_draws_cards_stat_blocks_values_and_rolls()
     {
-        var html = Render(TestRepo.RealRoot);
+        var html = Render(TestRepo.SampleRoot);
         var ch3 = html[html.IndexOf("id=\"chapter.marshall\"", StringComparison.Ordinal)..];
         Assert.Contains("<span class=\"title-fit\">3: The Marshall</span>", ch3);
         Assert.Equal(2, Regex.Matches(ch3, "<div class=\"card card-power\"").Count);
@@ -219,10 +219,10 @@ public class RenderTests
     public void Changing_Uppercuts_cost_updates_the_Marshall_chapter()
     {
         string Costs(string html) => string.Join(",", Regex.Matches(html, "title=\"From power.uppercut.cost\">(\\d+)<").Select(m => m.Groups[1].Value));
-        Assert.Equal("3,3", Costs(Render(TestRepo.RealRoot)));
+        Assert.Equal("3,3", Costs(Render(TestRepo.SampleRoot)));
 
         var root = TestRepo.Copy();
-        var path = Path.Combine(root, "data", "powers", "uppercut.yaml");
+        var path = Path.Combine(TestRepo.Rules(root), "data", "powers", "uppercut.yaml");
         File.WriteAllText(path, File.ReadAllText(path).Replace("cost: 3", "cost: 4"));
         var html = Render(root);
         Assert.Equal("4,4", Costs(html));

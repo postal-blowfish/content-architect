@@ -20,7 +20,9 @@ Notes decided after the Doc was written:
   - Black and white (for print, monochrome displays or readers who'd rather not have color) is a renderer option, not an editor feature.
 
 ## Goals
-Domain Source is one repository that holds the whole Domain RPG, rules data and prose together, and four products are built from it. None of the four keeps its own copy of a rule.
+Domain Source holds the whole Domain RPG, rules data and prose, and four products are built from it. None of the four keeps its own copy of a rule.
+
+*Changed 2026-12-27 (Matt): the content moved out of this repository into two of its own. domain-ruleset holds the rules (data/, schemas/, symbols/), with versions as git tags; the helper app and the game read it directly. domain-core-codex holds the book (text/, theme.yaml, fonts/, its product record); its publication.yaml names the ruleset folder and the version the book bakes from, so the print and digital books carry the numbers of the version they state. This repository keeps the editor, the tool, the tests (with their own sample) and the docs.*
 - **Print book:** laid out for paper, with page references in place of links.
 - **Digital rulebook:** the same text as hypertext, with clickable cross-references and rolls.
 - **Video game:** the Godot 4.8 (C#) game reads the rules data and uses the prose as context text.

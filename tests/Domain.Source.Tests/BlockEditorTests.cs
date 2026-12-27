@@ -21,7 +21,7 @@ public class BlockEditorTests
     [Fact]
     public void A_section_shows_its_blocks_without_their_ids()
     {
-        var blocks = BlockEditor.Blocks(SourceRepo.Load(TestRepo.RealRoot), Powers);
+        var blocks = BlockEditor.Blocks(SourceRepo.Load(TestRepo.SampleRoot), Powers);
         Assert.Equal(["sec.marshall.powers", "p.lli5", "p.e6k4", "p.ehof", "p.pj1b", "p.gfg9"], blocks.Select(b => b.Id));
         Assert.Equal("## Powers", blocks[0].Markup);
         Assert.Equal("header", blocks[0].Kind);

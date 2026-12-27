@@ -254,10 +254,10 @@ public static partial class RecordEditor
                 note: The glossary entry's text.
 
             """;
-        var path = Path.Combine(root, "schemas", name + ".yaml");
+        var path = Path.Combine(repo.RulesetRoot, "schemas", name + ".yaml");   // a new type is part of the rules
         File.WriteAllText(path, text.Replace("\r\n", "\n"), new UTF8Encoding(false));
-        Directory.CreateDirectory(Path.Combine(root, folder));
-        return $"schemas/{name}.yaml";
+        Directory.CreateDirectory(Path.Combine(repo.RulesetRoot, folder));
+        return Paths.Rel(root, path);
     }
 
     const string BranchMark = "# A glossary branch made in the editor's Records tab";
@@ -341,9 +341,8 @@ public static partial class RecordEditor
         if (!repo.Data.TryGet(id, out var rec) || !rec.Schema.Fields.Any(f => f.Type == "symbol"))
             throw new RecordEditException($"There's no glossary entry at {id}.");
         var pattern = new Regex(@"(?<![A-Za-z0-9.-])" + Regex.Escape(id) + @"(?![A-Za-z0-9-])");
-        foreach (var dir in new[] { "data", "text" })
+        foreach (var full in new[] { Path.Combine(repo.RulesetRoot, "data"), Path.Combine(root, "data"), Path.Combine(root, "text") }.Distinct())
         {
-            var full = Path.Combine(root, dir);
             if (!Directory.Exists(full)) continue;
             foreach (var f in Directory.EnumerateFiles(full, "*", SearchOption.AllDirectories))
             {

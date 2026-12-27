@@ -98,8 +98,8 @@ public static class BundleWriter
     static JsonObject SymbolFiles(SourceRepo repo)
     {
         var obj = new JsonObject();
-        foreach (var name in Symbols.AllFiles(repo.Root))
-            if (Symbols.TryLoad(repo.Root, name, out _) is { } sym) obj[name] = sym.Source;
+        foreach (var name in Symbols.AllFiles(repo.RulesetRoot))
+            if (Symbols.TryLoad(repo.RulesetRoot, name, out _) is { } sym) obj[name] = sym.Source;
         return obj;
     }
 

@@ -133,7 +133,7 @@ public class InspectorTests
     [Fact]
     public void Inline_css_is_built_only_from_safe_values()
     {
-        var theme = SourceRepo.Load(TestRepo.RealRoot).Theme;
+        var theme = SourceRepo.Load(TestRepo.SampleRoot).Theme;
         Assert.Equal("font-size: 1.2rem; color: #222; column-count: 2; column-gap: 1.6rem",
                      Formats.Css(theme, new Dictionary<string, string> { ["size"] = "1.2rem", ["color"] = "#222", ["columns"] = "2", ["padding"] = "1rem; x" }));
         Assert.Equal("border: 2px solid #bfa877", Formats.Css(theme, new Dictionary<string, string> { ["border_width"] = "2px", ["border_color"] = "#bfa877" }));

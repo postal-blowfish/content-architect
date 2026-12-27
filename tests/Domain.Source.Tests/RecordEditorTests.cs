@@ -6,7 +6,7 @@ namespace Domain.Source.Tests;
 /// <summary>Milestone 4: the Records tab's writes to species, subspecies and feature files.</summary>
 public class RecordEditorTests
 {
-    static string Text(string root, string rel) => File.ReadAllText(Path.Combine(root, rel));
+    static string Text(string root, string rel) => File.ReadAllText(TestRepo.PathOf(root, rel));
 
     static void CheckClean(string root) =>
         Assert.DoesNotContain(Checker.Check(SourceRepo.Load(root)).Diagnostics, d => d.Severity == Severity.Error);
@@ -69,7 +69,7 @@ public class RecordEditorTests
         CheckClean(root);
 
         RecordEditor.DeleteFeature(root, id);
-        Assert.False(File.Exists(Path.Combine(root, "data/features/swift.yaml")));
+        Assert.False(File.Exists(Path.Combine(TestRepo.Rules(root), "data/features/swift.yaml")));
         Assert.DoesNotContain("features:", Text(root, $"data/subspecies/{kin}.yaml"));
         CheckClean(root);
     }
@@ -105,7 +105,7 @@ public class RecordEditorTests
     [Fact]
     public void A_form_lists_the_schema_fields_with_choices_and_ref_options()
     {
-        var data = SourceRepo.Load(TestRepo.RealRoot).Data;
+        var data = SourceRepo.Load(TestRepo.SampleRoot).Data;
         var form = RecordEditor.Form(data, "subspecies.orsalin")!;
         Assert.DoesNotContain(form.Fields, f => f.Key is "id" or "species" or "features");
         var vision = form.Fields.Single(f => f.Key == "vision_type");

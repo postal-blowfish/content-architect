@@ -317,9 +317,10 @@ powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
 </table>
 
 <h2 id="files">Where things are on disk</h2>
+<p>A book and its rules are two folders side by side: the book (<code>domain-core-codex</code>) holds its text, theme and fonts, and the ruleset (<code>domain-ruleset</code>) holds <code>data/</code>, <code>schemas/</code> and <code>symbols/</code>. The book's <code>text/publication.yaml</code> names the ruleset folder on its <code>ruleset:</code> line. Open the book; the Records tab saves rules into the ruleset folder, so commit and push both.</p>
 <table>
   <tr><th>Path</th><th>Holds</th></tr>
-  <tr><td><code>text/publication.yaml</code></td><td>The title and the chapter order</td></tr>
+  <tr><td><code>text/publication.yaml</code></td><td>The title, the ruleset (<code>ruleset:</code>, and <code>ruleset_version:</code> to bake from a release), and the chapter order</td></tr>
   <tr><td><code>text/ch03-marshall/</code></td><td>One chapter: <code>chapter.yaml</code> (title, section order), <code>paragraphs.txt</code> (every block's text, each ending in its ID), <code>sections/</code> and <code>sidebars/</code> (which blocks each holds, and its properties)</td></tr>
   <tr><td><code>data/</code></td><td>The rules records, one YAML file each, in a folder per type</td></tr>
   <tr><td><code>data/features/</code></td><td>One file per feature: its name, value, description, and what it belongs to</td></tr>
@@ -343,8 +344,10 @@ powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
 <h3>Undoing a mistake</h3>
 <p>There is no Undo menu yet. The project is a Git repository, so <code>git diff</code> shows what changed and <code>git checkout -- &lt;file&gt;</code> puts a file back as it was at the last commit.</p>
 <h3>The window can't find the project</h3>
-<p>It looks for the folder holding <code>theme.yaml</code> and <code>text/publication.yaml</code>. Start it with <code>--root "F:\path\to\project"</code>, or use <b class="ui">File › Open a project…</b> once it's running; it remembers the last one.</p>
-<div class="warn"><b>Before a long break:</b> commit and push your work in Git. The files are the only copy the editor keeps.</div>
+<p>It looks for the folder holding <code>theme.yaml</code> and <code>text/publication.yaml</code>: the book, not the ruleset. Start it with <code>--root "F:\path\to\domain-core-codex"</code>, or use <b class="ui">File › Open a project…</b> once it's running; it remembers the last one.</p>
+<h3>It says the ruleset folder isn't there</h3>
+<p>The book's <code>ruleset:</code> line names a folder beside it (<code>../domain-ruleset</code>). Clone the ruleset there, or fix the line.</p>
+<div class="warn"><b>Before a long break:</b> commit and push your work in Git, in the book and the ruleset both. The files are the only copy the editor keeps.</div>
 </main>
 </div>
 </body>

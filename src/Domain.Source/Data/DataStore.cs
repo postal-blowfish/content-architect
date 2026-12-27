@@ -102,33 +102,53 @@ public sealed class DataStore
     public IEnumerable<Record> OfType(string type) =>
         Records.Values.Where(r => r.Schema.Type == type).OrderBy(r => r.Id, StringComparer.Ordinal);
 
-    public static DataStore Load(string root, DiagnosticBag diags)
+    /// <summary>Loads a single-folder project, whose rules live in its own folder.</summary>
+    public static DataStore Load(string root, DiagnosticBag diags) => Load(root, root, diags);
+
+    /// <summary>
+    /// Loads the schemas and records of a book and its ruleset: the ruleset's schemas/ first, then
+    /// the book's own (its product record). File names and schema folders are kept relative to the
+    /// book's folder (a ruleset beside it reads ../domain-ruleset/data/...), so a record's file is
+    /// always Path.Combine(root, record.File).
+    /// </summary>
+    public static DataStore Load(string root, string rulesetRoot, DiagnosticBag diags)
     {
         var store = new DataStore();
-        var schemaDir = Path.Combine(root, "schemas");
-        if (!Directory.Exists(schemaDir))
+        var homes = new List<string> { rulesetRoot };
+        if (!string.Equals(Path.GetFullPath(rulesetRoot), Path.GetFullPath(root), StringComparison.Ordinal)) homes.Add(root);
+        if (!homes.Any(h => Directory.Exists(Path.Combine(h, "schemas"))))
         {
             diags.Error("schemas/", 0, "No schemas folder.");
             return store;
         }
 
-        foreach (var path in Directory.GetFiles(schemaDir, "*.yaml").Order())
+        foreach (var home in homes)
         {
-            var rel = Paths.Rel(root, path);
-            var map = Yaml.TryLoadFile(path, rel, diags);
-            if (map is null) continue;
-            var type = map.Str("type");
-            var prefix = map.Str("prefix");
-            var folder = map.Str("folder");
-            if (type is null || prefix is null || folder is null)
+            var schemaDir = Path.Combine(home, "schemas");
+            if (!Directory.Exists(schemaDir)) continue;
+            foreach (var path in Directory.GetFiles(schemaDir, "*.yaml").Order())
             {
-                diags.Error(rel, 0, "A schema needs type, prefix and folder.");
-                continue;
+                var rel = Paths.Rel(root, path);
+                var map = Yaml.TryLoadFile(path, rel, diags);
+                if (map is null) continue;
+                var type = map.Str("type");
+                var prefix = map.Str("prefix");
+                var folder = map.Str("folder");
+                if (type is null || prefix is null || folder is null)
+                {
+                    diags.Error(rel, 0, "A schema needs type, prefix and folder.");
+                    continue;
+                }
+                if (store.Schemas.TryGetValue(type, out var twin))
+                {
+                    diags.Error(rel, 0, $"Schema {type} is also in {twin.File}; a type lives in one place.");
+                    continue;
+                }
+                var label = map.Str("label") ?? char.ToUpperInvariant(type[0]) + type[1..] + (type.EndsWith('s') ? "es" : "s");
+                var schema = new Schema { Type = type, Prefix = prefix, Folder = Paths.Rel(root, Path.Combine(home, folder)), File = rel, Label = label };
+                schema.Fields.AddRange(FieldSpec.ParseAll(map.Map("fields"), rel, "", diags));
+                store.Schemas[type] = schema;
             }
-            var label = map.Str("label") ?? char.ToUpperInvariant(type[0]) + type[1..] + (type.EndsWith('s') ? "es" : "s");
-            var schema = new Schema { Type = type, Prefix = prefix, Folder = folder, File = rel, Label = label };
-            schema.Fields.AddRange(FieldSpec.ParseAll(map.Map("fields"), rel, "", diags));
-            store.Schemas[type] = schema;
         }
 
         foreach (var schema in store.Schemas.Values)
@@ -154,7 +174,7 @@ public sealed class DataStore
                 store.Records[id] = new Record { Id = id, Schema = schema, File = rel, Fields = map };
             }
         }
-        store.Aliases = Data.Aliases.Load(root, diags);
+        store.Aliases = Data.Aliases.Load(rulesetRoot, diags);
         return store;
     }
 }

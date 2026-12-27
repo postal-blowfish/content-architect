@@ -28,7 +28,7 @@ public class MatterTests
     [Fact]
     public void The_parts_load_in_reading_order_and_the_chapters_stay_the_chapters()
     {
-        var book = SourceRepo.Load(TestRepo.RealRoot).Book;
+        var book = SourceRepo.Load(TestRepo.SampleRoot).Book;
         Assert.Equal(["chapter.branching", "chapter.essence", "chapter.marshall"], book.Chapters.Select(c => c.Id));
         Assert.Equal(["chapter.cover", "chapter.spine"], book.All.Where(c => c.Part == Parts.Covers).Select(c => c.Id));
         Assert.Equal(["chapter.inside-cover", "chapter.title-page", "chapter.contents"], book.All.Where(c => c.Part == Parts.Front).Select(c => c.Id));
@@ -40,7 +40,7 @@ public class MatterTests
     [Fact]
     public void The_book_draws_front_matter_then_chapters_then_back_matter_and_leaves_the_covers_out()
     {
-        var html = Page(TestRepo.RealRoot);
+        var html = Page(TestRepo.SampleRoot);
         int At(string id) => html.IndexOf($"id=\"{id}\"", StringComparison.Ordinal);
         var order = new[] { "chapter.inside-cover", "chapter.title-page", "chapter.contents", "chapter.branching", "chapter.marshall",
                             "chapter.appendix-a", "chapter.glossary", "chapter.index", "chapter.credits" }.Select(At).ToList();
@@ -60,19 +60,19 @@ public class MatterTests
     [Fact]
     public void The_title_page_is_laid_out_in_boxes_printing_the_book_details()
     {
-        var page = Section(Page(TestRepo.RealRoot), "chapter.title-page");
+        var page = Section(Page(TestRepo.SampleRoot), "chapter.title-page");
         Assert.Contains("class=\"chapter matter matter-page kind-page\"", page);
         Assert.Contains("id=\"passage.title-page.title\" style=\"flex: 0 0 67%; justify-content: center\"", page);
         Assert.Contains("id=\"passage.title-page.byline\" style=\"flex: 0 0 auto; justify-content: flex-start\"", page);
         Assert.Contains("id=\"passage.title-page.system-info\" style=\"flex: 1 1 0; justify-content: center\"", page);
         Assert.Matches("<p class=\"preset-title\"[^>]*><span class=\"value\"[^>]*>Core Codex</span>", page);
-        Assert.Contains(">M. Rohner - Name2<", page);
+        Assert.Contains(">M. Rohner<", page);
         Assert.Matches("<aside class=\"box preset-systeminfo placement-inline\"[^>]*>\n<p class=\"preset-system\"[^>]*><span[^>]*>Domain Roleplaying System</span>", page);
         Assert.Contains("Version <span class=\"value\"", page);
         Assert.Contains("Published <span class=\"value\"", page);
         Assert.Contains("Placeholder: write the copyright line here.", page);
         // The box sizes to its widest line and sits centered; what's in it lines up on the left.
-        var css = ThemeCss.Generate(SourceRepo.Load(TestRepo.RealRoot).Theme);
+        var css = ThemeCss.Generate(SourceRepo.Load(TestRepo.SampleRoot).Theme);
         Assert.Matches(@"\.preset-systeminfo \{[^}]*text-align: left[^}]*width: fit-content[^}]*margin: 1\.2rem auto", css);
         Assert.Contains("--page-aspect: 816 / 1056;", css);
     }
@@ -80,7 +80,7 @@ public class MatterTests
     [Fact]
     public void The_contents_lists_the_chapters_their_sections_and_the_back_matter_with_a_place_for_page_numbers()
     {
-        var toc = Section(Page(TestRepo.RealRoot), "chapter.contents");
+        var toc = Section(Page(TestRepo.SampleRoot), "chapter.contents");
         var names = Regex.Matches(toc, "preset-contents-chapter\" href=\"#([^\"]+)\"").Select(m => m.Groups[1].Value);
         Assert.Equal(["chapter.branching", "chapter.essence", "chapter.marshall", "chapter.appendix-a", "chapter.glossary", "chapter.index", "chapter.credits"], names);
         Assert.Contains("href=\"#passage.marshall.powers\"><span class=\"contents-name\">Powers</span><span class=\"contents-leader\"", toc);
@@ -90,7 +90,7 @@ public class MatterTests
     [Fact]
     public void The_preview_draws_the_cover_and_the_spine_lying_flat_and_standing_up()
     {
-        var html = Page(TestRepo.RealRoot, covers: true);
+        var html = Page(TestRepo.SampleRoot, covers: true);
         Assert.True(html.IndexOf("class=\"covers\"", StringComparison.Ordinal) < html.IndexOf("id=\"chapter.inside-cover\"", StringComparison.Ordinal));
         Assert.Contains("class=\"chapter matter matter-page kind-cover box preset-cover\"", Section(html, "chapter.cover"));
         var spine = Section(html, "chapter.spine");
@@ -102,7 +102,7 @@ public class MatterTests
         Assert.Equal(3, ids.Count);
         Assert.Equal(ids.Distinct(), ids);
         Assert.Contains(".spine-shelf { writing-mode: vertical-rl;", PageAssets.BaseCss);
-        Assert.Contains("CODE-000", spine);
+        Assert.Contains("DRS-01-CC", spine);
         // Matt's layout (2026-12-26): each section a box along the spine, the system against its top
         // end, the title centered between two boxes that share what's left evenly, the code at the bottom.
         var flat = spine[..spine.IndexOf("spine-shelf", StringComparison.Ordinal)];
@@ -115,7 +115,7 @@ public class MatterTests
     [Fact]
     public void A_spine_section_takes_a_height_and_vertical_align_like_a_cover_box()
     {
-        var repo = SourceRepo.Load(TestRepo.RealRoot);
+        var repo = SourceRepo.Load(TestRepo.SampleRoot);
         var fields = Properties.Describe(repo, "passage.spine.system")!.Fields.Select(f => f.Key).ToList();
         Assert.Contains("height", fields);
         Assert.Contains("vertical_align", fields);
@@ -148,15 +148,15 @@ public class MatterTests
         Properties.Set(root, "passage.title-page.title", "height", "50%");
 
         var details = Properties.Describe(repo, "chapter.title-page")!.Fields.Where(f => f.Group == "details").ToList();
-        Assert.Contains(details, f => f.Key == "record:product.core-codex:byline" && f.Value == "M. Rohner - Name2");
+        Assert.Contains(details, f => f.Key == "record:product.core-codex:byline" && f.Value == "M. Rohner");
         Assert.Contains(details, f => f.Key == "record:ruleset.domain:revision");
         Assert.Contains(details, f => f.Key == "record:product.core-codex:copyright");
         Assert.Contains(Properties.Describe(repo, "book.domain")!.Fields, f => f.Group == "details");
         Assert.DoesNotContain(Properties.Describe(repo, "chapter.marshall")!.Fields, f => f.Group == "details");
 
-        Properties.Set(root, "chapter.title-page", "record:product.core-codex:byline", "M. Rohner");
+        Properties.Set(root, "chapter.title-page", "record:product.core-codex:byline", "A. N. Other");
         var page = Page(root);
-        Assert.Contains(">M. Rohner<", page);
+        Assert.Contains(">A. N. Other<", page);
         Assert.Contains("flex: 0 0 50%", page);
         Assert.DoesNotContain(Checker.Check(SourceRepo.Load(root)).Diagnostics, TestRepo.IsNew);
     }
@@ -188,7 +188,7 @@ public class MatterTests
     public void The_standard_pages_are_added_to_a_project_without_them_once()
     {
         var folder = Path.Combine(Path.GetTempPath(), "domainsrc-matter-" + Guid.NewGuid().ToString("N")[..8]);
-        var root = ProjectMaker.Create(folder, "The Lost Mines", TestRepo.RealRoot);
+        var root = ProjectMaker.Create(folder, "The Lost Mines", TestRepo.SampleRoot);
         var added = MatterMaker.AddStandard(root);
         Assert.Contains("Front matter: Title page", added);
         Assert.Contains("schemas/ruleset.yaml", added);

@@ -34,8 +34,8 @@ public static class Importer
         var items = new List<ImportItem>();
         foreach (var p in src.Theme.Presets.Values.OrderBy(p => p.Name, StringComparer.Ordinal))
             items.Add(new("preset", p.Name, $"{p.Name} ({p.Kind})", dst.Theme.Presets.ContainsKey(p.Name)));
-        foreach (var s in SymbolFiles(src.Root))
-            items.Add(new("symbol", s, s, File.Exists(Path.Combine(dst.Root, "symbols", s))));
+        foreach (var s in Symbols.AllFiles(src.RulesetRoot))
+            items.Add(new("symbol", s, s, File.Exists(Path.Combine(Symbols.Dir(dst.RulesetRoot), s))));
         foreach (var schema in src.Data.Schemas.Values.OrderBy(s => s.Label, StringComparer.Ordinal))
             items.Add(new("type", schema.Type, schema.Label, dst.Data.Schemas.ContainsKey(schema.Type), src.Data.OfType(schema.Type).Count()));
         if (src.Data.Aliases.Count > 0)
@@ -51,26 +51,34 @@ public static class Importer
         _ => [],
     };
 
-    static IEnumerable<string> SymbolFiles(string root)
-    {
-        var dir = Path.Combine(root, "symbols");
-        if (!Directory.Exists(dir)) return [];
-        return Directory.GetFiles(dir, "*.svg", SearchOption.AllDirectories)
-            .Select(f => Path.GetRelativePath(dir, f).Replace('\\', '/')).Order(StringComparer.Ordinal);
-    }
-
     /// <summary>Brings the chosen things in and returns a line for each thing done or skipped.</summary>
     public static List<string> Import(string from, string to, ImportChoice choice)
     {
         var src = Source(from);
         var dst = SourceRepo.Load(to);
         var done = new List<string>();
-        bool Copy(string relFrom, string relTo)
+        // A file's place in the other project, mapped to the same place here: what's in its ruleset
+        // folder lands in this project's ruleset folder, and the rest (fonts, a book's own records)
+        // in this project's own folder.
+        string Target(string from)
         {
-            var target = Path.Combine(dst.Root, relTo);
+            from = Path.GetFullPath(from);
+            var rules = Path.GetFullPath(src.RulesetRoot) + Path.DirectorySeparatorChar;
+            if (src.HasOwnRuleset && from.StartsWith(rules, StringComparison.Ordinal))
+                return Path.Combine(dst.RulesetRoot, from[rules.Length..]);
+            var rel = Path.GetRelativePath(src.Root, from);
+            var top = rel.Split(Path.DirectorySeparatorChar, '/')[0];
+            return !src.HasOwnRuleset && top is "data" or "schemas" or "symbols"
+                ? Path.Combine(dst.RulesetRoot, rel)
+                : Path.Combine(dst.Root, rel);
+        }
+        bool Copy(string rel)
+        {
+            var from = Path.Combine(src.Root, rel);
+            var target = Target(from);
             if (File.Exists(target) && !choice.Replace) return false;
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            File.Copy(Path.Combine(src.Root, relFrom), target, overwrite: true);
+            File.Copy(from, target, overwrite: true);
             return true;
         }
 
@@ -100,7 +108,7 @@ public static class Importer
                     text = ThemeFile.AddItem(text, "fonts", family, font.Props);
                     foreach (var key in new[] { "regular", "italic", "bold", "bold_italic" })
                         if (font.Get(key) is { Length: > 0 } file && File.Exists(Path.Combine(src.Root, "fonts", file)))
-                            Copy(Path.Combine("fonts", file), Path.Combine("fonts", file));
+                            Copy(Path.Combine("fonts", file));
                     done.Add($"Added font {family}, which {name} uses.");
                 }
             }
@@ -113,19 +121,19 @@ public static class Importer
         void Type(string type, string why)
         {
             if (!src.Data.Schemas.TryGetValue(type, out var schema)) { done.Add($"There's no record type {type} there."); return; }
-            if (!dst.Data.Schemas.ContainsKey(type) || choice.Replace) Copy(schema.File, schema.File);
+            if (!dst.Data.Schemas.ContainsKey(type) || choice.Replace) Copy(schema.File);
             int added = 0, kept = 0;
             foreach (var rec in src.Data.OfType(type))
             {
                 if (dst.Data.Records.ContainsKey(rec.Id) && !choice.Replace) { kept++; continue; }
-                Copy(rec.File, rec.File);
+                Copy(rec.File);
                 imported.Add(rec);
                 added++;
                 // A record's own symbol comes along with it.
                 if (rec.Get("symbol") is { Length: > 0 } svg)
                 {
-                    var rel = Path.Combine("symbols", svg.Replace('/', Path.DirectorySeparatorChar));
-                    if (File.Exists(Path.Combine(src.Root, rel)) && !File.Exists(Path.Combine(dst.Root, rel))) { Copy(rel, rel); symbolsCopied++; }
+                    var rel = Path.GetRelativePath(src.Root, Path.Combine(Symbols.Dir(src.RulesetRoot), svg.Replace('/', Path.DirectorySeparatorChar)));
+                    if (File.Exists(Path.Combine(src.Root, rel)) && !File.Exists(Target(Path.Combine(src.Root, rel)))) { Copy(rel); symbolsCopied++; }
                 }
             }
             done.Add($"{schema.Label}{why}: {added} record(s) brought in" + (kept > 0 ? $", {kept} kept as this project has them" : "") + ".");
@@ -143,13 +151,13 @@ public static class Importer
         // Symbols, with the glossary entries that use them.
         foreach (var file in choice.Symbols ?? [])
         {
-            var rel = Path.Combine("symbols", file.Replace('/', Path.DirectorySeparatorChar));
+            var rel = Path.GetRelativePath(src.Root, Path.Combine(Symbols.Dir(src.RulesetRoot), file.Replace('/', Path.DirectorySeparatorChar)));
             if (!File.Exists(Path.Combine(src.Root, rel))) { done.Add($"There's no symbol {file} there."); continue; }
-            done.Add(Copy(rel, rel) ? $"Added symbol {file}." : $"Kept this project's symbol {file}.");
+            done.Add(Copy(rel) ? $"Added symbol {file}." : $"Kept this project's symbol {file}.");
             foreach (var rec in src.Data.Records.Values.Where(r => r.Get("symbol") == file && !(choice.Types ?? []).Contains(r.Schema.Type)))
             {
-                if (!dst.Data.Schemas.ContainsKey(rec.Schema.Type) && !File.Exists(Path.Combine(dst.Root, rec.Schema.File))) Copy(rec.Schema.File, rec.Schema.File);
-                if (Copy(rec.File, rec.File)) done.Add($"Added {rec.Id}, the glossary entry for {file}.");
+                if (!dst.Data.Schemas.ContainsKey(rec.Schema.Type) && !File.Exists(Target(Path.Combine(src.Root, rec.Schema.File)))) Copy(rec.Schema.File);
+                if (Copy(rec.File)) done.Add($"Added {rec.Id}, the glossary entry for {file}.");
             }
         }
 

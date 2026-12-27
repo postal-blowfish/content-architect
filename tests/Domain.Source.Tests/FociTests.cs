@@ -9,7 +9,7 @@ public class FociTests
     public void An_attribute_focus_follows_its_domain_to_both_pools()
     {
         // Matt's pools (2026-12-23): Body's life pool is Vitality, its energy pool Stamina.
-        var data = SourceRepo.Load(TestRepo.RealRoot).Data;
+        var data = SourceRepo.Load(TestRepo.SampleRoot).Data;
         var foci = Foci.Of(data, data.Records["subspecies.stoneborn"]);
         Assert.Equal(["attr.physique"], foci.Attributes);
         Assert.Equal(["domain.body"], foci.Domains);
@@ -22,7 +22,7 @@ public class FociTests
     [Fact]
     public void A_disposition_focus_leaves_the_pick_to_the_player()
     {
-        var data = SourceRepo.Load(TestRepo.RealRoot).Data;
+        var data = SourceRepo.Load(TestRepo.SampleRoot).Data;
         var foci = Foci.Of(data, data.Records["subspecies.orsalin"]);
         Assert.True(foci.PlayerPicks);
         Assert.Equal(["attr.empathy", "attr.logic", "attr.physique"], foci.Attributes);
@@ -33,7 +33,7 @@ public class FociTests
     public void Without_domain_pools_the_foci_are_not_worked_out()
     {
         var root = TestRepo.Copy();
-        var ego = Path.Combine(root, "data", "domains", "ego.yaml");
+        var ego = Path.Combine(TestRepo.Rules(root), "data", "domains", "ego.yaml");
         File.WriteAllText(ego, File.ReadAllText(ego).Replace("life_pool: pool.sanity\n", "").Replace("energy_pool: pool.faith\n", ""));
         var data = SourceRepo.Load(root).Data;
         var foci = Foci.Of(data, data.Records["subspecies.sylvan"]);

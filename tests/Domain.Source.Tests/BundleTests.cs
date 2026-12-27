@@ -5,13 +5,13 @@ namespace Domain.Source.Tests;
 
 public class BundleTests
 {
-    static JsonObject Bundle() => BundleWriter.Build(SourceRepo.Load(TestRepo.RealRoot));
+    static JsonObject Bundle() => BundleWriter.Build(SourceRepo.Load(TestRepo.SampleRoot));
 
     [Fact]
     public void Every_record_is_in_the_bundle_with_typed_values()
     {
         var b = Bundle();
-        var repo = SourceRepo.Load(TestRepo.RealRoot);
+        var repo = SourceRepo.Load(TestRepo.SampleRoot);
         var records = b["records"]!.AsObject();
         Assert.Equal(repo.Data.Records.Count, records.Count);
 

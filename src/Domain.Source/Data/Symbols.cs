@@ -31,10 +31,13 @@ public static class Symbols
 {
     public const string Folder = "symbols";
 
+    /// <summary>The symbols folder: in the project's ruleset folder (its own folder when it names none).</summary>
+    public static string Dir(string root) => Path.Combine(Paths.Ruleset(root), Folder);
+
     /// <summary>The full path of a symbol file, or null if the name reaches outside symbols/.</summary>
     public static string? PathOf(string root, string name)
     {
-        var dir = Path.GetFullPath(Path.Combine(root, Folder));
+        var dir = Path.GetFullPath(Dir(root));
         var full = Path.GetFullPath(Path.Combine(dir, name));
         return full.StartsWith(dir + Path.DirectorySeparatorChar, StringComparison.Ordinal) ? full : null;
     }
@@ -53,7 +56,7 @@ public static class Symbols
     /// <summary>Every .svg file in symbols/ and its subfolders, as paths under symbols/ ("outcomes/messy.svg"), sorted.</summary>
     public static IReadOnlyList<string> AllFiles(string root)
     {
-        var dir = Path.Combine(root, Folder);
+        var dir = Dir(root);
         if (!Directory.Exists(dir)) return [];
         return Directory.EnumerateFiles(dir, "*.svg", SearchOption.AllDirectories)
                         .Select(f => Path.GetRelativePath(dir, f).Replace('\\', '/'))

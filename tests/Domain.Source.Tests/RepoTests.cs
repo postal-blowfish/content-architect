@@ -11,7 +11,7 @@ public class RepoTests
     [Fact]
     public void The_real_source_checks_clean()
     {
-        var repo = SourceRepo.Load(TestRepo.RealRoot);
+        var repo = SourceRepo.Load(TestRepo.SampleRoot);
         var result = Checker.Check(repo);
         Assert.DoesNotContain(result.Diagnostics, d => d.Severity == Severity.Error);
         // Two kinds of warning are there by design while the book is being written: a link written
@@ -33,7 +33,7 @@ public class RepoTests
     [Fact]
     public void Sample_prose_is_unchanged()
     {
-        var sample = File.ReadAllText(Path.Combine(TestRepo.RealRoot, "docs", "samples", "bs3-source.md")).Replace("\r\n", "\n");
+        var sample = File.ReadAllText(Path.Combine(TestRepo.EditorRoot, "docs", "samples", "bs3-source.md")).Replace("\r\n", "\n");
         var body = sample[(sample.IndexOf("\n---\n", StringComparison.Ordinal) + 5)..];
         var sampleLines = body.Split('\n')
             .Select(l => l.Trim())
@@ -42,7 +42,7 @@ public class RepoTests
             .Select(l => Regex.Replace(l, @"^\[[^\]]+\]\s*", ""));  // a second note, like [sketch of ...]
         var expected = Words(string.Join(" ", sampleLines));
 
-        var repo = SourceRepo.Load(TestRepo.RealRoot);
+        var repo = SourceRepo.Load(TestRepo.SampleRoot);
         var actualText = new List<string>();
         foreach (var p in repo.Passages.Where(p => p.Chapter?.Id is "chapter.branching" or "chapter.essence"))
             foreach (var b in p.AllBlocks())
@@ -123,5 +123,29 @@ public class RepoTests
         Assert.Equal("#123456", theme.Presets["sidebar"].Get("background"));
         Assert.Equal("none", theme.Presets["sidebar"].Get("shadow"));
         Assert.Equal(endnoteBackground, theme.Presets["endnote"].Get("background"));
+    }
+}
+
+public class RulesetFolderTests
+{
+    [Fact]
+    public void A_book_reads_its_rules_from_the_ruleset_folder_its_publication_names()
+    {
+        var repo = SourceRepo.Load(TestRepo.SampleRoot);
+        Assert.True(repo.HasOwnRuleset);
+        Assert.Equal(Path.GetFullPath(Path.Combine(TestRepo.SampleRoot, "..", "domain-ruleset")), repo.RulesetRoot);
+        // Rules come from the ruleset; the book's own record (its title and byline) from the book.
+        Assert.StartsWith("../domain-ruleset/data/", repo.Data.Records["domain.body"].File);
+        Assert.Equal("data/products/core-codex.yaml", repo.Data.Records["product.core-codex"].File);
+        Assert.Equal("domain.body", repo.Data.Aliases["body"]);
+    }
+
+    [Fact]
+    public void A_missing_ruleset_folder_is_named_plainly()
+    {
+        var root = TestRepo.Copy();
+        Directory.Move(TestRepo.Rules(root), TestRepo.Rules(root) + "-gone");
+        var repo = SourceRepo.Load(root);
+        Assert.Contains(repo.LoadDiagnostics, d => d.Severity == Severity.Error && d.Message.Contains("ruleset: names ../domain-ruleset"));
     }
 }

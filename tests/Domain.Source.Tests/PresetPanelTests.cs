@@ -11,7 +11,7 @@ public class PresetPanelTests
     [Fact]
     public void An_item_names_the_preset_it_draws_with()
     {
-        var repo = SourceRepo.Load(TestRepo.RealRoot);
+        var repo = SourceRepo.Load(TestRepo.SampleRoot);
         Assert.Equal("sidebar", Properties.Describe(repo, "p.b06y")!.Preset);
         Assert.Equal("callout", Properties.Describe(repo, "p.rq1w")!.Preset);
         Assert.Equal("table", Properties.Describe(repo, "p.pj1b")!.Preset);

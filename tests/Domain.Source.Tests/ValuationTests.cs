@@ -16,7 +16,7 @@ public class ValuationTests
 
     static void Replace(string root, string rel, string from, string to)
     {
-        var path = Path.Combine(root, rel);
+        var path = TestRepo.PathOf(root, rel);
         var text = File.ReadAllText(path);
         Assert.Contains(from, text);
         File.WriteAllText(path, text.Replace(from, to));
@@ -36,7 +36,7 @@ public class ValuationTests
         // Matt's species values and the rates change as he balances them, so this checks the card
         // against the rates file rather than fixed numbers; the scoring itself is tested on the
         // tests' own species below. A species off target, or a big feature, is a warning, not an error.
-        var (data, rates) = Load(TestRepo.RealRoot);
+        var (data, rates) = Load(TestRepo.SampleRoot);
         var card = Scorer.Score(data, rates, "subspecies." + slug)!;
         Assert.Equal(8, card.Lines.Count);   // speed, skill points, skill list, vision range, vision type, pools, attribute, movement
         Assert.Equal(rates.Target, card.Target);
@@ -103,7 +103,7 @@ public class ValuationTests
     [Fact]
     public void An_overlay_changes_the_score_without_saving()
     {
-        var (data, rates) = Load(TestRepo.RealRoot);
+        var (data, rates) = Load(TestRepo.SampleRoot);
         var overlay = new Dictionary<string, Dictionary<string, string?>> { ["species.stoneborn"] = new() { ["speed"] = "7" } };
         Assert.Equal(30, Scorer.Score(data, rates, "subspecies.stoneborn", overlay)!.Total);
         Assert.Equal(28, Scorer.Score(data, rates, "subspecies.stoneborn")!.Total);
@@ -114,9 +114,9 @@ public class ValuationTests
     {
         var root = TestRepo.Copy();
         TestRepo.AddBlankSpecies(root);
-        File.WriteAllText(Path.Combine(root, "data/features/breath.yaml"),
+        File.WriteAllText(Path.Combine(TestRepo.Rules(root), "data/features/breath.yaml"),
             "id: feature.breath\nname: Breath\npoints: 8\nbelongs_to: species.testkin\ntext: Test.\n");
-        File.AppendAllText(Path.Combine(root, "data/species/testkin.yaml"), "features: [feature.breath]\n");
+        File.AppendAllText(Path.Combine(TestRepo.Rules(root), "data/species/testkin.yaml"), "features: [feature.breath]\n");
         var (data, rates) = Load(root);
         var card = Scorer.Score(data, rates, "subspecies.testkin")!;
         Assert.False(card.UsesBudget);

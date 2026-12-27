@@ -44,13 +44,13 @@ public class LinkedTermTests
     /// check doesn't depend on how Matt names his own entries.
     /// </summary>
     public static void AddRoundCooldown(string root) =>
-        File.WriteAllText(Path.Combine(root, "data", "cooldowns", "test-round.yaml"),
+        File.WriteAllText(Path.Combine(TestRepo.Rules(root), "data", "cooldowns", "test-round.yaml"),
             "id: cooldown.test-round\nname: once per round\nsummary: Usable once each round.\n");
 
     [Fact]
     public void A_link_to_nothing_draws_as_broken()
     {
-        var repo = SourceRepo.Load(TestRepo.RealRoot);
+        var repo = SourceRepo.Load(TestRepo.SampleRoot);
         Assert.Contains("ref broken", HtmlRenderer.RenderMarkupSample(repo, "A @[damage.psychic] hit."));
     }
 }
@@ -75,7 +75,7 @@ public class LinkedTermLookTests
     [Fact]
     public void A_feature_preview_carries_its_name_as_a_heading()
     {
-        var repo = SourceRepo.Load(TestRepo.RealRoot);
+        var repo = SourceRepo.Load(TestRepo.SampleRoot);
         var html = HtmlRenderer.RenderMarkupSample(repo, "Some text.", heading: "Stonesense");
         Assert.Contains("<h3 class=\"header\">Stonesense</h3>", html);
     }

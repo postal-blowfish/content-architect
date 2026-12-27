@@ -17,7 +17,7 @@ public class SectionLinkTests
     [Fact]
     public void Section_and_entry_resolve_by_their_short_ids_wherever_they_sit()
     {
-        var repo = SourceRepo.Load(TestRepo.RealRoot);
+        var repo = SourceRepo.Load(TestRepo.SampleRoot);
         var index = new SourceIndex(repo);
         // passage.branching.unique holds h.unique and p.mpj6.
         Assert.Equal("h.unique", index.Resolve("unique.unique")?.Heading?.Id);

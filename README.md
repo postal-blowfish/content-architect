@@ -1,26 +1,52 @@
 # content-architect
 
-Domain Source: the whole Domain RPG, rules data and prose, in one repository. See
+Domain Source: the editor and tools for the Domain RPG's rules and books. See
 [docs/SPEC.md](docs/SPEC.md) for the format. [docs/MILESTONE-1.md](docs/MILESTONE-1.md) (the bs3 test chapter) and
 [docs/MILESTONE-2.md](docs/MILESTONE-2.md) (rules data) and [docs/MILESTONE-3.md](docs/MILESTONE-3.md)
 (the content editor) are built. [docs/MILESTONE-4.md](docs/MILESTONE-4.md) (valuations and record
 editors) is under way: its first slice, the species and feature editors, is built. [docs/LATER.md](docs/LATER.md) holds work scheduled for
 later, like margin references.
 
+## Three repositories
+
+The content lives apart from the editor (Matt, 2026-12-27), in two repositories of its own, cloned
+side by side with this one:
+
+```
+content-architect/    this repository: the editor, the domainsrc tool, tests and docs
+domain-ruleset/       the rules: data/ (records and aliases.yaml), schemas/, symbols/; versions are git tags
+domain-core-codex/    the Core Codex: text/, theme.yaml, fonts/, and its product record
+```
+
+A book's `text/publication.yaml` names its ruleset (`ruleset: ../domain-ruleset`, relative to the
+book) and, once there are releases, the version it bakes from (`ruleset_version: v0.1`). Open the
+book's folder in the editor; it reads the rules from the ruleset folder as they are on disk, and the
+Records tab saves rules records there. `domainsrc build` bakes from the named version, so the
+numbers a book prints match the version it states, and says so if the ruleset folder has moved on
+since. The helper app and the game read the ruleset directly. A project whose publication.yaml
+names no ruleset keeps everything in its own folder, as a new project from File › New does.
+
+The tests use their own sample, `tests/sample/` (a frozen copy of the Core Codex and its ruleset
+from 2026-12-27, laid out the same way), so writing the book never breaks them.
+
 ## Layout
 
 ```
-data/         one YAML record per file, a folder per type (data/domains/body.yaml)
-schemas/      one schema per record type (schemas/domain.yaml)
-text/         publication.yaml gives the title and the order of the covers, front matter, chapters
-              and back matter; each is a folder (below)
-theme.yaml    type roles (fonts, sizes) and the named style presets
-symbols/      SVG symbols records point at (domains, attributes, outcomes, currencies)
-fonts/        the three typefaces and their licenses
-src/          Domain.Source (library), Domain.Source.Cli (the domainsrc tool),
-              Domain.Source.Server (the editor's pages and local server), Domain.Source.App (the editor window)
-tools/        install-editor-shortcut.ps1 (builds the editor window and puts a shortcut on the desktop)
-tests/        xUnit tests
+domain-ruleset/
+  data/         one YAML record per file, a folder per type (data/domains/body.yaml)
+  schemas/      one schema per record type (schemas/domain.yaml)
+  symbols/      SVG symbols records point at (domains, attributes, outcomes, currencies)
+domain-core-codex/
+  text/         publication.yaml gives the title, the ruleset, and the order of the covers, front
+                matter, chapters and back matter; each is a folder (below)
+  theme.yaml    type roles (fonts, sizes) and the named style presets
+  fonts/        the typefaces and their licenses
+  data/products/, schemas/product.yaml   the book's own record (title, byline, code, copyright)
+content-architect/
+  src/          Domain.Source (library), Domain.Source.Cli (the domainsrc tool),
+                Domain.Source.Server (the editor's pages and local server), Domain.Source.App (the editor window)
+  tools/        install-editor-shortcut.ps1 (builds the editor window and puts a shortcut on the desktop)
+  tests/        xUnit tests, and sample/ (their own copy of a book and its ruleset)
 ```
 
 ## Chapters, sections and sidebars
@@ -69,10 +95,11 @@ standard pages a project lacks.
 
 ## The domainsrc tool
 
-Needs the .NET 10 SDK. From the repository root:
+Needs the .NET 10 SDK. From this repository, with `--root` naming the book's folder (or run the
+built tool from inside the book's folder, where it finds the book by itself):
 
 ```
-dotnet run --project src/Domain.Source.Cli -- check     # check everything; adds missing paragraph IDs, expands aliases
+dotnet run --project src/Domain.Source.Cli -- check --root ../domain-core-codex     # check everything; adds missing paragraph IDs, expands aliases
 dotnet run --project src/Domain.Source.Cli -- build     # check, then write out/index.html and out/domain-source.json
 dotnet run --project src/Domain.Source.Cli -- score     # every species and subspecies scored, line by line
 dotnet run --project src/Domain.Source.Cli -- notes v0.7 # patch notes from a release (git tag) to now
@@ -89,7 +116,9 @@ address, so saved files always hold the full form. `build --out DIR` writes else
 (every symbol, word and colored element in the text color, backgrounds in grays) for
 black-and-white print, a monochrome display, or a reader who'd rather not have color.
 `edit` and `format` take `--port N --no-open` to pick the port and skip opening a browser.
-`notes FROM TO` compares two releases; `--title "Domain Rules 0.8"` sets the heading.
+`notes FROM TO` compares two releases; `--title "Domain Rules 0.8"` sets the heading. For a book
+with a ruleset of its own, FROM and TO are ruleset versions (tags in domain-ruleset), and the
+notes list the rule changes between them.
 
 ## Schema field types
 
@@ -122,6 +151,9 @@ program, with no browser tab or server to start. To build it and make the shortc
 ```
 powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1
 ```
+
+The shortcut opens the book beside this repository (`..\domain-core-codex`); `-Book "F:\path"`
+names another.
 
 **Help › User guide** (F1) explains every part of the editor, step by step; start there after
 time away. The menus along the top hold the everyday jobs:

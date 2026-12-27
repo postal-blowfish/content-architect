@@ -238,7 +238,7 @@ public static partial class Checker
                 case "markup":
                     CheckInlines(index, rec.File, 0, InlineParser.Parse(text!), d, $"{at}: ");
                     break;
-                case "symbol" when Symbols.TryLoad(repo.Root, text!, out var problem) is null:
+                case "symbol" when Symbols.TryLoad(repo.RulesetRoot, text!, out var problem) is null:
                     d.Error(rec.File, 0, $"{at} is {text}, but {problem}.");
                     break;
                 case "preset" when !repo.Theme.Presets.TryGetValue(text!, out var preset):
@@ -286,9 +286,9 @@ public static partial class Checker
         foreach (var rec in repo.Data.Records.Values)
             foreach (var f in rec.Schema.Fields.Where(f => f.Type == "symbol"))
                 if (rec.Get(f.Name) is { } name) named.Add(name.Replace('\\', '/'));
-        foreach (var name in Symbols.AllFiles(repo.Root).Where(n => !named.Contains(n)))
-            if (Symbols.TryLoad(repo.Root, name, out var problem) is null)
-                d.Error($"{Symbols.Folder}/{name}", 0, $"{problem}.");
+        foreach (var name in Symbols.AllFiles(repo.RulesetRoot).Where(n => !named.Contains(n)))
+            if (Symbols.TryLoad(repo.RulesetRoot, name, out var problem) is null)
+                d.Error(Paths.Rel(repo.Root, Path.Combine(Symbols.Dir(repo.RulesetRoot), name)), 0, $"{problem}.");
     }
 
     static void CheckRef(SourceRepo repo, Record rec, string at, FieldSpec f, string id, DiagnosticBag d)

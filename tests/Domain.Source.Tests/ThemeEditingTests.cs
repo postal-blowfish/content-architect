@@ -138,7 +138,7 @@ public class ThemeEditingTests
     [Fact]
     public void Font_file_names_are_escaped_in_font_face_urls()
     {
-        var css = ThemeCss.Generate(SourceRepo.Load(TestRepo.RealRoot).Theme, "/fonts/");
+        var css = ThemeCss.Generate(SourceRepo.Load(TestRepo.SampleRoot).Theme, "/fonts/");
         Assert.Contains("url('/fonts/SourceSerif4/SourceSerif4-VariableFont_opsz%2Cwght.ttf')", css);
     }
 

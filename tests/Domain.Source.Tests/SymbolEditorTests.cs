@@ -16,7 +16,7 @@ public class SymbolEditorTests
             IsNew = true, Id = "term.critical", Name = "Critical", Symbol = "outcomes/super.svg",
             Color = "#7a2e1c", Summary = "Glossary text: with a colon.",
         });
-        Assert.Equal("data/terms/critical.yaml", file);
+        Assert.Equal("../domain-ruleset/data/terms/critical.yaml", file);
         var text = File.ReadAllText(Path.Combine(root, file));
         Assert.Contains("id: term.critical\nname: Critical\nsymbol: outcomes/super.svg\ncolor: \"#7a2e1c\"\nsummary: \"Glossary text: with a colon.\"\n", text);
 
@@ -35,7 +35,7 @@ public class SymbolEditorTests
     public void An_edit_changes_only_the_symbols_own_lines()
     {
         var root = TestRepo.Copy();
-        var path = Path.Combine(root, "data", "domains", "body.yaml");
+        var path = Path.Combine(TestRepo.Rules(root), "data", "domains", "body.yaml");
         var before = File.ReadAllText(path);
         var body = SourceRepo.Load(root).Data.Records["domain.body"];
         SymbolEditor.Save(root, new SymbolEdit
@@ -62,12 +62,12 @@ public class SymbolEditorTests
         var root = TestRepo.Copy();
         const string good = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><circle r=\"4\" cx=\"5\" cy=\"5\" fill=\"currentColor\"/></svg>";
         Assert.Equal("terms/dot.svg", SymbolEditor.AddSymbolFile(root, "terms", "dot.svg", good));
-        Assert.True(File.Exists(Path.Combine(root, "symbols", "terms", "dot.svg")));
+        Assert.True(File.Exists(Path.Combine(TestRepo.Rules(root), "symbols", "terms", "dot.svg")));
 
         var script = Assert.Throws<SymbolEditException>(() => SymbolEditor.AddSymbolFile(root, null, "bad.svg",
             "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><script>alert(1)</script></svg>"));
         Assert.Contains("script", script.Message);
-        Assert.False(File.Exists(Path.Combine(root, "symbols", "bad.svg")));
+        Assert.False(File.Exists(Path.Combine(TestRepo.Rules(root), "symbols", "bad.svg")));
         Assert.Throws<SymbolEditException>(() => SymbolEditor.AddSymbolFile(root, "..", "x.svg", good));
         Assert.Throws<SymbolEditException>(() => SymbolEditor.AddSymbolFile(root, null, "dot.png", good));
         Assert.Throws<SymbolEditException>(() => SymbolEditor.AddSymbolFile(root, "terms", "dot.svg", good));

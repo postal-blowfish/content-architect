@@ -15,7 +15,7 @@ public class ProjectMenuTests
     public void A_new_project_is_blank_checks_clean_and_keeps_the_look()
     {
         var folder = Temp();
-        var root = ProjectMaker.Create(folder, "The Lost Mines", TestRepo.RealRoot);
+        var root = ProjectMaker.Create(folder, "The Lost Mines", TestRepo.SampleRoot);
         var repo = SourceRepo.Load(root);
         Assert.Equal("The Lost Mines", repo.Book.Title);
         Assert.Equal("book.the-lost-mines", repo.Book.Id);
@@ -23,7 +23,7 @@ public class ProjectMenuTests
         Assert.Equal(["Opening"], repo.Book.Chapters[0].Passages.Select(p => p.Name));
         Assert.Empty(repo.Data.Records);
         Assert.Equal(["term"], repo.Data.Schemas.Keys);
-        Assert.Equal(File.ReadAllText(Path.Combine(TestRepo.RealRoot, "theme.yaml")), File.ReadAllText(Path.Combine(root, "theme.yaml")));
+        Assert.Equal(File.ReadAllText(Path.Combine(TestRepo.SampleRoot, "theme.yaml")), File.ReadAllText(Path.Combine(root, "theme.yaml")));
         // Every font file the theme names comes along, whichever fonts Matt has picked.
         var files = repo.Theme.Fonts.Values.SelectMany(f => new[] { "regular", "italic", "bold", "bold_italic" }.Select(f.Get)).OfType<string>().ToList();
         Assert.NotEmpty(files);
@@ -31,7 +31,7 @@ public class ProjectMenuTests
         var d = Checker.Check(repo).Diagnostics;
         Assert.False(d.HasErrors, string.Join("\n", d));
         Assert.Equal(0, d.Count(x => x.Severity == Severity.Warning));
-        Assert.Contains("already has files", Assert.Throws<ProjectException>(() => ProjectMaker.Create(folder, "Again", TestRepo.RealRoot)).Message);
+        Assert.Contains("already has files", Assert.Throws<ProjectException>(() => ProjectMaker.Create(folder, "Again", TestRepo.SampleRoot)).Message);
     }
 
     [Fact]
@@ -83,23 +83,23 @@ public class ProjectMenuTests
     [Fact]
     public void Import_brings_rules_with_their_symbols_and_says_what_else_they_need()
     {
-        var root = ProjectMaker.Create(Temp(), "Spare", TestRepo.RealRoot);
-        var items = Importer.Scan(TestRepo.RealRoot, root);
+        var root = ProjectMaker.Create(Temp(), "Spare", TestRepo.SampleRoot);
+        var items = Importer.Scan(TestRepo.SampleRoot, root);
         Assert.Contains(items, i => i is { Kind: "type", Name: "attribute", Count: 6, Exists: false });
         Assert.Contains(items, i => i is { Kind: "preset", Name: "sidebar", Exists: true });
         Assert.Contains(items, i => i is { Kind: "symbol", Name: "outcomes/messy.svg" });
 
-        var lines = Importer.Import(TestRepo.RealRoot, root, new ImportChoice(["sidebar"], ["outcomes/messy.svg"], ["domain", "attribute"], true, false));
+        var lines = Importer.Import(TestRepo.SampleRoot, root, new ImportChoice(["sidebar"], ["outcomes/messy.svg"], ["domain", "attribute"], true, false));
         Assert.Contains("Kept this project's preset sidebar.", lines);
         Assert.Contains("Some of them refer to Dispositions, Pools, which this project doesn't have yet; import those too.", lines);
         var repo = SourceRepo.Load(root);
         Assert.Equal(3, repo.Data.OfType("domain").Count());
-        Assert.True(File.Exists(Path.Combine(root, "symbols", "body.svg")));
-        Assert.True(File.Exists(Path.Combine(root, "symbols", "attributes", "logic.svg")));
+        Assert.True(File.Exists(Path.Combine(TestRepo.Rules(root), "symbols", "body.svg")));
+        Assert.True(File.Exists(Path.Combine(TestRepo.Rules(root), "symbols", "attributes", "logic.svg")));
         Assert.True(repo.Data.Records.ContainsKey("outcome.messy"));
         Assert.Equal("domain.body", repo.Data.Aliases["body"]);
 
-        Importer.Import(TestRepo.RealRoot, root, new ImportChoice(null, null, ["disposition", "pool"], false, false));
+        Importer.Import(TestRepo.SampleRoot, root, new ImportChoice(null, null, ["disposition", "pool"], false, false));
         var after = Checker.Check(SourceRepo.Load(root)).Diagnostics;
         Assert.False(after.HasErrors, string.Join("\n", after.Where(x => x.Severity == Severity.Error)));
         Assert.Throws<ProjectException>(() => Importer.Scan(root, root));

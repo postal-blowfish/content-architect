@@ -1,10 +1,18 @@
 # Builds the Domain Source editor window and puts a "Domain Source" shortcut on your desktop.
 # Needs the .NET 10 SDK. Run it from anywhere:
 #   powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1
+# The shortcut opens the book beside this repository (..\domain-core-codex); give another with
+#   -Book "F:\path\to\book"
 # Run it again after pulling changes to rebuild the window.
+param([string]$Book)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $out = Join-Path $root 'out\editor'
+if (-not $Book) { $Book = Join-Path (Split-Path -Parent $root) 'domain-core-codex' }
+if (-not (Test-Path (Join-Path $Book 'text\publication.yaml'))) {
+    throw "There's no book at $Book (it would hold text\publication.yaml). Clone domain-core-codex beside content-architect, or give its folder with -Book."
+}
+$Book = (Resolve-Path $Book).Path
 
 # A running editor holds its files, and the build can't replace them. Offer to close it first.
 $running = @(Get-Process -Name 'DomainSource' -ErrorAction SilentlyContinue)
@@ -26,8 +34,8 @@ $desktop = [Environment]::GetFolderPath('Desktop')
 $shell = New-Object -ComObject WScript.Shell
 $link = $shell.CreateShortcut((Join-Path $desktop 'Domain Source.lnk'))
 $link.TargetPath = $exe
-$link.Arguments = "--root `"$root`""
-$link.WorkingDirectory = $root
+$link.Arguments = "--root `"$Book`""
+$link.WorkingDirectory = $Book
 $link.Description = 'Domain Source editor'
 $link.Save()
-Write-Host "Made the 'Domain Source' shortcut on your desktop. It opens $root."
+Write-Host "Made the 'Domain Source' shortcut on your desktop. It opens $Book."
