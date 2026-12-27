@@ -166,6 +166,9 @@ public static class EditorPage
       });
     }).catch(function (e) { status(e.message, true); });
   }
+  // The editor window calls this when the Format tab opens again and after the book's details
+  // change, so the previews draw the book as it's saved now, with this tab's drafts still on.
+  window.formatRefresh = function () { return pushDraft(true); };
   function reloadFrames() {
     var page = $('page'), y = page.contentWindow ? page.contentWindow.scrollY : 0;
     page.addEventListener('load', function once() { page.removeEventListener('load', once); page.contentWindow.scrollTo(0, y); });

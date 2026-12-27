@@ -343,12 +343,18 @@ public static class AppPage
       $(v).className = 'view' + (v === view ? ' on' : '');
       $('tab-' + v).className = v === view ? 'on' : '';
     });
-    if (view === 'format' && !$('format-frame').src) $('format-frame').src = '/format';
+    // The Format tab's preview draws the book as saved when the tab opened; draw it again each time
+    // the tab comes back, so what changed in the Write tab (the book's details too) shows there.
+    if (view === 'format') { if (!$('format-frame').src) $('format-frame').src = '/format'; else refreshFormat(); }
     if (view === 'records') {
       var rf = $('records-frame');
       if (!rf.src) rf.src = '/records';
       else if (rf.contentWindow && rf.contentWindow.recordsRefresh) rf.contentWindow.recordsRefresh();
     }
+  }
+  function refreshFormat() {
+    var w = $('format-frame').src && $('format-frame').contentWindow;
+    if (w && w.formatRefresh) w.formatRefresh();
   }
   $('tab-write').addEventListener('click', function () { show('write'); });
   $('tab-format').addEventListener('click', function () { show('format'); });
@@ -506,7 +512,7 @@ public static class AppPage
       v = v.trim();
       if (f.group === 'item' && !v && !f.canReset && !(f.key === 'preset' && d.kind === 'paragraph')) { status(f.label + " can't be empty."); show(d.id); return; }
       return post({ id: d.id, key: f.key, value: v === '' ? null : v })
-        .then(function (res) { status(res.message); }, function (e) { status(e.message); })
+        .then(function (res) { status(res.message); if (f.group === 'details') refreshFormat(); }, function (e) { status(e.message); })
         .then(function () { return show(d.id); });
     }
     function row(f, d) {
