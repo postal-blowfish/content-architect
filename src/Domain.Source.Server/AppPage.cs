@@ -227,6 +227,17 @@ public static class AppPage
   .dialog button { font: inherit; font-size: 0.88rem; padding: 0.3rem 0.9rem; border-radius: 4px; border: 1px solid #a8925c; background: #f1e9d4; cursor: pointer; }
   .dialog button.primary { background: #7a2e1c; border-color: #7a2e1c; color: #fff; }
   .dialog button.recent { display: block; width: 100%; text-align: left; margin: 0.2rem 0; background: #fff; border-color: #e0d5b8; font-size: 0.82rem; }
+  /* Opening art: the letter set and each chapter's word picture, in the properties panel. */
+  .art-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.1rem, 1fr)); gap: 0.35rem; margin: 0.3rem 0 0.6rem; }
+  .art-slot { position: relative; border: 1px solid #d8cba8; border-radius: 4px; background: #fff; padding: 0.2rem; text-align: center; cursor: pointer; font-size: 0.72rem; color: #5d4f31; }
+  .art-slot:hover { border-color: #a8925c; background: #faf5e6; }
+  .art-slot.used { border-color: #a8925c; font-weight: 600; }
+  .art-slot img { display: block; width: 100%; height: 2.4rem; object-fit: contain; }
+  .art-slot .x { position: absolute; top: 0; right: 0.1rem; border: 0; background: none; color: #b0442c; cursor: pointer; font-size: 0.85rem; padding: 0; line-height: 1; }
+  .art-row { display: flex; gap: 0.5rem; align-items: center; margin: 0.3rem 0; font-size: 0.82rem; }
+  .art-row img { width: 3rem; height: 2.4rem; object-fit: contain; border: 1px solid #d8cba8; border-radius: 4px; background: #fff; flex: none; }
+  .art-row .what { flex: 1; min-width: 0; }
+  .art-row button { font: inherit; font-size: 0.75rem; padding: 0.1rem 0.5rem; border-radius: 4px; border: 1px solid #a8925c; background: #f1e9d4; cursor: pointer; }
   /* Find, and find and replace: a panel that stays open while results are opened. */
   #find { position: fixed; z-index: 45; top: 3.2rem; right: 1rem; width: min(30rem, 90vw); max-height: calc(100vh - 5rem); display: flex; flex-direction: column;
           background: #fcf9f1; color: #221c12; border: 1px solid #a8925c; border-radius: 8px; box-shadow: 0 8px 26px rgba(0,0,0,.35); font: 13px/1.35 system-ui, sans-serif; }
@@ -545,7 +556,70 @@ public static class AppPage
       var details = d.fields.filter(function (f) { return f.group === 'details'; });
       if (details.length) { body.appendChild(el('h3', { textContent: 'Book details', title: 'What the covers, the spine and the title page print. Saved in data/products and data/rulesets.' })); details.forEach(function (f) { body.appendChild(row(f, d)); }); }
       if (d.note) body.appendChild(el('div', { className: 'note', textContent: d.note }));
+      if (d.fields.some(function (f) { return f.key === 'opening'; })) openingArt(d, body);
       if (d.preset && typeof presets !== 'undefined') presets.follow(d.preset);
+    }
+    // Opening art (Matt, 2026-12-27): the publication shows the letter set and every chapter's word
+    // picture; a chapter shows its own word picture and its letter. Click a slot to add or replace
+    // its picture; the x takes it away. The pictures are saved where the openings look for them.
+    function openingArt(d, body) {
+      var holder = el('div');
+      body.appendChild(el('h3', { textContent: 'Opening art', title: 'Pictures for chapters that open with letter art or word art' }));
+      body.appendChild(holder);
+      getJson('/api/opening-art').then(function (a) {
+        var stamp = Date.now();
+        function src(slot) { return '/api/opening-art/file?slot=' + encodeURIComponent(slot) + '&t=' + stamp; }
+        function pick(slot) {
+          var input = el('input', { type: 'file', accept: '.svg,.png,.webp,.jpg,.jpeg' });
+          input.addEventListener('change', function () {
+            var file = input.files && input.files[0];
+            if (!file) return;
+            var reader = new FileReader();
+            reader.onload = function () {
+              var data = String(reader.result).split(',')[1] || '';
+              post2('/api/opening-art', { slot: slot, name: file.name, data: data }).then(function (r) { status(r.message); show(d.id); }, function (e) { status(e.message); });
+            };
+            reader.readAsDataURL(file);
+          });
+          input.click();
+        }
+        function remove(slot) {
+          post2('/api/opening-art/remove', { slot: slot }).then(function (r) { status(r.message); show(d.id); }, function (e) { status(e.message); });
+        }
+        function wordRow(w) {
+          return el('div', { className: 'art-row' }, [el('img', { src: src(w.slot), alt: '' }),
+            el('div', { className: 'what' }, [el('div', { textContent: w.chapter }), el('div', { className: 'note', textContent: (w.word ? 'Opens with \u201c' + w.word + '\u201d. ' : '') + (w.file || 'No word picture yet.') })]),
+            el('button', { textContent: w.file ? 'Replace\u2026' : 'Add\u2026', onclick: function () { pick(w.slot); } }),
+            w.file ? el('button', { textContent: '\u00d7', title: 'Take the picture away', onclick: function () { remove(w.slot); } }) : null]);
+        }
+        function letterCell(l) {
+          var cell = el('div', { className: 'art-slot' + (l.chapters.length ? ' used' : ''), title: (l.file || 'No picture for ' + l.letter + ' yet; click to add one') + (l.chapters.length ? '\nOpens: ' + l.chapters.join(', ') : ''),
+            onclick: function () { pick(l.slot); } }, [el('img', { src: src(l.slot), alt: '' }), l.letter]);
+          if (l.file) cell.appendChild(el('button', { className: 'x', textContent: '\u00d7', title: 'Take the picture away', onclick: function (ev) { ev.stopPropagation(); remove(l.slot); } }));
+          return cell;
+        }
+        var mode = a.wide === a.small ? a.wide : a.wide + ', and ' + a.small + ' on small screens';
+        if (d.kind === 'publication') {
+          holder.appendChild(el('div', { className: 'note', textContent: 'The book opens its chapters with ' + mode + '. Letter art comes from ' + a.letterFolder + '/, one picture per letter; word art from a picture named dropword in each chapter\u2019s folder. A missing one draws the missing-art picture, in the preview and the built book alike.' }));
+          holder.appendChild(el('div', { className: 'note', textContent: 'Letters (bold ones open a chapter):' }));
+          var grid = el('div', { className: 'art-grid' });
+          a.letters.forEach(function (l) { grid.appendChild(letterCell(l)); });
+          holder.appendChild(grid);
+          holder.appendChild(el('div', { className: 'note', textContent: 'Each chapter\u2019s word picture:' }));
+          a.words.forEach(function (w) { holder.appendChild(wordRow(w)); });
+        } else {
+          var w = a.words.filter(function (x) { return x.chapterId === d.id; })[0];
+          if (!w) return;
+          holder.appendChild(wordRow(w));
+          var key = w.word ? a.letters.filter(function (l) { return l.chapters.indexOf(w.chapter) >= 0; })[0] : null;
+          if (key) holder.appendChild(el('div', { className: 'art-grid' }, [letterCell(key)]));
+          holder.appendChild(el('div', { className: 'note', textContent: 'The letter is shared with every chapter that opens with it; the word picture is this chapter\u2019s own.' }));
+        }
+      }).catch(function (e) { holder.appendChild(el('div', { className: 'note', textContent: e.message })); });
+    }
+    function post2(url, body) {
+      return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Domain-Editor': '1' }, body: JSON.stringify(body) })
+        .then(function (r) { return r.ok ? r.json() : r.text().then(function (t) { throw new Error(t); }); });
     }
     return { show: show, refresh: function () { if (current) return show(current); }, current: function () { return current; }, forget: function () { current = null; } };
   })();

@@ -58,6 +58,8 @@ public static partial class Checker
                     d.Info(passage.File, para.Line, $"The chapter opens with {word}, drawn as its opening; the editor writes it in as {{dropword:{word}}} when its section opens.");
                 }
 
+        CheckOpeningArt(repo, d);
+
         foreach (var (id, file, line, other) in index.Duplicates)
             d.Error(file, line, $"ID {id} is already used at {other}.");
 
@@ -319,6 +321,24 @@ public static partial class Checker
             One(c.File, c.Format);
             foreach (var p in c.Passages.Where(p => p.IsSection)) One(p.SectionFile!, p.Format);
             foreach (var sb in c.Sidebars) One(sb.File, sb.Format);
+        }
+    }
+
+    /// <summary>
+    /// A chapter that opens with letter art or word art whose picture isn't there yet: it draws the
+    /// missing-art picture, so say which file to add.
+    /// </summary>
+    static void CheckOpeningArt(SourceRepo repo, DiagnosticBag d)
+    {
+        foreach (var (passage, para) in Rendering.HtmlRenderer.Openers(repo.Book))
+        {
+            var chapter = passage.Chapter!;
+            if (Rendering.HtmlRenderer.OpenerWord(para) is not { } word) continue;
+            var (wide, small) = Openings.Of(chapter.Format, repo.Book.Format);
+            foreach (var how in new[] { wide, small }.Distinct().Where(Openings.IsArt))
+                if (Openings.Art(repo.Root, how, chapter.Folder, word) is (null, var expected))
+                    d.Warn(chapter.File, 0, $"{chapter.DisplayTitle} opens with {(how == Openings.LetterArt ? "letter" : "word")} art, but there's no {expected} picture yet " +
+                        $"({string.Join(", ", Openings.ArtExtensions)}), so it draws the missing-art picture. Add one in the editor's Opening art panel.");
         }
     }
 

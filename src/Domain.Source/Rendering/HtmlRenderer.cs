@@ -192,6 +192,7 @@ public sealed class HtmlRenderer
     {
         // Only a main chapter has an opening; an appendix reads like a chapter without one.
         opening = chapter.IsMain ? Openings.Of(chapter.Format, repo.Book.Format) : (Openings.None, Openings.None);
+        openingChapter = chapter.IsMain ? chapter : null;
         var state = new ChapterState { DropWordDone = opening is (Openings.None, Openings.None) };
         html.Append($"<section class=\"chapter{extraClass}\" id=\"{Attr(chapter.Id)}\"{StyleAttr(chapter.Format)}>\n");
         html.Append($"<h1 class=\"title\"><span class=\"title-fit\">{Enc(chapter.DisplayTitle)}</span></h1>\n");
@@ -210,6 +211,7 @@ public sealed class HtmlRenderer
         foreach (var (note, section) in state.EndNotes) RenderContainer(note, html, state, section);
         html.Append("</section>\n");
         opening = (Openings.None, Openings.None);
+        openingChapter = null;
     }
 
     // ---- Front and back matter, and the covers ----------------------------------------
@@ -450,9 +452,11 @@ public sealed class HtmlRenderer
 
     /// <summary>
     /// One way of opening. A drop cap draws the first letter large, beside the lines it drops into,
-    /// and the rest of the word as text. The art opening draws the letter as a picture, with the
-    /// letter as its description, so a reader without the picture still reads the word; until the
-    /// art is chosen it's the drop cap in a box marked for it.
+    /// and the rest of the word as text. Letter art draws the first letter as its picture from the
+    /// book's letter folder, with the letter as its description, then the rest of the word; word art
+    /// draws the chapter's own picture of the whole word, with the word as its description. Either
+    /// draws the missing-art picture when its file isn't there, and both take their size from the
+    /// dropcap preset.
     /// </summary>
     string OpenAs(string how, string word)
     {
@@ -460,15 +464,45 @@ public sealed class HtmlRenderer
         {
             case Openings.DropWord when theme.Presets.ContainsKey("dropword"):
                 return $"<span class=\"dropword preset-dropword\">{Enc(word)}</span>";
-            case Openings.DropCap or Openings.Image when word.Length > 0:
-                var first = char.IsSurrogate(word[0]) && word.Length > 1 ? word[..2] : word[..1];
-                var art = how == Openings.Image ? " opening-art" : "";
-                var label = how == Openings.Image ? $" role=\"img\" aria-label=\"{Attr(first)}\" title=\"Opening art for {Attr(first)} goes here\"" : "";
-                return $"<span class=\"dropcap preset-dropcap{art}\"{label}>{Enc(first)}</span>{Enc(word[first.Length..])}";
+            case Openings.DropCap when word.Length > 0:
+                var first = FirstLetter(word);
+                return $"<span class=\"dropcap preset-dropcap\">{Enc(first)}</span>{Enc(word[first.Length..])}";
+            case Openings.LetterArt or Openings.WordArt when word.Length > 0 && openingChapter is { } chapter:
+            {
+                var (file, expected) = Openings.Art(repo.Root, how, chapter.Folder, word);
+                var letter = how == Openings.LetterArt ? FirstLetter(word) : word;
+                var missing = file is null
+                    ? $" missing\" title=\"No art yet: add {Attr(expected)} ({string.Join(", ", Openings.ArtExtensions)})"
+                    : "";
+                var img = $"<img class=\"dropcap preset-dropcap opening-art{missing}\" src=\"{Attr(file is null ? MissingArt : ArtUri(file))}\" alt=\"{Attr(letter)}\">";
+                return how == Openings.LetterArt ? img + Enc(word[letter.Length..]) : img;
+            }
             default:
                 return Enc(word);
         }
     }
+
+    static string FirstLetter(string word) => char.IsSurrogate(word[0]) && word.Length > 1 ? word[..2] : word[..1];
+
+    /// <summary>The chapter being drawn, while it's a main chapter: whose folder word art is looked for in.</summary>
+    Chapter? openingChapter;
+
+    readonly Dictionary<string, string> artUris = new();
+
+    /// <summary>
+    /// A picture of the book's, as a data address in the page, so the preview, the built page and its
+    /// copies need nothing beside them to draw it.
+    /// </summary>
+    string ArtUri(string rel)
+    {
+        if (artUris.TryGetValue(rel, out var hit)) return hit;
+        var ext = Path.GetExtension(rel).ToLowerInvariant();
+        var mime = ext switch { ".svg" => "image/svg+xml", ".png" => "image/png", ".webp" => "image/webp", _ => "image/jpeg" };
+        return artUris[rel] = $"data:{mime};base64,{Convert.ToBase64String(File.ReadAllBytes(Path.Combine(repo.Root, rel)))}";
+    }
+
+    /// <summary>The missing-art picture: a framed square with a crossed-out mountain, drawn where an opening's art isn't there yet.</summary>
+    public const string MissingArt = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB4PSI0IiB5PSI0IiB3aWR0aD0iOTIiIGhlaWdodD0iOTIiIHJ4PSI2IiBmaWxsPSIjZjRlZGRhIiBzdHJva2U9IiM5Yzg2NWEiIHN0cm9rZS13aWR0aD0iNCIgc3Ryb2tlLWRhc2hhcnJheT0iMTAgNiIvPjxwYXRoIGQ9Ik0xNiA3NiBMMzggNDYgTDUyIDY0IEw2NCA1MCBMODQgNzYgWiIgZmlsbD0iI2M4Yjg4ZSIvPjxjaXJjbGUgY3g9IjY4IiBjeT0iMzAiIHI9IjciIGZpbGw9IiNjOGI4OGUiLz48cGF0aCBkPSJNMTYgMTYgTDg0IDg0IiBzdHJva2U9IiNiMDQ0MmMiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+";
 
     /// <summary>
     /// The word a chapter's opening paragraph would draw as its drop word, or null when it has its
@@ -483,6 +517,10 @@ public sealed class HtmlRenderer
         while (end < text.Length && (char.IsLetterOrDigit(text[end]) || text[end] is '\'' or '’' or '-')) end++;
         return end == 0 ? null : text[..end];
     }
+
+    /// <summary>The word an opening paragraph opens with: its written {dropword:Word}, or the first word it would draw as one.</summary>
+    public static string? OpenerWord(Paragraph p) =>
+        InlineParser.Descendants(p.Inlines).OfType<DropWord>().FirstOrDefault()?.Text ?? OpeningWord(p.Inlines);
 
     /// <summary>
     /// Each chapter's opening paragraph: the first paragraph with no style of its own, outside any

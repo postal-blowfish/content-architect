@@ -42,7 +42,8 @@ public static class PageAssets
         .dropword { display: inline-block; line-height: 1; margin-right: 0.04em; }
         /* A drop cap sits beside the first lines of the paragraph; its preset sets its font, size and color. */
         .dropcap { float: left; font-size: 3.3em; line-height: 0.8; margin: 0.08em 0.1em 0 0; }
-        .dropcap.opening-art { outline: 1.5px dashed currentColor; outline-offset: 0.08em; }
+        /* Opening art draws at the drop cap's size: its preset's size, a little under one line of it. */
+        img.dropcap.opening-art { height: 0.82em; width: auto; max-width: 60%; object-fit: contain; }
         .opening-small { display: none; }
         @media (max-width: 700px) { .opening-wide { display: none; } .opening-small { display: inline; } }
 

@@ -251,6 +251,48 @@ public sealed partial class FormatServer(string startRoot, int port)
                 case ("POST", "/api/arrange"):
                     EditBlocks(res, () => Arrange(Read<Dictionary<string, string?>>(req)));
                     break;
+                case ("GET", "/api/opening-art"):
+                    SendJson(res, Domain.Source.Projects.OpeningArtEditor.Slots(Repo()));
+                    break;
+                case ("GET", "/api/opening-art/file"):
+                {
+                    var repo = Repo();
+                    string? file = null;
+                    try { file = Domain.Source.Projects.OpeningArtEditor.FileOf(repo, req.QueryString["slot"] ?? ""); }
+                    catch (InvalidOperationException ex) { Fail(res, 404, ex.Message); break; }
+                    if (file is null)
+                    {
+                        var svg = Convert.FromBase64String(HtmlRenderer.MissingArt[(HtmlRenderer.MissingArt.IndexOf(',') + 1)..]);
+                        res.ContentType = "image/svg+xml";
+                        res.OutputStream.Write(svg);
+                        res.Close();
+                        break;
+                    }
+                    var ext = Path.GetExtension(file).ToLowerInvariant();
+                    res.ContentType = ext switch { ".svg" => "image/svg+xml", ".png" => "image/png", ".webp" => "image/webp", _ => "image/jpeg" };
+                    res.AddHeader("Cache-Control", "no-store");
+                    res.OutputStream.Write(File.ReadAllBytes(Path.Combine(root, file)));
+                    res.Close();
+                    break;
+                }
+                case ("POST", "/api/opening-art"):
+                    Write(res, () =>
+                    {
+                        var b = Read<Dictionary<string, string?>>(req);
+                        byte[] bytes;
+                        try { bytes = Convert.FromBase64String(b.GetValueOrDefault("data") ?? ""); }
+                        catch (FormatException) { throw new Domain.Source.Projects.OpeningArtException("The picture didn't arrive whole; try adding it again."); }
+                        var rel = Domain.Source.Projects.OpeningArtEditor.Save(root, b.GetValueOrDefault("slot") ?? "", b.GetValueOrDefault("name") ?? "", bytes);
+                        return $"Added {rel}";
+                    });
+                    break;
+                case ("POST", "/api/opening-art/remove"):
+                    Write(res, () =>
+                    {
+                        var slot = Read<Dictionary<string, string?>>(req).GetValueOrDefault("slot") ?? "";
+                        return Domain.Source.Projects.OpeningArtEditor.Remove(root, slot) ? "Took the picture away; that opening draws the missing-art picture." : "That slot had no picture.";
+                    });
+                    break;
                 case ("POST", "/api/find"):
                     try
                     {

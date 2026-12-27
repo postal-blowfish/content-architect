@@ -298,9 +298,13 @@ The chapter opening is automatic: the first word of each chapter's first body pa
 in as `{dropword:Word}` when its section opens in the editor (`domainsrc check` only reports it).
 How it's drawn is the **Chapter opening** format property, set on the publication for every chapter
 and on a chapter to differ: `none`, `drop-word` (the word in the `dropword` preset, the default),
-`drop-cap` (its first letter in the `dropcap` preset, beside the lines it drops into), or `image`
-(the letter drawn as art, with the letter as its description; a marked drop cap until the art is
-chosen). **Opening on small screens** gives phones and the helper app a plainer one of their own,
+`drop-cap` (its first letter in the `dropcap` preset, beside the lines it drops into), `letter-art`
+(the letter drawn as its picture from the book's `art/letters/` folder, `i.png` or `i.svg`, then the
+rest of the word as text) or `word-art` (the chapter's own picture of its whole word, `dropword.png`
+in the chapter's folder). Art takes the drop cap's size, and a picture that isn't there yet draws a
+missing-art picture; check names the file to add. The Opening art panel, under the publication's and
+each chapter's properties, adds and replaces the pictures. The bake draws them into the page itself,
+so the built book shows what the preview does. **Opening on small screens** gives phones and the helper app a plainer one of their own,
 drawn at and below 700 pixels wide; it follows the chapter opening unless set. The word stays the
 text either way, so switching the opening off is one change. A reference
 to a record with a `symbol` or `glyph` (like `@[domain.body]`) draws as symbol + colored word,

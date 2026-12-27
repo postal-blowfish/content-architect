@@ -14,22 +14,33 @@ public sealed record FormatProp(string Key, string Label, string Type, bool Pass
 
 /// <summary>
 /// How a chapter opens (Matt, 2026-12-26): with nothing special, its first word as a drop word, its
-/// first letter as a drop cap, or the letter drawn as art. The word itself is always the text
-/// (written {dropword:Word}); the setting only says how it's drawn, so one switch on the
-/// publication changes every chapter. Small screens (phones, the helper app) can have a plainer
-/// opening of their own, as type roles have print and screen sizes.
+/// first letter as a drop cap, or as art. The word itself is always the text (written
+/// {dropword:Word}); the setting only says how it's drawn, so one switch on the publication changes
+/// every chapter. Small screens (phones, the helper app) can have a plainer opening of their own, as
+/// type roles have print and screen sizes.
+/// Art comes two ways (Matt, 2026-12-27): letter art, where every chapter looks in one folder of the
+/// book for its first letter's picture (art/letters/i.png), and word art, where each chapter has its
+/// own picture of its whole word in its folder (text/ch01-branching/dropword.png). Either draws the
+/// missing-art picture when the file isn't there.
 /// </summary>
 public static class Openings
 {
     public const string None = "none";
     public const string DropWord = "drop-word";
     public const string DropCap = "drop-cap";
-    public const string Image = "image";
-    public static readonly string[] All = [None, DropWord, DropCap, Image];
+    public const string LetterArt = "letter-art";
+    public const string WordArt = "word-art";
+    public static readonly string[] All = [None, DropWord, DropCap, LetterArt, WordArt];
     /// <summary>A chapter that says nothing opens with a drop word, as the book always has.</summary>
     public const string Default = DropWord;
     /// <summary>The page width at and below which the small-screen opening is drawn: where the page already narrows for phones.</summary>
     public const int SmallWidth = 700;
+    /// <summary>The book's folder of letter art: one picture per letter, named for it (a.png, b.svg...).</summary>
+    public const string LetterFolder = "art/letters";
+    /// <summary>The name, before its extension, of a chapter's word art in the chapter's folder.</summary>
+    public const string WordFile = "dropword";
+    /// <summary>The kinds of picture an opening can be, tried in this order.</summary>
+    public static readonly string[] ArtExtensions = [".svg", ".png", ".webp", ".jpg", ".jpeg"];
 
     /// <summary>A chapter's opening, and its opening on small screens, from its own format and then the publication's.</summary>
     public static (string Wide, string Small) Of(IReadOnlyDictionary<string, string> chapter, IReadOnlyDictionary<string, string> publication)
@@ -39,14 +50,35 @@ public static class Openings
         var wide = Get("opening") ?? Default;
         return (wide, Get("opening_small") ?? wide);
     }
+
+    public static bool IsArt(string how) => how is LetterArt or WordArt;
+
+    /// <summary>The name a word's letter art goes by: its first letter or digit, lowercase, without accents ("Élan" is e).</summary>
+    public static string? LetterKey(string word)
+    {
+        foreach (var c in word.Normalize(System.Text.NormalizationForm.FormD))
+        {
+            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.NonSpacingMark) continue;
+            if (char.IsLetterOrDigit(c)) return char.ToLowerInvariant(c).ToString();
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// The picture an art opening draws, relative to the book's folder, or null when it isn't there;
+    /// and the name it's expected under (without an extension), for saying what to add.
+    /// </summary>
+    public static (string? File, string Expected) Art(string root, string how, string chapterFolder, string word)
+    {
+        var stem = how == LetterArt
+            ? $"{LetterFolder}/{LetterKey(word) ?? "_"}"
+            : $"text/{chapterFolder}/{WordFile}";
+        foreach (var ext in ArtExtensions)
+            if (File.Exists(Path.Combine(root, stem + ext))) return (stem + ext, stem);
+        return (null, stem);
+    }
 }
 
-/// <summary>
-/// Formatting overrides (Milestone 3, P6). Each level of the publication (the publication, a
-/// chapter, a section, a sidebar) can hold a <c>format:</c> map in its file with only the
-/// properties it changes; the rest come from the level above it, a preset, or the theme. The keys
-/// are the theme's own preset keys, so a sidebar's preset and its overrides read the same way.
-/// </summary>
 public static class Formats
 {
     public static readonly FormatProp[] All =

@@ -65,7 +65,7 @@ public static class ProjectOutline
     {
         long latest = 0;
         var rules = Paths.Ruleset(root);
-        foreach (var full in new[] { "text", "data", "schemas", "symbols" }.Select(d => Path.Combine(root, d))
+        foreach (var full in new[] { "text", "data", "schemas", "symbols", "art" }.Select(d => Path.Combine(root, d))
                      .Concat(new[] { "data", "schemas", "symbols" }.Select(d => Path.Combine(rules, d))).Distinct())
         {
             if (!Directory.Exists(full)) continue;
