@@ -116,6 +116,7 @@ public static partial class Properties
             "size" => (body?.Get("screen"), "theme (font role body)"),
             "opening" => (Openings.Default, "theme"),
             "opening_small" => ("the chapter opening", "theme"),
+            "columns" => ("1", "theme"),
             _ => (null, "theme"),
         };
     }
@@ -180,6 +181,16 @@ public static partial class Properties
                 foreach (var f in rec.Schema.Fields.Where(f => f.Name != "id" && f.Type is "string" or "text"))
                     fields.Add(new($"record:{rec.Id}:{f.Name}", DetailLabel(rec, f.Name), "text", null, rec.Get(f.Name), null, null, true, false, "details"));
 
+        // The print page (Matt, 2026-12-27): its margins, columns' gap, header, footer and page
+        // numbers, one setting for the whole print version, saved with the print context in theme.yaml.
+        if (t.Kind == "publication" && Rendering.Display.PrintContext(theme) is { } print)
+            foreach (var setting in Rendering.PrintLayout.Settings)
+            {
+                var mine = print.Settings.TryGetValue(setting.Key, out var v) && v.Trim().Length > 0 ? v.Trim() : null;
+                fields.Add(new($"print:{setting.Key}", setting.Label, setting.Choices is null ? "text" : "choice", setting.Choices, mine,
+                               Rendering.PrintLayout.Defaults[setting.Key], $"the print page's default ({print.Label})", true, mine is not null, "print"));
+            }
+
         bool owns = t.Kind is "publication" or "chapter" or "section" or "sidebar";
         bool shows = owns || t.Kind is "paragraph" or "list" or "table";
         if (shows)
@@ -187,7 +198,7 @@ public static partial class Properties
             var (levels, own) = Chain(repo, t);
             bool pageBox = t.Kind == "section" && t.Chapter is { } pc && PageKinds.LaidOut.Contains(pc.Kind);
             bool opens = t.Kind == "publication" || t.Kind == "chapter" && t.Chapter is { IsMain: true };
-            foreach (var prop in Formats.All.Where(p => (!p.PageBox || pageBox) && (!p.Opening || opens)))
+            foreach (var prop in Formats.All.Where(p => (!p.PageBox || pageBox) && (!p.Opening || opens) && (p.On is null || owns && p.OfferedOn(t.Kind == "passage" ? "section" : t.Kind))))
             {
                 // Box properties stay on the box they're set on: only the item and its preset count.
                 var reach = prop.PassesDown ? levels : levels.Take(own).ToList();
@@ -283,10 +294,33 @@ public static partial class Properties
             return $"{DetailLabel(rec, parts[2])} set to {value}";
         }
 
+        if (key.StartsWith("print:"))
+        {
+            var setting = key["print:".Length..];
+            if (t.Kind != "publication") throw new BlockEditException("The print page's settings are the publication's.");
+            if (value is { Length: 0 }) value = null;
+            if (value is not null && Rendering.PrintLayout.Problem(setting, value) is { } bad) throw new BlockEditException(bad);
+            var label = Rendering.PrintLayout.Settings.First(s => s.Key == setting).Label;
+            var themePath = Path.Combine(root, "theme.yaml");
+            var yaml = File.ReadAllText(themePath);
+            var context = Rendering.Display.PrintContext(repo.Theme);
+            if (context is null)
+            {
+                // No printed page yet: the hardcover page, at the size the book has used so far.
+                if (value is null) return $"{label} is the default already";
+                yaml = ThemeFile.AddItem(yaml, "contexts", "hardcover", new Dictionary<string, string> { ["label"] = "Hardcover page", ["width"] = "816", ["height"] = "1056" });
+            }
+            yaml = ThemeFile.SetProps(yaml, "contexts", context?.Name ?? "hardcover", new Dictionary<string, string?> { [setting] = value });
+            File.WriteAllText(themePath, yaml, new System.Text.UTF8Encoding(false));
+            return value is null ? $"{label} back to its default, {Rendering.PrintLayout.Defaults[setting]}" : $"{label} set to {value}";
+        }
+
         if (Formats.Find(key) is { } prop)
         {
             if (t.Kind is not ("publication" or "chapter" or "section" or "sidebar"))
                 throw new BlockEditException($"A {t.Kind} takes its formatting from its preset and its section; change it there.");
+            if (!prop.OfferedOn(t.Kind))
+                throw new BlockEditException($"{prop.Label} isn't set on a {t.Kind}.");
             if (value is { Length: 0 }) value = null;
             if (value is not null && Formats.Problem(repo.Theme, key, value) is { } problem) throw new BlockEditException(problem);
             YamlLines.SetNested(path!, "format", key, value);

@@ -164,6 +164,6 @@ public class SectionTests
         Migrator.Run(root);
         var second = Path.Combine(root, "text", "ch09-old", "sections", "second.section");
         File.WriteAllText(second, File.ReadAllText(second).Replace("name: Second\n", "name: Second\nheadline: Tables and Notes\n"));
-        Assert.Contains("<div class=\"passage\" id=\"passage.old.second\">\n<h2 class=\"headline\">Tables and Notes</h2>", ChapterHtml(root, "chapter.old"));
+        Assert.Contains("<div class=\"passage\" id=\"passage.old.second\" data-columns=\"1\">\n<h2 class=\"headline\">Tables and Notes</h2>", ChapterHtml(root, "chapter.old"));
     }
 }

@@ -311,7 +311,6 @@ public static class AppPage
       <span class="panel-tools"><span class="seg"><button id="view-book" class="on" title="The book: the front matter, the chapters and the back matter">Book</button><button id="view-covers" title="The front cover and the spine, apart from the book">Covers</button></span>
         <select id="context" title="Draw the page as it reads in one place: a hardcover page, a tablet, a phone, the helper app"><option value="">Fit the panel</option></select>
         <select id="scheme" title="The reading theme: light, dark, or whichever the computer is set to"><option value="light">Light</option><option value="device">As the computer is set</option></select>
-        <button id="page-lines" hidden title="Show where each printed page ends">Page lines</button>
         <button id="lock" title="Keep the panel's width when you pick a context; the page scales to fit">Lock width</button>
         <button id="boxes" title="Outline every chapter, section, sidebar and block; click one to pick it, drag over paragraphs to make a section">Boxes</button></span></div>
     <div id="make-bar" hidden><span id="make-text"></span><button id="make-go">Make section</button><button id="make-cancel" class="quiet">Cancel</button></div>
@@ -508,12 +507,12 @@ public static class AppPage
       var input;
       if (f.choices) {
         input = el('select');
-        var blankLabel = f.group === 'format' ? 'inherit (' + inherited(f) + ')' : f.key === 'preset' ? 'body text' : '';
-        if (f.group === 'format' || f.canReset || (f.key === 'preset' && d.kind === 'paragraph')) input.appendChild(el('option', { value: '', textContent: blankLabel }));
+        var blankLabel = f.group === 'format' ? 'inherit (' + inherited(f) + ')' : f.group === 'print' ? 'default (' + inherited(f) + ')' : f.key === 'preset' ? 'body text' : '';
+        if (f.group === 'format' || f.group === 'print' || f.canReset || (f.key === 'preset' && d.kind === 'paragraph')) input.appendChild(el('option', { value: '', textContent: blankLabel }));
         f.choices.filter(function (c) { return c !== ''; }).forEach(function (c) { input.appendChild(el('option', { value: c, textContent: c })); });
         input.value = own ? f.value : '';
       } else {
-        input = el('input', { type: 'text', value: own ? f.value : '', placeholder: f.group === 'format' ? inherited(f) : '' });
+        input = el('input', { type: 'text', value: own ? f.value : '', placeholder: f.group === 'format' || f.group === 'print' ? inherited(f) : '' });
         input.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') input.blur(); if (ev.key === 'Escape') { input.value = own ? f.value : ''; input.blur(); } });
       }
       input.addEventListener('change', function () { set(d, f, input.value); });
@@ -560,6 +559,13 @@ public static class AppPage
       // The book's details: what the covers, spine and title page print, saved in its records.
       var details = d.fields.filter(function (f) { return f.group === 'details'; });
       if (details.length) { body.appendChild(el('h3', { textContent: 'Book details', title: 'What the covers, the spine and the title page print. Saved in data/products and data/rulesets.' })); details.forEach(function (f) { body.appendChild(row(f, d)); }); }
+      // The print page: one set of margins, header, footer and page numbers for the whole print version.
+      var print = d.fields.filter(function (f) { return f.group === 'print'; });
+      if (print.length) {
+        body.appendChild(el('h3', { textContent: 'Print page', title: 'The printed page\u2019s margins, header, footer and page numbers, for the whole print version. Saved with the hardcover page in theme.yaml.' }));
+        print.forEach(function (f) { body.appendChild(row(f, d)); });
+        body.appendChild(el('div', { className: 'note', textContent: 'The Hardcover page preview draws real pages with these. Lengths like 0.75in, 18mm or 54pt. Columns are set under Format, for the book, a chapter or a section.' }));
+      }
       if (d.note) body.appendChild(el('div', { className: 'note', textContent: d.note }));
       if (d.fields.some(function (f) { return f.key === 'opening'; })) openingArt(d, body);
       if (d.preset && typeof presets !== 'undefined') presets.follow(d.preset);
@@ -1360,8 +1366,7 @@ public static class AppPage
     function fit() {
       var c = ctx(), stage = $('stage'), sizer = $('sizer'), f = $('preview');
       stage.classList.toggle('sized', !!c);
-      $('page-lines').hidden = !(c && c.height);
-      if (!c) { sizer.style.width = sizer.style.height = ''; f.style.width = f.style.height = f.style.transform = ''; $('preview-size').textContent = ''; lines(); return; }
+      if (!c) { sizer.style.width = sizer.style.height = ''; f.style.width = f.style.height = f.style.transform = ''; $('preview-size').textContent = ''; return; }
       var room = Math.max(120, stage.clientWidth), s = Math.min(1, room / c.width);
       // Every context scrolls top to bottom; the frame is as tall as the panel, at the context's scale.
       var h = Math.max(200, stage.clientHeight) / s;
@@ -1369,30 +1374,6 @@ public static class AppPage
       f.style.transform = s < 1 ? 'scale(' + s + ')' : '';
       sizer.style.width = Math.floor(c.width * s) + 'px'; sizer.style.height = '100%';
       $('preview-size').textContent = '\u00b7 ' + c.label + ', ' + c.width + ' px' + (s < 1 ? ' at ' + Math.round(s * 100) + '%' : '');
-      lines();
-    }
-    /** Lines across the page where each printed page would end, for a context with a page height. */
-    function lines() {
-      var d = $('preview').contentDocument;
-      if (!d || !d.body) return;
-      var old = d.getElementById('page-lines-layer');
-      if (old) old.remove();
-      var c = ctx();
-      if (!c || !c.height || layout.pageLines === false || layout.view === 'covers') return;
-      var total = Math.max(d.documentElement.scrollHeight, d.body.scrollHeight);
-      var layer = d.createElement('div');
-      layer.id = 'page-lines-layer';
-      layer.setAttribute('style', 'position:absolute;left:0;top:0;width:100%;height:' + total + 'px;pointer-events:none;z-index:30');
-      for (var y = c.height, n = 2; y < total; y += c.height, n++) {
-        var line = d.createElement('div');
-        line.setAttribute('style', 'position:absolute;left:0;right:0;top:' + y + 'px;border-top:1px dashed rgba(176,68,44,.75)');
-        var tag = d.createElement('span');
-        tag.textContent = 'page ' + n;
-        tag.setAttribute('style', 'position:absolute;right:4px;top:1px;font:10px system-ui,sans-serif;color:#fff;background:rgba(176,68,44,.8);padding:0 4px;border-radius:2px');
-        line.appendChild(tag);
-        layer.appendChild(line);
-      }
-      d.body.appendChild(layer);
     }
     function widen() {
       // Unless the width is locked, the panel takes the context's width (as far as the window allows).
@@ -1420,12 +1401,6 @@ public static class AppPage
       fit();
     });
     $('scheme').addEventListener('change', function () { save(); scheme(); });
-    $('page-lines').addEventListener('click', function () {
-      layout.pageLines = layout.pageLines === false;
-      $('page-lines').className = layout.pageLines === false ? '' : 'on';
-      try { localStorage.setItem('domain-source-layout', JSON.stringify(layout)); } catch (e) { }
-      lines();
-    });
     $('lock').addEventListener('click', function () {
       layout.lock = !layout.lock;
       $('lock').className = layout.lock ? 'on' : '';
@@ -1448,7 +1423,6 @@ public static class AppPage
         if (layout.scheme && Array.prototype.some.call(sch.options, function (o) { return o.value === layout.scheme; })) sch.value = layout.scheme;
         $('lock').className = layout.lock ? 'on' : '';
         $('lock').textContent = layout.lock ? 'Width locked' : 'Lock width';
-        $('page-lines').className = layout.pageLines === false ? '' : 'on';
         $('view-book').className = layout.view === 'covers' ? '' : 'on';
         $('view-covers').className = layout.view === 'covers' ? 'on' : '';
         if (layout.view === 'covers' && $('preview').src.indexOf('view=covers') < 0 && $('preview').src.indexOf('/symbol-check') < 0) $('preview').src = url();
@@ -1456,9 +1430,7 @@ public static class AppPage
         fit();
       }).catch(function () { });
     }
-    // Fonts and pictures change the page's height after it loads, so the lines are drawn again.
-    $('preview').addEventListener('load', function () { lines(); setTimeout(lines, 600); setTimeout(lines, 2000); });
-    return { load: load, fit: fit, scheme: scheme, url: url, lines: lines, view: view, current: function () { return layout.view === 'covers' ? 'covers' : 'book'; } };
+    return { load: load, fit: fit, scheme: scheme, url: url, view: view, current: function () { return layout.view === 'covers' ? 'covers' : 'book'; } };
   })();
 
   // ---- the inspector: boxes round everything in the preview, pick by click, a section by drag ----
@@ -1567,7 +1539,8 @@ public static class AppPage
       if (item && item.kind === 'chapter') { props.show(e.id); renderTree(); return; }
       if (item && item.kind === 'section') { select(e.id); return; }
       var section = e.closest('.passage');
-      var owner = section ? section.id : e.getAttribute('data-in');
+      // On the printed pages a section's later parts carry its ID as data-cont.
+      var owner = section ? (section.id || section.getAttribute('data-cont')) : e.getAttribute('data-in');
       if (!owner) { var holder = e.closest('[data-in]'); owner = holder && holder.getAttribute('data-in'); }
       if (!owner) { props.show(e.id); return; }
       select(owner).then(function () { editor.pick(e.id); });
@@ -1654,7 +1627,14 @@ public static class AppPage
   $('preview').addEventListener('load', function () { applyMono(); display.scheme(); inspect.attach(); });
   function reloadPreview() {
     var f = $('preview'), y = f.contentWindow ? f.contentWindow.scrollY : 0;
-    f.addEventListener('load', function once() { f.removeEventListener('load', once); f.contentWindow.scrollTo(0, y); });
+    f.addEventListener('load', function once() {
+      f.removeEventListener('load', once);
+      var w = f.contentWindow;
+      w.scrollTo(0, y);
+      // The hardcover preview lays its pages out once the fonts are in, after the page loads.
+      if (w.document.documentElement.classList.contains('print-layout') && !w.domainPaged)
+        w.addEventListener('domain-paged', function () { w.scrollTo(0, y); inspect.attach(); });
+    });
     f.contentWindow.location.reload();
   }
   function poll() {

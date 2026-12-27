@@ -34,6 +34,8 @@ public static partial class Checker
     private static partial Regex RollShape();
 
     static readonly string[] EmbedKinds = ["card", "statblock", "table"];
+    /// <summary>Where a printed page breaks (Matt, 2026-12-27: "explicit page breaks"): a new page, a new column, or the next left or right page.</summary>
+    public static readonly string[] Breaks = ["page", "column", "left", "right"];
 
     public static CheckResult Check(SourceRepo repo)
     {
@@ -443,9 +445,16 @@ public static partial class Checker
                 case ListBlock l:
                     foreach (var item in l.Items) CheckInlines(index, passage, l.Line, item, d);
                     break;
+                case Embed { Kind: "break" } br:
+                    // A break on the printed page: @@break[page], [column], [left] or [right].
+                    if (!Breaks.Contains(br.Target))
+                        d.Error(passage.File, br.Line, $"@@break[{br.Target}] isn't a break; it's @@break[page], @@break[column], @@break[left] or @@break[right].");
+                    else if (parent is not null)
+                        d.Error(passage.File, br.Line, "A break goes between blocks, not inside a box.");
+                    break;
                 case Embed e:
                     if (!EmbedKinds.Contains(e.Kind))
-                        d.Error(passage.File, e.Line, $"@@{e.Kind} isn't a block embed (card, statblock, table).");
+                        d.Error(passage.File, e.Line, $"@@{e.Kind} isn't a block embed (card, statblock, table, break).");
                     if (index.Resolve(e.Target)?.Record is null)
                         d.Error(passage.File, e.Line, $"@@{e.Kind}[{e.Target}] doesn't name a record.");
                     else if (e.Kind == "table")

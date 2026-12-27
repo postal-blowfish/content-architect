@@ -142,6 +142,11 @@ public static class PageAssets
         :where(.spine-shelf) { padding: 2rem 0; }
         .spine-area > * { margin: 0 !important; white-space: nowrap; text-indent: 0; }
         .matter .value, .covers .value { border-bottom: 0; }
+        /* A page or column break: only the printed pages act on it; the book on a screen reads on, and
+           the editor's text panel shows where it is. */
+        .break { margin: 0.8rem 0; border-top: 2px dashed #bfa877; text-align: center; line-height: 0; }
+        .break > span { position: relative; top: -0.1em; padding: 0 0.6em; background: #fcf9f1; font: 11px system-ui, sans-serif; color: #7a6a48; }
+        main .break { display: none; }
         .flash { outline: 3px solid #e0a526; outline-offset: 3px; transition: outline-color 1.2s; }
         """;
 

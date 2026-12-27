@@ -237,7 +237,17 @@ powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
 <p>The first list in the preview's head picks where the book is read: <i>Hardcover page</i>, <i>Tablet</i>, <i>Phone</i> or <i>Helper app rulebook</i>. The page is drawn at that width with that context's rules, centered, with the space around it shaded, and shrunk to fit if the panel is narrower. <b class="ui">Fit the panel</b> goes back to the panel's own width.</p>
 <ul>
   <li>Picking a context widens the panel to fit it, unless <b class="ui">Lock width</b> is on.</li>
-  <li>The hardcover context draws a dashed line where each printed page would end; <b class="ui">Page lines</b> turns them off and on.</li>
+</ul>
+<h3>The printed pages</h3>
+<p>The <i>Hardcover page</i> draws the print version as real pages, numbered from the first page of the front matter. Each page has its margins (the inside one toward the spine, so it swaps sides between left and right pages), a header and a footer in the margins, and its page number. A chapter starts a new page and has no header on its first page; the contents fill in their page numbers.</p>
+<ul>
+  <li><b>Columns</b> are for print only: set <b class="ui">Columns in print</b> under Format on the publication for the whole book, and change it on a chapter or a section. A section set to 1 runs across the page. Screens ignore columns and lay the text out for the reader's screen.</li>
+  <li>Text flows down one column and on into the next. A paragraph or a list splits where a column or a page ends; boxes, cards and tables stay whole. A heading always stays with what follows it. When a section changes the number of columns, or a box runs across them, the columns above it end level.</li>
+  <li><b class="ui">Starts on</b> (on a chapter, section or sidebar) starts it in a new column, on a new page, or on the next left or right page. In the text, <code>@@break[page]</code> starts a new page and <code>@@break[column]</code> a new column, wherever they stand.</li>
+  <li><b class="ui">Across columns</b> (<i>all</i>) runs a box across every column: a sidebar's own setting, or a preset's <i>span</i> for every box that uses it, such as a wide table.</li>
+  <li>A sidebar (a margin box) flows in its column on the printed page, at its preset's <i>print width</i> (like 88%) and against its <i>box side</i>. Small screens draw it full width, and a wide screen still sets it beside the text.</li>
+  <li>The margins, the gap between columns, the header, the footer and where the page numbers go are under <b class="ui">Print page</b> in the publication's properties. The header and footer can print the book's title, the chapter's, or the book's on left pages and the chapter's on right ones.</li>
+  <li>The type is drawn at each role's <i>print</i> size there.</li>
 </ul>
 <h3>Themes and other switches</h3>
 <ul>

@@ -27,8 +27,8 @@ public class InspectorTests
         var repo = SourceRepo.Load(root);
         Assert.False(Checker.Check(repo).Diagnostics.HasErrors);
         var page = HtmlRenderer.RenderPage(repo);
-        Assert.Contains("<section class=\"chapter\" id=\"chapter.marshall\" style=\"font-family: var(--role-table-font); font-weight: var(--role-table-weight); font-size: var(--role-table-size)\">", page);
-        Assert.Contains("<div class=\"passage\" id=\"passage.marshall.powers\" style=\"background: #eef3e6\">", page);
+        Assert.Contains("<section class=\"chapter\" id=\"chapter.marshall\" style=\"font-family: var(--role-table-font); font-weight: var(--role-table-weight); font-size: var(--role-table-size)\" data-columns=\"1\" data-title=\"The Marshall\">", page);
+        Assert.Contains("<div class=\"passage\" id=\"passage.marshall.powers\" style=\"background: #eef3e6\" data-columns=\"1\">", page);
         Assert.Contains("style=\"padding: 2rem\" id=\"p.b06y\"", page);
 
         Properties.Set(root, "passage.marshall.powers", "background", null);
@@ -87,7 +87,7 @@ public class InspectorTests
         var root = TestRepo.Copy();
         File.AppendAllText(Chapter3(root, "chapter.yaml"), "format:\n  columns: lots\n  sparkle: yes\n");
         var d = Checker.Check(SourceRepo.Load(root)).Diagnostics;
-        Assert.Contains(d, x => x.Severity == Severity.Error && x.Message.Contains("Columns is a whole number"));
+        Assert.Contains(d, x => x.Severity == Severity.Error && x.Message.Contains("Columns in print is a whole number"));
         Assert.Contains(d, x => x.Severity == Severity.Warning && x.Message.Contains("sparkle isn't a format property"));
     }
 
@@ -134,7 +134,8 @@ public class InspectorTests
     public void Inline_css_is_built_only_from_safe_values()
     {
         var theme = SourceRepo.Load(TestRepo.SampleRoot).Theme;
-        Assert.Equal("font-size: 1.2rem; color: #222; column-count: 2; column-gap: 1.6rem",
+        // Columns are for print: the page's layout draws them, so they're no style on screen (Matt, 2026-12-27).
+        Assert.Equal("font-size: 1.2rem; color: #222",
                      Formats.Css(theme, new Dictionary<string, string> { ["size"] = "1.2rem", ["color"] = "#222", ["columns"] = "2", ["padding"] = "1rem; x" }));
         Assert.Equal("border: 2px solid #bfa877", Formats.Css(theme, new Dictionary<string, string> { ["border_width"] = "2px", ["border_color"] = "#bfa877" }));
     }

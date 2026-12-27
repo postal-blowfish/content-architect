@@ -14,7 +14,15 @@ namespace Domain.Source.Rendering;
 /// </summary>
 public static partial class Display
 {
-    public sealed record ContextInfo(string Name, string Label, int Width, int? Height, double Scale, string Sidebars);
+    /// <param name="Settings">The context's own settings as written, for the print page's settings (margins, header, footer, page numbers).</param>
+    public sealed record ContextInfo(string Name, string Label, int Width, int? Height, double Scale, string Sidebars, IReadOnlyDictionary<string, string> Settings)
+    {
+        /// <summary>A printed page: a context with a page height. Its preview is drawn as real pages (<see cref="PrintLayout"/>).</summary>
+        public bool IsPrint => Height is not null;
+        /// <summary>A print page setting, or its default (<see cref="PrintLayout.Defaults"/>).</summary>
+        public string Print(string key) =>
+            Settings.TryGetValue(key, out var v) && v.Trim().Length > 0 && PrintLayout.Problem(key, v.Trim()) is null ? v.Trim() : PrintLayout.Defaults[key];
+    }
 
     public static readonly string[] SidebarRules = ["page", "inline"];
 
@@ -24,8 +32,14 @@ public static partial class Display
         int.TryParse(c.GetValueOrDefault("width"), out var width);
         int? height = int.TryParse(c.GetValueOrDefault("height"), out var h) ? h : null;
         var scale = double.TryParse(c.GetValueOrDefault("font_scale"), NumberStyles.Float, CultureInfo.InvariantCulture, out var f) ? f : 1;
-        return new ContextInfo(name, c.GetValueOrDefault("label") ?? name, width, height, scale, c.GetValueOrDefault("sidebars") ?? "page");
+        return new ContextInfo(name, c.GetValueOrDefault("label") ?? name, width, height, scale, c.GetValueOrDefault("sidebars") ?? "page", c);
     }
+
+    /// <summary>
+    /// The print version (Matt, 2026-12-27: margins "global to the print version"): the first context
+    /// with a page height, which is the hardcover page. Null when the theme has none.
+    /// </summary>
+    public static ContextInfo? PrintContext(Theme theme) => Contexts(theme).FirstOrDefault(c => c.IsPrint);
 
     public static IEnumerable<ContextInfo> Contexts(Theme theme) => theme.Contexts.Keys.Select(k => Context(theme, k)!);
 
@@ -42,8 +56,15 @@ public static partial class Display
                 yield return ($"Context {name}: font_scale is a number from 0.5 to 2.", true);
             if (c.TryGetValue("sidebars", out var sb) && !SidebarRules.Contains(sb))
                 yield return ($"Context {name}: sidebars is page (as the page's width decides) or inline.", true);
-            foreach (var key in c.Keys.Where(k => k is not ("label" or "width" or "height" or "font_scale" or "sidebars")))
-                yield return ($"Context {name}: {key} isn't a context setting (label, width, height, font_scale, sidebars).", false);
+            foreach (var (key, value) in c.Where(kv => PrintLayout.Defaults.ContainsKey(kv.Key)))
+            {
+                if (!c.ContainsKey("height"))
+                    yield return ($"Context {name}: {key} is a print page setting, for a context with a height (a printed page).", false);
+                else if (PrintLayout.Problem(key, value.Trim()) is { } problem)
+                    yield return ($"Context {name}: {problem}", true);
+            }
+            foreach (var key in c.Keys.Where(k => k is not ("label" or "width" or "height" or "font_scale" or "sidebars") && !PrintLayout.Defaults.ContainsKey(k)))
+                yield return ($"Context {name}: {key} isn't a context setting (label, width, height, font_scale, sidebars, {string.Join(", ", PrintLayout.Defaults.Keys)}).", false);
         }
         foreach (var (message, error) in Palette.Problems(theme)) yield return (message, error);
         foreach (var (name, swaps) in theme.Schemes)

@@ -94,6 +94,56 @@ public sealed class HtmlRenderer
         return Document(title, "page", SymbolDefs() + body, options, StyleAttr(repo.Book.Format));
     }
 
+    /// <summary>
+    /// How many columns a chapter's text runs in on a printed page (Matt, 2026-12-27): its own
+    /// setting, else the publication's, else one. A section can set its own. Screens ignore columns
+    /// and lay the text out for the reader's screen.
+    /// </summary>
+    int ColumnsOf(Chapter chapter) => PrintLayout.Columns(chapter.Format) ?? PrintLayout.Columns(repo.Book.Format) ?? 1;
+
+    /// <summary>A chapter's print layout settings, for the page's layout script: its columns, where it starts, and its title for the running heads.</summary>
+    string FlowAttrs(Chapter chapter) =>
+        $" data-columns=\"{ColumnsOf(chapter)}\"{BreakAttr(chapter.Format)} data-title=\"{Attr(chapter.Title)}\"";
+
+    /// <summary>Where a chapter, section or box starts on a printed page, when it says (a new page, the next left or right page, a new column).</summary>
+    static string BreakAttr(IReadOnlyDictionary<string, string> format) =>
+        format.TryGetValue("break_before", out var b) && Formats.Find("break_before")!.Choices!.Contains(b) && b != "auto" ? $" data-break=\"{b}\"" : "";
+
+    /// <summary>Whether a box (or a styled paragraph) runs across the columns of a printed page: its own span, else its preset's.</summary>
+    static bool Spans(Preset? preset, IReadOnlyDictionary<string, string>? format = null) =>
+        (format?.GetValueOrDefault("span") ?? preset?.Get("span")) == "all";
+
+    /// <summary>
+    /// A sidebar's own width, side and margin, over its preset's. A box in the text takes them as its
+    /// style. A margin box keeps its place beside the text on a wide screen, so its settings go to the
+    /// printed page (where it flows in its column) as --print-width and --box-margin.
+    /// </summary>
+    string BoxCss(Preset? preset, IReadOnlyDictionary<string, string> format)
+    {
+        string? Own(string key) => format.TryGetValue(key, out var v) && Formats.Problem(theme, key, v) is null ? v : null;
+        if (Own("width") is null && Own("print_width") is null && Own("box_side") is null && Own("margin") is null) return "";
+        var side = Own("box_side") ?? preset?.Get("box_side");
+        var decl = new List<string>();
+        if (preset?.Placement == "margin")
+        {
+            if (Own("print_width") is { } pw) decl.Add($"--print-width: {pw}");
+            if (Own("box_side") is not null || Own("margin") is not null)
+                decl.Add($"--box-margin: {Formats.BoxMargin(Own("margin") ?? preset.Get("margin"), side, "1.2rem 0")}");
+        }
+        else
+        {
+            if (Own("width") is { } w) decl.Add($"width: {w}; max-width: 100%");
+            if (Own("box_side") is not null || Own("margin") is not null || Own("width") is not null)
+            {
+                var usual = preset?.Placement == "chapter-end" ? "2.5rem 0 0.5rem" : "1.2rem 0";
+                // A box with a width sits centered unless it keeps to a side, as its preset does.
+                var hasWidth = (Own("width") ?? preset?.Get("width")) is not null;
+                decl.Add($"margin: {Formats.BoxMargin(Own("margin") ?? preset?.Get("margin"), side ?? (hasWidth ? "center" : null), usual)}");
+            }
+        }
+        return string.Join("; ", decl);
+    }
+
     /// <summary>A style attribute for formatting overrides, or nothing when there are none.</summary>
     string StyleAttr(IReadOnlyDictionary<string, string> format) =>
         Formats.Css(theme, format) is { Length: > 0 } css ? $" style=\"{Attr(css)}\"" : "";
@@ -150,9 +200,18 @@ public sealed class HtmlRenderer
         });
     }
 
-    string Document(string title, string mainClass, string body, HtmlOptions options, string mainAttrs = "") => $"""
+    string Document(string title, string mainClass, string body, HtmlOptions options, string mainAttrs = "")
+    {
+        // A printed page (a context with a page height) is drawn as real pages, the book only: not the covers' view or a sample.
+        var print = options.Context is { } cn && mainClass == "page" && Display.Context(theme, cn) is { IsPrint: true } pc ? pc : null;
+        var classes = new List<string>();
+        if (options.Scheme is { } scheme && System.Text.RegularExpressions.Regex.IsMatch(scheme, "^[a-z][a-z0-9-]*$")) classes.Add($"scheme-{scheme}");
+        if (print is not null) classes.Add("print-layout");
+        var printCss = print is null ? "" : PrintLayout.Css + "\n" + PrintLayout.RoleSizes(theme);
+        var printScript = print is null ? "" : $"<script id=\"print-settings\" type=\"application/json\">{PrintLayout.SettingsJson(repo, print)}</script>\n<script>\n{PrintLayout.Script}\n</script>";
+        return $"""
         <!DOCTYPE html>
-        <html lang="en"{(options.Scheme is { } scheme && System.Text.RegularExpressions.Regex.IsMatch(scheme, "^[a-z][a-z0-9-]*$") ? $" class=\"scheme-{scheme}\"" : "")}>
+        <html lang="en"{(classes.Count > 0 ? $" class=\"{string.Join(' ', classes)}\"" : "")}>
         <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -164,8 +223,8 @@ public sealed class HtmlRenderer
         {PageAssets.BaseCss}
         </style>
         <style id="scheme-css">
-        {Display.SchemesCss(theme, ThemeCss.Generate(theme, options.FontBase) + PageAssets.BaseCss)}
-        </style>{(options.Context is null ? "" : $"\n<style id=\"context-css\">\n{Display.ContextCss(theme, options.Context)}</style>")}
+        {Display.SchemesCss(theme, ThemeCss.Generate(theme, options.FontBase) + PageAssets.BaseCss + printCss)}
+        </style>{(options.Context is null ? "" : $"\n<style id=\"context-css\">\n{Display.ContextCss(theme, options.Context)}</style>")}{(print is null ? "" : $"\n<style id=\"print-css\">\n{printCss}</style>")}
         </head>
         <body{(options.Mono ? " class=\"mono\"" : "")}>
         <main class="{mainClass}"{mainAttrs}>
@@ -174,10 +233,12 @@ public sealed class HtmlRenderer
         <script>
         {PageAssets.Script}
         </script>
+        {printScript}
         {options.ExtraBody}
         </body>
         </html>
         """;
+    }
 
     // ---- Chapters and blocks -------------------------------------------------------
 
@@ -198,12 +259,13 @@ public sealed class HtmlRenderer
         opening = chapter.IsMain ? Openings.Of(chapter.Format, repo.Book.Format) : (Openings.None, Openings.None);
         openingChapter = chapter.IsMain ? chapter : null;
         var state = new ChapterState { DropWordDone = opening is (Openings.None, Openings.None) };
-        html.Append($"<section class=\"chapter{extraClass}\" id=\"{Attr(chapter.Id)}\"{StyleAttr(chapter.Format)}>\n");
+        html.Append($"<section class=\"chapter{extraClass}\" id=\"{Attr(chapter.Id)}\"{StyleAttr(chapter.Format)}{FlowAttrs(chapter)}>\n");
         html.Append($"<h1 class=\"title\"><span class=\"title-fit\">{Enc(chapter.DisplayTitle)}</span></h1>\n");
+        var chapterColumns = ColumnsOf(chapter);
         foreach (var passage in chapter.Passages)
         {
             state.Section = passage.Id;
-            html.Append($"<div class=\"passage\" id=\"{Attr(passage.Id)}\"{StyleAttr(passage.Format)}>\n");
+            html.Append($"<div class=\"passage\" id=\"{Attr(passage.Id)}\"{StyleAttr(passage.Format)}{BreakAttr(passage.Format)} data-columns=\"{PrintLayout.Columns(passage.Format) ?? chapterColumns}\">\n");
             if (passage.Headline is { } headline)
             {
                 html.Append($"<h2 class=\"headline\">{Inlines(InlineParser.Parse(headline))}</h2>\n");
@@ -234,7 +296,7 @@ public sealed class HtmlRenderer
             case PageKinds.Page or PageKinds.Cover:
             {
                 var box = chapter.Kind == PageKinds.Cover ? " box preset-cover" : "";
-                html.Append($"<section class=\"chapter matter matter-page kind-{kind}{box}\" id=\"{id}\"{style}>\n");
+                html.Append($"<section class=\"chapter matter matter-page kind-{kind}{box}\" id=\"{id}\"{style}{BreakAttr(chapter.Format)}>\n");
                 var state = new ChapterState { DropWordDone = true };
                 foreach (var region in chapter.Passages)
                 {
@@ -249,14 +311,14 @@ public sealed class HtmlRenderer
                 break;
             }
             case PageKinds.Art:
-                html.Append($"<section class=\"chapter matter matter-page kind-art\" id=\"{id}\"{style}>\n" +
+                html.Append($"<section class=\"chapter matter matter-page kind-art\" id=\"{id}\"{style}{BreakAttr(chapter.Format)}>\n" +
                             $"<div class=\"art-placeholder\"><span>Insert art</span><small>{Enc(chapter.Title)}: a full page</small></div>\n</section>\n");
                 break;
             case PageKinds.Spine:
                 RenderSpine(chapter, html);
                 break;
             case PageKinds.Contents:
-                html.Append($"<section class=\"chapter matter kind-contents\" id=\"{id}\"{style}>\n");
+                html.Append($"<section class=\"chapter matter kind-contents\" id=\"{id}\"{style}{FlowAttrs(chapter)}>\n");
                 html.Append($"<h1 class=\"title\"><span class=\"title-fit\">{Enc(chapter.Title)}</span></h1>\n<ol class=\"contents\">\n");
                 foreach (var c in repo.Book.All.Where(c => c.IsMain || c.Part == Parts.Back))
                 {
@@ -273,7 +335,7 @@ public sealed class HtmlRenderer
                 html.Append("</ol>\n</section>\n");
                 break;
             case PageKinds.Glossary:
-                html.Append($"<section class=\"chapter matter kind-glossary\" id=\"{id}\"{style}>\n");
+                html.Append($"<section class=\"chapter matter kind-glossary\" id=\"{id}\"{style}{FlowAttrs(chapter)}>\n");
                 html.Append($"<h1 class=\"title\"><span class=\"title-fit\">{Enc(chapter.Title)}</span></h1>\n<div class=\"glossary\" id=\"glossary\">\n");
                 if (glossary.Count == 0)
                     html.Append("<p class=\"matter-placeholder\">No entries yet. Every glossary entry the text links to is listed here.</p>\n");
@@ -281,7 +343,7 @@ public sealed class HtmlRenderer
                 html.Append("</div>\n</section>\n");
                 break;
             case PageKinds.Index:
-                html.Append($"<section class=\"chapter matter kind-index\" id=\"{id}\"{style}>\n");
+                html.Append($"<section class=\"chapter matter kind-index\" id=\"{id}\"{style}{FlowAttrs(chapter)}>\n");
                 html.Append($"<h1 class=\"title\"><span class=\"title-fit\">{Enc(chapter.Title)}</span></h1>\n" +
                             "<p class=\"matter-placeholder\">The index goes here. It's planned for later: a list of suggested words to keep or delete, then a search of the text that fills in where each one is found.</p>\n</section>\n");
                 break;
@@ -367,7 +429,7 @@ public sealed class HtmlRenderer
                     break;
 
                 case Paragraph p when p.Style is not null:
-                    html.Append($"<p class=\"preset-{Attr(p.Style)}\"{IdAttr(p.Id)}>{Inlines(p.Inlines)}</p>\n");
+                    html.Append($"<p class=\"preset-{Attr(p.Style)}{(Spans(theme.Presets.GetValueOrDefault(p.Style)) ? " span-all" : "")}\"{IdAttr(p.Id)}>{Inlines(p.Inlines)}</p>\n");
                     if (!inContainer) state.First = false;
                     break;
 
@@ -391,6 +453,12 @@ public sealed class HtmlRenderer
                     foreach (var item in l.Items) html.Append($"<li>{Inlines(item)}</li>\n");
                     html.Append($"</{ltag}>\n");
                     if (!inContainer) state.First = false;
+                    break;
+
+                case Embed { Kind: "break" } br:
+                    // Drawn only on the printed pages; a screen reads on. The editor's text panel shows where it is.
+                    var where = br.Target switch { "column" => "Column break", "left" => "Page break: next left page", "right" => "Page break: next right page", _ => "Page break" };
+                    html.Append($"<div class=\"break break-{Attr(br.Target)}\"{IdAttr(br.Id)}><span>{where}</span></div>\n");
                     break;
 
                 case Embed e:
@@ -420,12 +488,12 @@ public sealed class HtmlRenderer
         bool isTable = preset?.Kind == PresetKinds.Table;
         var placement = preset?.Placement ?? "inline";
         var tag = isTable ? "div" : "aside";
-        var cls = $"box preset-{Attr(c.Name)}" + (isTable ? " grid" : $" placement-{Attr(placement)}");
-        var own = Formats.Css(theme, c.Format);
+        var cls = $"box preset-{Attr(c.Name)}" + (isTable ? " grid" : $" placement-{Attr(placement)}") + (Spans(preset, c.Format) ? " span-all" : "");
+        var own = string.Join("; ", new[] { Formats.Css(theme, c.Format), BoxCss(preset, c.Format) }.Where(x => x.Length > 0));
         var css = isTable ? $"--cols: {Math.Max(1, c.Children.Count(b => b is Container))}" + (own.Length > 0 ? "; " + own : "") : own;
         var style = css.Length > 0 ? $" style=\"{Attr(css)}\"" : "";
         var fromAttr = from is { Length: > 0 } ? $" data-in=\"{Attr(from)}\"" : "";
-        html.Append($"<{tag} class=\"{cls}\"{style}{IdAttr(c.Id)}{fromAttr}>\n");
+        html.Append($"<{tag} class=\"{cls}\"{style}{IdAttr(c.Id)}{fromAttr}{BreakAttr(c.Format)}>\n");
         RenderBlocks(c.Children, html, state, inContainer: true);
         html.Append($"</{tag}>\n");
     }

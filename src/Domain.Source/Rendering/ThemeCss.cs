@@ -120,37 +120,48 @@ public static class ThemeCss
             decl.Add($"border: {Safe(bw)} solid {Safe(Palette.Css(theme, p.Get("border_color") ?? "currentColor"))}");
         if (Shadows(theme, p.Get("drop_shadow"), p.Get("inner_shadow")) is { } shadow) decl.Add($"box-shadow: {shadow}");
 
+        // A box's margin, with the side it keeps to (Matt, 2026-12-27): its margin property, or the
+        // kind's usual one, with the other side's margin set to auto.
+        string Margin(string usual, string? side = null) => Safe(Formats.BoxMargin(p.Get("margin"), p.Get("box_side") is { Length: > 0 } s ? s : side, usual));
         switch (p.Kind)
         {
             case PresetKinds.Table:
                 decl.Add("display: grid");
                 decl.Add("grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr))");
                 decl.Add("overflow: hidden");
-                decl.Add("margin: 1.2rem 0");
+                decl.Add($"margin: {Margin("1.2rem 0")}");
+                if (p.Get("width") is { Length: > 0 } tableWidth) { decl.Add($"width: {Safe(tableWidth)}"); decl.Add("max-width: 100%"); }
                 break;
             case PresetKinds.Container when p.Placement == "margin":
                 var width = Safe(p.Get("width") ?? "15rem");
                 css.AppendLine($"@media (min-width: 1100px) {{ {sel} {{ float: right; clear: right; width: {width}; margin: 0.3rem calc(-1 * ({width} + 2.5rem)) 1rem 1rem; box-sizing: border-box; }} }}");
                 css.AppendLine($"@media (max-width: 1099.98px) {{ {sel} {{ margin: 1.2rem 0; }} }}");
+                // On a printed page a margin box flows in its column (Matt, 2026-12-27), as narrow
+                // screens draw it, at its width in print, against the side it keeps to. A sidebar's
+                // own settings come in as --print-width and --box-margin.
+                css.AppendLine($"html.print-layout {sel} {{ float: none; clear: none; width: var(--print-width, {Safe(p.Get("print_width") is { Length: > 0 } pw ? pw : "auto")}); max-width: 100%; " +
+                               $"margin: var(--box-margin, {Margin("1.2rem 0")}); }}");
                 break;
             case PresetKinds.Container when p.Placement == "chapter-end":
-                decl.Add("margin: 2.5rem 0 0.5rem");
+                decl.Add($"margin: {Margin("2.5rem 0 0.5rem")}");
                 break;
             case PresetKinds.Container when p.Get("width") is { Length: > 0 } boxWidth:
-                // An inline box with a width of its own sits centered (Matt's systeminfo box:
-                // "centered on the page and sized to fit", fit-content as its width).
+                // An inline box with a width of its own sits centered unless it keeps to a side (Matt's
+                // systeminfo box: "centered on the page and sized to fit", fit-content as its width).
                 decl.Add($"width: {Safe(boxWidth)}");
                 decl.Add("max-width: 100%");
-                decl.Add("margin: 1.2rem auto");
+                decl.Add($"margin: {Margin("1.2rem 0", "center")}");
                 break;
             case PresetKinds.Container:
-                decl.Add("margin: 1.2rem 0");
+                decl.Add($"margin: {Margin("1.2rem 0")}");
                 break;
             case PresetKinds.Paragraph:
-                decl.Add("margin: 1rem 0");
+                decl.Add($"margin: {Margin("1rem 0")}");
                 decl.Add("text-indent: 0");
                 break;
         }
+        // In print a box keeps whole in its column, unless it's a table that runs across the columns.
+        if (p.Kind is PresetKinds.Container or PresetKinds.Table) decl.Add("break-inside: avoid");
 
         css.Insert(0, $"{sel} {{ {string.Join("; ", decl)}; }}\n");
         return css.ToString();

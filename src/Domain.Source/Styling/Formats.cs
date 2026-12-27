@@ -10,7 +10,11 @@ namespace Domain.Source.Styling;
 /// </param>
 /// <param name="PageBox">Only for a box on a laid-out page (a section of the title page, the cover or the spine): offered there and nowhere else.</param>
 /// <param name="Opening">How a chapter opens: offered on the publication and its chapters only.</param>
-public sealed record FormatProp(string Key, string Label, string Type, bool PassesDown, string[]? Choices = null, bool PageBox = false, bool Opening = false);
+/// <param name="On">The kinds of item it's offered on (publication, chapter, section, sidebar); null for all of them.</param>
+public sealed record FormatProp(string Key, string Label, string Type, bool PassesDown, string[]? Choices = null, bool PageBox = false, bool Opening = false, string[]? On = null)
+{
+    public bool OfferedOn(string kind) => On is null || On.Contains(kind);
+}
 
 /// <summary>
 /// How a chapter opens (Matt, 2026-12-26): with nothing special, its first word as a drop word, its
@@ -95,9 +99,21 @@ public static class Formats
         new("border_color", "Border color", "color", false),
         new("border_radius", "Corners", "text", false),
         new("padding", "Padding", "text", false),
-        new("columns", "Columns", "number", false),
+        // Columns are for print (Matt, 2026-12-27): set once for the book and changed per chapter or
+        // section; a screen lays the text out for itself. A section with 1 runs across the page.
+        new("columns", "Columns in print", "number", true, On: ["publication", "chapter", "section"]),
+        // Where it starts on a printed page: wherever it falls, a new column, a new page, or the next left or right page.
+        new("break_before", "Starts on", "choice", false, ["auto", "column", "page", "left", "right"], On: ["chapter", "section", "sidebar"]),
         new("drop_shadow", "Drop shadow", "text", false),
         new("inner_shadow", "Inner shadow", "text", false),
+        // A box in the text (Matt, 2026-12-27: a sidebar "85-90% the width, with some empty space to
+        // its left"): how wide it is, which side of its column it keeps to, the space round it, and
+        // whether it runs across the columns of a printed page.
+        new("width", "Width", "text", false, On: ["sidebar"]),
+        new("print_width", "Width in print", "text", false, On: ["sidebar"]),
+        new("box_side", "Box side", "choice", false, ["left", "center", "right"], On: ["sidebar"]),
+        new("margin", "Margin", "text", false, On: ["sidebar"]),
+        new("span", "Across columns", "choice", false, ["none", "all"], On: ["sidebar"]),
         // A box on a laid-out page (Matt, 2026-12-26: the title in "2/3 the page as a bounding box"):
         // how much of the page's height it takes, and where its text sits in it.
         new("height", "Height", "text", false, PageBox: true),
@@ -114,6 +130,33 @@ public static class Formats
     public static bool IsBoxHeight(string value) =>
         value is "auto" or "fill" || (value.EndsWith('%') && double.TryParse(value[..^1], System.Globalization.NumberStyles.Float,
             System.Globalization.CultureInfo.InvariantCulture, out var pct) && pct is > 0 and <= 100);
+
+    /// <summary>A box's width: a share of its column (88%), a length, or auto or fit-content.</summary>
+    public static bool IsBoxWidth(string value) =>
+        value is "auto" or "fit-content" || System.Text.RegularExpressions.Regex.IsMatch(value, @"^\d+(?:\.\d+)?(?:%|in|mm|cm|pt|px|rem|em)$");
+
+    /// <summary>
+    /// A box's margin with its side applied: the margin as given (one to four lengths), and the side
+    /// it keeps to set its other side's margin to auto, so it sits against that edge of its column.
+    /// </summary>
+    public static string BoxMargin(string? margin, string? side, string fallback)
+    {
+        var parts = (margin is { Length: > 0 } m && Theme.IsSafeValue(m) ? m : fallback).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        string[] four = parts.Length switch
+        {
+            1 => [parts[0], parts[0], parts[0], parts[0]],
+            2 => [parts[0], parts[1], parts[0], parts[1]],
+            3 => [parts[0], parts[1], parts[2], parts[1]],
+            _ => [parts[0], parts[1], parts[2], parts[3]],
+        };
+        switch (side)
+        {
+            case "left": four[1] = "auto"; break;
+            case "right": four[3] = "auto"; break;
+            case "center": four[1] = four[3] = "auto"; break;
+        }
+        return string.Join(' ', four);
+    }
 
     public static FormatProp? Find(string key) => All.FirstOrDefault(p => p.Key == key);
 
@@ -133,6 +176,8 @@ public static class Formats
             return $"There's no font role {value} (the roles are {string.Join(", ", theme.Roles.Keys)}).";
         if (key == "height" && !IsBoxHeight(value.Trim()))
             return "Height is auto (as tall as its text), fill (a share of what's left), or a share of the page like 67%.";
+        if (key is "width" or "print_width" && !IsBoxWidth(value.Trim()))
+            return $"{prop.Label} is a length or a share of the column, like 88%, 20rem or fit-content.";
         if (prop.Type == "number" && !(int.TryParse(value, out var n) && n is >= 1 and <= 6))
             return $"{prop.Label} is a whole number from 1 to 6.";
         if (prop.Choices is { } choices && !choices.Contains(value))
@@ -165,7 +210,8 @@ public static class Formats
         if (Ok("border_width") is { } bw) decl.Add($"border: {bw} solid {Palette.Css(theme, Ok("border_color") ?? "currentColor")}");
         else if (Ok("border_color") is { } bc) decl.Add($"border-color: {Palette.Css(theme, bc)}");
         if (Rendering.ThemeCss.Shadows(theme, Ok("drop_shadow"), Ok("inner_shadow")) is { } shadow) decl.Add($"box-shadow: {shadow}");
-        if (Ok("columns") is { } cols) { decl.Add($"column-count: {cols}"); decl.Add("column-gap: 1.6rem"); }
+        // Columns, where a box starts, its width, side and margin, and whether it runs across the
+        // columns are drawn by the renderer and the print layout, not as a style of their own.
         return string.Join("; ", decl);
     }
 }

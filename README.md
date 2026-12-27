@@ -238,12 +238,31 @@ tablet, a phone or the helper app's rulebook. The page is drawn at that width, w
 context's rules (a phone's smaller type, sidebars in the text), centered in the panel and running
 its full height, with the width left over shaded on either side; it shrinks to fit when the panel
 is narrower. Picking one widens the panel to fit unless **Lock width** is on. **Fit the panel**
-goes back to the panel's own width. The hardcover context scrolls like the rest, with a dashed
-line where each printed page would end; **Page lines** turns them off and on. The theme switch beside it shows the page
+goes back to the panel's own width. The hardcover context draws the print version as real pages
+(below). The theme switch beside it shows the page
 **Light**, **Dark**, or as the computer is set. Contexts and reading themes live in theme.yaml
 (`contexts:` and `schemes:`); a scheme lists each light color and the color that replaces it, and
 the built page draws the dark one whenever the reader's device is set to dark. The JSON bundle
 carries both, for the helper app and the game.
+
+### The printed pages
+
+A context with a page height (the hardcover page) is drawn as real pages, laid out in the page by
+a script (src/Domain.Source/Rendering/PrintLayout.cs), since only the browser knows how tall each
+paragraph is. Each page has margins (top, bottom, inside toward the spine, outside), a header and a
+footer, and a page number; the settings live with the context in theme.yaml (`margin_top`,
+`margin_bottom`, `margin_inside`, `margin_outside`, `column_gap`, `header`, `footer`,
+`page_numbers`) and are edited under Print page in the publication's properties. The type takes
+each role's `print:` size. Columns are print only: the `columns` format property is set on the
+publication and changed per chapter or section (a section with 1 runs across the page), and the
+page carries it as `data-columns` for the layout. Text flows column to column; paragraphs and lists
+split at a column's or page's end, boxes, cards and tables stay whole, headings stay with what
+follows. `break_before` (Starts on: column, page, left, right) on a chapter, section or sidebar,
+and `@@break[page]` / `@@break[column]` in the text, start a new page or column. A box with
+`span: all` (a sidebar's own setting, or its preset's) runs across the columns. A margin box flows
+in its column in print at its preset's `print_width` against its `box_side`; `margin` sets the
+space round any box. Chapters start a new page, with no header on it; the contents fill in their
+page numbers. The page prints page for page.
 
 **Symbol check** swaps the preview for the symbol check page, and a **Black and
 white** switch shows the preview as `build --mono` draws it. The window finds the
