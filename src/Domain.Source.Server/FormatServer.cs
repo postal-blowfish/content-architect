@@ -749,7 +749,7 @@ public sealed partial class FormatServer(string startRoot, int port)
             folders = Directory.Exists(Symbols.Dir(root))
                 ? Directory.GetDirectories(Symbols.Dir(root)).Select(d => Path.GetFileName(d)).Order().ToList()
                 : new List<string>(),
-            styles = repo.Theme.Presets.Values.Where(p => p.Kind == PresetKinds.Inline && p.Name != "dropword").Select(p => p.Name),
+            styles = repo.Theme.Presets.Values.Where(p => p.Kind == PresetKinds.Inline && p.Name is not ("dropword" or "dropcap")).Select(p => p.Name),
             aliases = data.Aliases.Select(a => new { name = a.Key, target = a.Value }),
         };
     }

@@ -85,7 +85,8 @@ public sealed partial class Theme
     /// <summary>Presets the renderer looks up by name, so they can be restyled but not renamed or deleted.</summary>
     public static readonly IReadOnlyDictionary<string, string> BuiltInPresets = new Dictionary<string, string>
     {
-        ["dropword"] = "The renderer draws each chapter's opening word with it.",
+        ["dropword"] = "The renderer draws each chapter's opening word with it, when the chapter opens with a drop word.",
+        ["dropcap"] = "The renderer draws a chapter's first letter with it, when the chapter opens with a drop cap.",
         ["domain"] = "The renderer draws references to records with a symbol or glyph (BODY, MIND, EGO) with it.",
         ["cell"] = "Tables hold ::: cell blocks, so the name is part of the table markup.",
         ["contents-chapter"] = "The renderer draws each chapter's line of the table of contents with it.",

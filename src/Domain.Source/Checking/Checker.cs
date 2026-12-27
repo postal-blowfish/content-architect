@@ -14,7 +14,7 @@ public sealed class CheckResult
     public List<(Chapter Chapter, Block Block)> Unplaced { get; } = new();
     /// <summary>Files that write an alias (@[body]); check without --no-fix writes the full address.</summary>
     public List<(string File, int Uses)> AliasUses { get; } = new();
-    /// <summary>Chapter openers whose drop word isn't written in yet; check without --no-fix writes {dropword:Word}.</summary>
+    /// <summary>Chapter openers whose opening word isn't written in yet; the editor writes {dropword:Word} when the section opens, or with Check and tidy.</summary>
     public List<(Passage Passage, Paragraph Paragraph, string Word)> MissingDropWords { get; } = new();
 }
 
@@ -55,7 +55,7 @@ public static partial class Checker
                 if (Rendering.HtmlRenderer.OpeningWord(para.Inlines) is { } word)
                 {
                     result.MissingDropWords.Add((passage, para, word));
-                    d.Info(passage.File, para.Line, $"The chapter opens with {word}, drawn as its drop word; check writes it in as {{dropword:{word}}}.");
+                    d.Info(passage.File, para.Line, $"The chapter opens with {word}, drawn as its opening; the editor writes it in as {{dropword:{word}}} when its section opens.");
                 }
 
         foreach (var (id, file, line, other) in index.Duplicates)
@@ -366,7 +366,7 @@ public static partial class Checker
             if (!Theme.PresetName().IsMatch(p.Name))
                 d.Error(T, 0, $"Preset name {p.Name} should be lowercase letters, digits and hyphens.");
             if (p.Kind == PresetKinds.Inline && !Theme.BuiltInPresets.ContainsKey(p.Name))
-                d.Warn(T, 0, $"Preset {p.Name} is inline, but only the built-in inline presets (dropword, domain) are drawn.");
+                d.Warn(T, 0, $"Preset {p.Name} is inline, but only the built-in inline presets (dropword, dropcap, domain) are drawn.");
             if (p.Get("font") is { } pf && !theme.Fonts.ContainsKey(pf))
                 d.Error(T, 0, $"Preset {p.Name} uses font {pf}, which isn't in fonts.");
             WarnUnknown(p.Props.Keys.Where(k => k != "kind"), StyleCatalog.Preset, $"Preset {p.Name}", d);

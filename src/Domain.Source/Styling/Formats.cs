@@ -9,7 +9,37 @@ namespace Domain.Source.Styling;
 /// it's set on (background, border, padding, columns), as in CSS.
 /// </param>
 /// <param name="PageBox">Only for a box on a laid-out page (a section of the title page, the cover or the spine): offered there and nowhere else.</param>
-public sealed record FormatProp(string Key, string Label, string Type, bool PassesDown, string[]? Choices = null, bool PageBox = false);
+/// <param name="Opening">How a chapter opens: offered on the publication and its chapters only.</param>
+public sealed record FormatProp(string Key, string Label, string Type, bool PassesDown, string[]? Choices = null, bool PageBox = false, bool Opening = false);
+
+/// <summary>
+/// How a chapter opens (Matt, 2026-12-26): with nothing special, its first word as a drop word, its
+/// first letter as a drop cap, or the letter drawn as art. The word itself is always the text
+/// (written {dropword:Word}); the setting only says how it's drawn, so one switch on the
+/// publication changes every chapter. Small screens (phones, the helper app) can have a plainer
+/// opening of their own, as type roles have print and screen sizes.
+/// </summary>
+public static class Openings
+{
+    public const string None = "none";
+    public const string DropWord = "drop-word";
+    public const string DropCap = "drop-cap";
+    public const string Image = "image";
+    public static readonly string[] All = [None, DropWord, DropCap, Image];
+    /// <summary>A chapter that says nothing opens with a drop word, as the book always has.</summary>
+    public const string Default = DropWord;
+    /// <summary>The page width at and below which the small-screen opening is drawn: where the page already narrows for phones.</summary>
+    public const int SmallWidth = 700;
+
+    /// <summary>A chapter's opening, and its opening on small screens, from its own format and then the publication's.</summary>
+    public static (string Wide, string Small) Of(IReadOnlyDictionary<string, string> chapter, IReadOnlyDictionary<string, string> publication)
+    {
+        string? Get(string key) =>
+            chapter.TryGetValue(key, out var c) && All.Contains(c) ? c : publication.TryGetValue(key, out var p) && All.Contains(p) ? p : null;
+        var wide = Get("opening") ?? Default;
+        return (wide, Get("opening_small") ?? wide);
+    }
+}
 
 /// <summary>
 /// Formatting overrides (Milestone 3, P6). Each level of the publication (the publication, a
@@ -40,6 +70,9 @@ public static class Formats
         // how much of the page's height it takes, and where its text sits in it.
         new("height", "Height", "text", false, PageBox: true),
         new("vertical_align", "Vertical align", "choice", false, ["top", "middle", "bottom"], PageBox: true),
+        // How a chapter opens, and how it opens on a phone or in the helper app.
+        new("opening", "Chapter opening", "choice", true, Openings.All, Opening: true),
+        new("opening_small", "Opening on small screens", "choice", true, Openings.All, Opening: true),
     ];
 
     /// <summary>

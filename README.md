@@ -258,7 +258,7 @@ selected preset (or of every symbol) and of the real chapter that both update as
 - **Presets:** create one (from the defaults for its kind, or as a copy of another), rename it,
   delete it, change any property, add a property from the list the renderer supports, or remove one.
   A rename also changes every `[name]` and `::: name` in the text. A delete lists the places the text
-  still uses the preset first. `dropword`, `domain` and `cell` are built in: you can restyle them,
+  still uses the preset first. `dropword`, `dropcap`, `domain` and `cell` are built in: you can restyle them,
   but not rename or delete them, because the renderer looks them up by name.
 - **Roles:** the five roles from SPEC.md, with their font, weight and print/screen sizes.
 - **Fonts:** font families and the files under `fonts/` that draw them. To use a new typeface, put
@@ -294,7 +294,15 @@ SPEC.md left these open; this is what the test chapter uses. Easy to change whil
 | `<!-- note -->` | A comment no renderer shows (used for art notes) |
 | chapter.yaml `number: 1` | Numbered title, "1: Branching Into New Domains" |
 
-The drop word is automatic: the first word of each chapter's first body paragraph. A reference
+The chapter opening is automatic: the first word of each chapter's first body paragraph, written
+in as `{dropword:Word}` when its section opens in the editor (`domainsrc check` only reports it).
+How it's drawn is the **Chapter opening** format property, set on the publication for every chapter
+and on a chapter to differ: `none`, `drop-word` (the word in the `dropword` preset, the default),
+`drop-cap` (its first letter in the `dropcap` preset, beside the lines it drops into), or `image`
+(the letter drawn as art, with the letter as its description; a marked drop cap until the art is
+chosen). **Opening on small screens** gives phones and the helper app a plainer one of their own,
+drawn at and below 700 pixels wide; it follows the chapter opening unless set. The word stays the
+text either way, so switching the opening off is one change. A reference
 to a record with a `symbol` or `glyph` (like `@[domain.body]`) draws as symbol + colored word,
 shows the record's summary on hover, and links to its glossary entry at the end of the page.
 

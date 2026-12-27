@@ -108,7 +108,7 @@ public sealed partial class FormatServer
                     }),
                     symbols = Symbols.AllFiles(root),
                     domainColors = repo.Data.OfType("domain").ToDictionary(d => d.Id, d => d.Get("color")),
-                    styles = repo.Theme.Presets.Values.Where(p => p.Kind == Styling.PresetKinds.Inline && p.Name != "dropword").Select(p => p.Name),
+                    styles = repo.Theme.Presets.Values.Where(p => p.Kind == Styling.PresetKinds.Inline && p.Name is not ("dropword" or "dropcap")).Select(p => p.Name),
                 });
                 break;
             }

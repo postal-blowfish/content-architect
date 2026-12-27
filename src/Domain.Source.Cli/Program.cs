@@ -12,7 +12,8 @@ const string Usage = """
     Usage:
       domainsrc check  [--root DIR] [--no-fix]     check records, IDs, references and styles;
                                                    adds missing paragraph IDs and writes aliases
-                                                   as full addresses unless --no-fix
+                                                   as full addresses unless --no-fix (chapter
+                                                   openings are only reported)
       domainsrc build  [--root DIR] [--out DIR]    check, then write the HTML page and the JSON bundle
                        [--mono]                    (default out/); --mono draws the page in black and white.
                                                    A book bakes from the ruleset_version its publication.yaml names
@@ -140,18 +141,10 @@ namespace Domain.Source.Cli
                     Console.WriteLine($"{result.Unplaced.Count} block(s) aren't in any section; run check without --no-fix to place them.");
                 }
             }
+            // check reports the openings it would mark but leaves the chapter files alone: the editor
+            // writes {dropword:Word} into a chapter when its section opens, or with Check and tidy.
             if (result.MissingDropWords.Count > 0)
-            {
-                if (fix)
-                {
-                    var written = DropWordWriter.WriteIn(result.MissingDropWords);
-                    Console.WriteLine($"Wrote {written} chapter opening(s) as {{dropword:...}}.");
-                }
-                else
-                {
-                    Console.WriteLine($"{result.MissingDropWords.Count} chapter opening(s) draw a drop word that isn't written in; run check without --no-fix to write it.");
-                }
-            }
+                Console.WriteLine($"{result.MissingDropWords.Count} chapter opening(s) aren't written in as {{dropword:...}} yet; the editor writes each in when its section opens.");
             if (result.AliasUses.Count > 0)
             {
                 if (fix)

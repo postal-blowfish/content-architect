@@ -141,6 +141,7 @@ public sealed class HtmlRenderer
             PresetKinds.Table => $"<div class=\"box {cls} grid\" style=\"--cols: 2\"><div class=\"{cell}\"><ul class=\"body\"><li><strong>First cell</strong>: {text}</li></ul></div>" +
                                  $"<div class=\"{cell}\"><ul class=\"body\"><li><strong>Second cell</strong>: a shorter entry.</li></ul></div></div>",
             _ when name == "dropword" => $"<p class=\"body first\"><span class=\"dropword {cls}\">Sample</span> text opening a chapter. The drop word styles only this first word.</p>",
+            _ when name == "dropcap" => $"<p class=\"body first\"><span class=\"dropcap {cls}\">S</span>ample text opening a chapter. The drop cap styles only the first letter, beside the lines it drops into, and the paragraph runs on around it for a line or two more.</p>",
             _ => $"<p class=\"body first\">{text}</p>",
         });
     }
@@ -184,10 +185,14 @@ public sealed class HtmlRenderer
         public string Section = "";
     }
 
+    /// <summary>How the chapter being drawn opens (wide pages and print, and small screens): set while a main chapter is drawn.</summary>
+    (string Wide, string Small) opening = (Openings.None, Openings.None);
+
     void RenderChapter(Chapter chapter, StringBuilder html, string extraClass = "")
     {
-        // Only a main chapter opens with a drop word; an appendix reads like a chapter without one.
-        var state = new ChapterState { DropWordDone = !chapter.IsMain };
+        // Only a main chapter has an opening; an appendix reads like a chapter without one.
+        opening = chapter.IsMain ? Openings.Of(chapter.Format, repo.Book.Format) : (Openings.None, Openings.None);
+        var state = new ChapterState { DropWordDone = opening is (Openings.None, Openings.None) };
         html.Append($"<section class=\"chapter{extraClass}\" id=\"{Attr(chapter.Id)}\"{StyleAttr(chapter.Format)}>\n");
         html.Append($"<h1 class=\"title\"><span class=\"title-fit\">{Enc(chapter.DisplayTitle)}</span></h1>\n");
         foreach (var passage in chapter.Passages)
@@ -204,6 +209,7 @@ public sealed class HtmlRenderer
         }
         foreach (var (note, section) in state.EndNotes) RenderContainer(note, html, state, section);
         html.Append("</section>\n");
+        opening = (Openings.None, Openings.None);
     }
 
     // ---- Front and back matter, and the covers ----------------------------------------
@@ -424,10 +430,44 @@ public sealed class HtmlRenderer
     /// </summary>
     string WithDropWord(IReadOnlyList<Inline> inlines)
     {
-        if (OpeningWord(inlines) is not { } word || !theme.Presets.ContainsKey("dropword"))
+        if (OpeningWord(inlines) is not { } word)
             return Inlines(inlines);
         var text = ((TextRun)inlines[0]).Text;
-        return $"<span class=\"dropword preset-dropword\">{Enc(word)}</span>{Enc(text[word.Length..])}{Inlines(inlines.Skip(1))}";
+        return $"{Opener(word)}{Enc(text[word.Length..])}{Inlines(inlines.Skip(1))}";
+    }
+
+    /// <summary>
+    /// A chapter's opening word, drawn as the chapter's opening says. When small screens open
+    /// differently, both are drawn and the page shows one: the small one at and below
+    /// <see cref="Openings.SmallWidth"/> pixels wide (the other is hidden from screen readers).
+    /// </summary>
+    string Opener(string word)
+    {
+        var (wide, small) = opening;
+        if (wide == small) return OpenAs(wide, word);
+        return $"<span class=\"opening-wide\">{OpenAs(wide, word)}</span><span class=\"opening-small\" aria-hidden=\"true\">{OpenAs(small, word)}</span>";
+    }
+
+    /// <summary>
+    /// One way of opening. A drop cap draws the first letter large, beside the lines it drops into,
+    /// and the rest of the word as text. The art opening draws the letter as a picture, with the
+    /// letter as its description, so a reader without the picture still reads the word; until the
+    /// art is chosen it's the drop cap in a box marked for it.
+    /// </summary>
+    string OpenAs(string how, string word)
+    {
+        switch (how)
+        {
+            case Openings.DropWord when theme.Presets.ContainsKey("dropword"):
+                return $"<span class=\"dropword preset-dropword\">{Enc(word)}</span>";
+            case Openings.DropCap or Openings.Image when word.Length > 0:
+                var first = char.IsSurrogate(word[0]) && word.Length > 1 ? word[..2] : word[..1];
+                var art = how == Openings.Image ? " opening-art" : "";
+                var label = how == Openings.Image ? $" role=\"img\" aria-label=\"{Attr(first)}\" title=\"Opening art for {Attr(first)} goes here\"" : "";
+                return $"<span class=\"dropcap preset-dropcap{art}\"{label}>{Enc(first)}</span>{Enc(word[first.Length..])}";
+            default:
+                return Enc(word);
+        }
     }
 
     /// <summary>
@@ -446,12 +486,15 @@ public sealed class HtmlRenderer
 
     /// <summary>
     /// Each chapter's opening paragraph: the first paragraph with no style of its own, outside any
-    /// box, in reading order. That's the paragraph the renderer gives the drop word.
+    /// box, in reading order. That's the paragraph the renderer gives the chapter's opening (a drop
+    /// word, a drop cap or art). A chapter whose opening is none, on every screen, has none.
     /// </summary>
     public static IEnumerable<(Passage Passage, Paragraph Paragraph)> Openers(Book book)
     {
         foreach (var chapter in book.Chapters)
         {
+            // A chapter set to open plainly everywhere has no opening word to mark.
+            if (Openings.Of(chapter.Format, book.Format) is (Openings.None, Openings.None)) continue;
             var found = chapter.Passages.SelectMany(p => p.Blocks.OfType<Paragraph>().Where(b => b.Style is null).Select(b => (p, b))).FirstOrDefault();
             if (found.b is not null) yield return found;
         }
@@ -567,7 +610,7 @@ public sealed class HtmlRenderer
                     sentenceStart = false;
                     break;
                 case DropWord w:
-                    sb.Append(theme.Presets.ContainsKey("dropword") ? $"<span class=\"dropword preset-dropword\">{Enc(w.Text)}</span>" : Enc(w.Text));
+                    sb.Append(Opener(w.Text));
                     sentenceStart = false;
                     break;
             }

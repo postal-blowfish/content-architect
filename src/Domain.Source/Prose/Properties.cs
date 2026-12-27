@@ -114,6 +114,8 @@ public static partial class Properties
         {
             "role" => ("body", "theme"),
             "size" => (body?.Get("screen"), "theme (font role body)"),
+            "opening" => (Openings.Default, "theme"),
+            "opening_small" => ("the chapter opening", "theme"),
             _ => (null, "theme"),
         };
     }
@@ -184,7 +186,8 @@ public static partial class Properties
         {
             var (levels, own) = Chain(repo, t);
             bool pageBox = t.Kind == "section" && t.Chapter is { } pc && PageKinds.LaidOut.Contains(pc.Kind);
-            foreach (var prop in Formats.All.Where(p => !p.PageBox || pageBox))
+            bool opens = t.Kind == "publication" || t.Kind == "chapter" && t.Chapter is { IsMain: true };
+            foreach (var prop in Formats.All.Where(p => (!p.PageBox || pageBox) && (!p.Opening || opens)))
             {
                 // Box properties stay on the box they're set on: only the item and its preset count.
                 var reach = prop.PassesDown ? levels : levels.Take(own).ToList();

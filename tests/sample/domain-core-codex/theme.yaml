@@ -120,6 +120,11 @@ presets:
     font_weight: 700
     text_transform: none
     font_variant: small-caps
+  dropcap:                   # a chapter's first letter, when the chapter opens with a drop cap
+    kind: inline
+    role: title
+    size: 3.3em
+    color: drop-word
   domain:
     kind: inline
     role: body

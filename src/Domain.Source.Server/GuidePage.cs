@@ -151,7 +151,7 @@ powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
   <tr><td><code>@[advice.near-stone|near stone]</code></td><td>A link in your own words to an entry in a section: the section's short ID, then the entry's ID inside it. Typed as <code>@{advice.near-stone}near stone{}</code>, it's saved this way</td></tr>
   <tr><td><code>{power.uppercut.cost}</code></td><td>A record's current value, which updates when the record does</td></tr>
   <tr><td><code>{roll:2d20 + TAL}</code></td><td>A roll button</td></tr>
-  <tr><td><code>{dropword:Marshalls}</code></td><td>A chapter's opening word, drawn large with the dropword preset. Every chapter's first paragraph gets one: check (or opening the section) writes it in for you</td></tr>
+  <tr><td><code>{dropword:Marshalls}</code></td><td>A chapter's opening word, drawn as the chapter opening says (see <a href="#properties">Properties</a>). Every chapter's first paragraph gets one: opening the section writes it in for you</td></tr>
   <tr><td><code>@@card[power.uppercut]</code></td><td>A whole record drawn as a card (<code>@@statblock[…]</code> for a creature)</td></tr>
   <tr><td><code>&lt;!-- note --&gt;</code></td><td>A note to yourself that never prints</td></tr>
 </table>
@@ -204,6 +204,7 @@ powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
   <li>Type a value to set it for this item only. The <b class="ui">×</b> takes it away so it inherits again.</li>
 </ul>
 <p><b class="ui">Align</b> <i>justify</i> lines up both edges of the text by widening the gaps between words, and it turns on <b class="ui">Hyphens</b> so a narrow column doesn't open wide gaps. Set Hyphens to <i>none</i> to keep justified text from breaking words. Set it on the publication to justify the whole book.</p>
+<p><b class="ui">Chapter opening</b>, on the publication and on each chapter, says how a chapter's first word is drawn: <i>none</i>, <i>drop-word</i> (the word in the dropword preset, the default), <i>drop-cap</i> (its first letter large, in the dropcap preset, beside the lines it drops into), or <i>image</i> (the letter drawn as art, with the letter as its description; until the art is chosen it shows as a marked drop cap). Set it on the publication for every chapter at once, and on a chapter to differ. <b class="ui">Opening on small screens</b> gives phones and the helper app a plainer opening of their own; it follows the chapter opening unless you set it. The word is always the text, so turning the opening off changes nothing in the chapters.</p>
 <p>Text properties pass down: set a chapter's font role and its paragraphs follow. Box properties (background, border, padding, columns) stay on the box they're set on, as on a web page. A paragraph shows what it inherits; change it through its preset or its section.</p>
 
 <h2 id="presets">Presets and the look</h2>
