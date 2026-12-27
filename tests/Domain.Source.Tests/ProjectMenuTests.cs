@@ -20,7 +20,7 @@ public class ProjectMenuTests
         Assert.Equal("The Lost Mines", repo.Book.Title);
         Assert.Equal("book.the-lost-mines", repo.Book.Id);
         Assert.Equal(["First Chapter"], repo.Book.Chapters.Select(c => c.Title));
-        Assert.Equal(["Opening"], repo.Book.Chapters[0].Passages.Select(p => p.Name));
+        Assert.Equal(["Opener", "Opening"], repo.Book.Chapters[0].Passages.Select(p => p.Name));
         Assert.Empty(repo.Data.Records);
         Assert.Equal(["term"], repo.Data.Schemas.Keys);
         Assert.Equal(File.ReadAllText(Path.Combine(TestRepo.SampleRoot, "theme.yaml")), File.ReadAllText(Path.Combine(root, "theme.yaml")));
@@ -47,7 +47,8 @@ public class ProjectMenuTests
         var tracking = Organizer.NewSection(root, ranger, "Tracking", null);
         Organizer.MoveSection(root, tracking, -1);
         repo = SourceRepo.Load(root);
-        Assert.Equal(["Tracking", "Opening"], repo.Book.Chapters[3].Passages.Select(p => p.Name));
+        // A new chapter starts with its opener (Matt, 2026-12-27), then its first section.
+        Assert.Equal(["Opener", "Tracking", "Opening"], repo.Book.Chapters[3].Passages.Select(p => p.Name));
         Assert.Contains("## Tracking ^sec.the-ranger.tracking", File.ReadAllText(Path.Combine(root, "text", "ch04-the-ranger", "paragraphs.txt")));
 
         Organizer.MoveChapter(root, ranger, -1);

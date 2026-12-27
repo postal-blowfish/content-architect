@@ -52,6 +52,8 @@ public static class Organizer
         var after = afterChapter is null ? repo.Book.Chapters.LastOrDefault()?.Folder
                   : afterChapter.Part == part ? afterChapter.Folder : null;
         YamlLines.InsertInList(PubPath(repo), part, folder, after);
+        // Every chapter starts with its opener (Matt, 2026-12-27): its title, across the page.
+        ChapterOpeners.Add(root, id);
         return id;
     }
 
@@ -221,7 +223,9 @@ public static class Organizer
         var repo = SourceRepo.Load(root);
         var chapter = ChapterOf(repo, id);
         var blocks = chapter.Passages.SelectMany(p => p.AllBlocks()).Concat(chapter.Loose?.Blocks ?? []).ToList();
-        bool starter = blocks.All(b => b is Heading || b is Paragraph { Inlines.Count: 1 } p && p.Inlines[0] is TextRun { Text: "Start writing here." });
+        // What a new chapter starts with: headings, the starter line, and its opener's title token.
+        bool starter = blocks.All(b => b is Heading || b is Paragraph { Inlines.Count: 1 } p && p.Inlines[0] is TextRun { Text: "Start writing here." }
+                                       || b is Paragraph { Inlines.Count: 1 } t && t.Inlines[0] is ValueRef v && SourceIndex.ChapterValues.Contains(v.Path));
         if (!starter || chapter.Sidebars.Count > 0)
             throw new ProjectException($"{chapter.DisplayTitle} has text in it, so it isn't deleted. Move or delete its sections first.");
         if (chapter.IsMain && repo.Book.Chapters.Count == 1) throw new ProjectException("It's the only chapter; a publication needs one.");

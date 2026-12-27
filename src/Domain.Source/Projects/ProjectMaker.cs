@@ -56,6 +56,8 @@ public static partial class ProjectMaker
             "# The publication: its title and chapter order. Each entry is a folder under text/.\n" +
             $"id: book.{slug}\ntitle: {SectionFiles.Scalar(title)}\nchapters:\n  - ch01-first-chapter\n");
         NewChapterFiles(root, "ch01-first-chapter", "chapter.first-chapter", 1, "First Chapter", "opening", "Opening", "sec.first-chapter.opening");
+        // Its first chapter starts with an opener, as every new chapter does.
+        ChapterOpeners.Add(root, "chapter.first-chapter");
         return root;
     }
 

@@ -70,6 +70,15 @@ paragraph typed into `paragraphs.txt` by hand gets an ID from `check` and joins 
 the block before it. `domainsrc migrate` moved the old `.passage` files to this layout
 (2026-12-23), keeping every ID; passage files still load, so older releases work for `notes`.
 
+### Chapter openers
+
+A chapter's first section can be its opener (`opener: true` in its section file, listed first in
+chapter.yaml): drawn across the page above the chapter's columns, in place of the chapter's plain
+title (Matt, 2026-12-27). It starts with `[title] {chapter.title}`, the chapter's title as a data
+token (`{chapter.number}` is its number). New chapters get one, and Arrange > Add chapter openers
+gives one to every chapter written in sections that lacks it. The contents leave it out, and the
+chapter's opening word stays in its first paragraph of text.
+
 ## Covers, front matter and back matter
 
 publication.yaml lists four parts, each a list of folders under `text/`, in reading order:

@@ -173,7 +173,8 @@ public static partial class PrintLayout
             // ---- the blocks to pour, in reading order ----
             var items = [];
             var DESCEND = function (el) {
-              return el.classList.contains('passage') || (el.tagName === 'DIV' && el.classList.contains('glossary')) || el.tagName === 'DL' && el.closest('.glossary');
+              // A chapter's opener goes whole, across the page; other sections are poured block by block.
+              return (el.classList.contains('passage') && !el.classList.contains('opener')) || (el.tagName === 'DIV' && el.classList.contains('glossary')) || el.tagName === 'DL' && el.closest('.glossary');
             };
             function cols(el) {
               var c = el.closest('[data-columns]');

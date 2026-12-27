@@ -141,7 +141,10 @@ public static class PageAssets
         .spine-shelf { writing-mode: vertical-rl; margin: 0 auto; }
         :where(.spine-shelf) { padding: 2rem 0; }
         .spine-area > * { margin: 0 !important; white-space: nowrap; text-indent: 0; }
-        .matter .value, .covers .value { border-bottom: 0; }
+        .matter .value, .covers .value, .opener .value { border-bottom: 0; }
+        /* A chapter's opener: across the page above its text, the chapter's title in it to start. */
+        .opener { margin: 0 0 2rem; }
+        .opener > :first-child { margin-top: 0; }
         /* A page or column break: only the printed pages act on it; the book on a screen reads on, and
            the editor's text panel shows where it is. */
         .break { margin: 0.8rem 0; border-top: 2px dashed #bfa877; text-align: center; line-height: 0; }

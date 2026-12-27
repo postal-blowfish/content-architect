@@ -2084,7 +2084,8 @@ public static class AppPage
           ['Move chapter up', function () { move('chapter', ch.id, -1); }, null, !ch],
           ['Move chapter down', function () { move('chapter', ch.id, 1); }, null, !ch],
           ['Delete an empty chapter\u2026', function () { deleteChapter(ch); }, null, !ch], '-',
-          ['Add the standard front and back matter', addMatter], '-',
+          ['Add the standard front and back matter', addMatter],
+          ['Add chapter openers', function () { arrange({ action: 'add-openers' }).catch(function (e) { status(e.message); }); }], '-',
           ['note', 'Tip: right-click a chapter or section in the project tree for the same choices.']];
         case 'import': return [['From another project\u2026', importFrom], '-',
           ['note', 'Presets, symbols, rules (record types with their records) and aliases. New presets can also be made in the Format tab, and symbols in its Glossary tab.']];

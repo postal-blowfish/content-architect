@@ -507,6 +507,8 @@ public static partial class Checker
                 case RefLink r when index.Resolve(r.Target) is null:
                     d.Error(file, line, where + $"@[{r.Target}] doesn't resolve to a record, chapter, passage or heading.");
                     break;
+                case ValueRef v when SourceIndex.ChapterValues.Contains(v.Path):
+                    break;
                 case ValueRef v:
                     var (rec, field) = index.ResolveValue(v.Path);
                     if (rec is null)

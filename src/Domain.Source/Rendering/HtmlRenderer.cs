@@ -255,16 +255,28 @@ public sealed class HtmlRenderer
 
     void RenderChapter(Chapter chapter, StringBuilder html, string extraClass = "")
     {
+        drawing = chapter;
         // Only a main chapter has an opening; an appendix reads like a chapter without one.
         opening = chapter.IsMain ? Openings.Of(chapter.Format, repo.Book.Format) : (Openings.None, Openings.None);
         openingChapter = chapter.IsMain ? chapter : null;
         var state = new ChapterState { DropWordDone = opening is (Openings.None, Openings.None) };
         html.Append($"<section class=\"chapter{extraClass}\" id=\"{Attr(chapter.Id)}\"{StyleAttr(chapter.Format)}{FlowAttrs(chapter)}>\n");
-        html.Append($"<h1 class=\"title\"><span class=\"title-fit\">{Enc(chapter.DisplayTitle)}</span></h1>\n");
+        // A chapter with an opener draws it in place of its plain title: across the page, above its columns.
+        var opener = Projects.ChapterOpeners.Of(chapter);
+        if (opener is null) html.Append($"<h1 class=\"title\"><span class=\"title-fit\">{Enc(chapter.DisplayTitle)}</span></h1>\n");
         var chapterColumns = ColumnsOf(chapter);
         foreach (var passage in chapter.Passages)
         {
             state.Section = passage.Id;
+            if (passage == opener)
+            {
+                html.Append($"<div class=\"passage opener\" id=\"{Attr(passage.Id)}\"{StyleAttr(passage.Format)} data-columns=\"1\">\n");
+                if (passage.Headline is { } oh) html.Append($"<h2 class=\"headline\">{Inlines(InlineParser.Parse(oh))}</h2>\n");
+                // The chapter's opening word is in the text below it, not in the opener.
+                RenderBlocks(passage.Blocks, html, new ChapterState { DropWordDone = true, Section = passage.Id }, inContainer: false);
+                html.Append("</div>\n");
+                continue;
+            }
             html.Append($"<div class=\"passage\" id=\"{Attr(passage.Id)}\"{StyleAttr(passage.Format)}{BreakAttr(passage.Format)} data-columns=\"{PrintLayout.Columns(passage.Format) ?? chapterColumns}\">\n");
             if (passage.Headline is { } headline)
             {
@@ -285,6 +297,7 @@ public sealed class HtmlRenderer
     /// <summary>A chapter folder of the covers, front or back matter, drawn as its kind says.</summary>
     void RenderMatter(Chapter chapter, StringBuilder html)
     {
+        drawing = chapter;
         var id = Attr(chapter.Id);
         var style = StyleAttr(chapter.Format);
         var kind = Attr(chapter.Kind);
@@ -323,7 +336,7 @@ public sealed class HtmlRenderer
                 foreach (var c in repo.Book.All.Where(c => c.IsMain || c.Part == Parts.Back))
                 {
                     html.Append($"<li class=\"contents-entry\">{ContentsRow(c.Id, c.DisplayTitle, "contents-chapter")}");
-                    var sections = c.Passages.Where(p => p.IsSection && p.Name.Length > 0).ToList();
+                    var sections = c.Passages.Where(p => p.IsSection && p.Name.Length > 0 && !Projects.ChapterOpeners.IsOpener(p)).ToList();
                     if (c.Kind == PageKinds.Chapter && sections.Count > 0)
                     {
                         html.Append("\n<ol class=\"contents-sections\">\n");
@@ -556,6 +569,9 @@ public sealed class HtmlRenderer
 
     static string FirstLetter(string word) => char.IsSurrogate(word[0]) && word.Length > 1 ? word[..2] : word[..1];
 
+    /// <summary>The chapter being drawn, for {chapter.title} and {chapter.number}.</summary>
+    Chapter? drawing;
+
     /// <summary>The chapter being drawn, while it's a main chapter: whose folder word art is looked for in.</summary>
     Chapter? openingChapter;
 
@@ -605,7 +621,8 @@ public sealed class HtmlRenderer
         {
             // A chapter set to open plainly everywhere has no opening word to mark.
             if (Openings.Of(chapter.Format, book.Format) is (Openings.None, Openings.None)) continue;
-            var found = chapter.Passages.SelectMany(p => p.Blocks.OfType<Paragraph>().Where(b => b.Style is null).Select(b => (p, b))).FirstOrDefault();
+            var found = chapter.Passages.Where(p => !Projects.ChapterOpeners.IsOpener(p))
+                .SelectMany(p => p.Blocks.OfType<Paragraph>().Where(b => b.Style is null).Select(b => (p, b))).FirstOrDefault();
             if (found.b is not null) yield return found;
         }
     }
@@ -775,6 +792,13 @@ public sealed class HtmlRenderer
 
     string Value(ValueRef v)
     {
+        if (SourceIndex.ChapterValues.Contains(v.Path))
+        {
+            var what = v.Path == "chapter.title" ? drawing?.Title : drawing?.Number?.ToString();
+            return what is null
+                ? $"<span class=\"value broken\">{{{Enc(v.Path)}}}</span>"
+                : $"<span class=\"value\" title=\"{Attr(v.Path == "chapter.title" ? "The chapter's title" : "The chapter's number")}\">{Enc(what)}</span>";
+        }
         var (rec, field) = index.ResolveValue(v.Path);
         var value = rec?.Get(field!);
         if (value is null) return $"<span class=\"value broken\">{{{Enc(v.Path)}}}</span>";
@@ -830,8 +854,8 @@ public sealed class HtmlRenderer
         foreach (var c in repo.Book.All)
             foreach (var p in c.Passages)
             {
-                if (p.Id == ownerId) blocks = p.Blocks;
-                else if (p.Blocks.FirstOrDefault(b => b.Id == ownerId) is Container { IdLine: < 0 } box) blocks = box.Children;
+                if (p.Id == ownerId) { blocks = p.Blocks; r.drawing = c; }
+                else if (p.Blocks.FirstOrDefault(b => b.Id == ownerId) is Container { IdLine: < 0 } box) { blocks = box.Children; r.drawing = c; }
             }
         void Draw(Block b)
         {

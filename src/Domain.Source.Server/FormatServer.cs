@@ -684,6 +684,11 @@ public sealed partial class FormatServer(string startRoot, int port)
                 var added = Domain.Source.Projects.MatterMaker.AddStandard(root);
                 return (added.Count == 0 ? "The project already has the standard covers, front matter and back matter" : "Added " + string.Join("; ", added), []);
             }
+            case "add-openers":
+            {
+                var given = Domain.Source.Projects.ChapterOpeners.AddMissing(root);
+                return (given.Count == 0 ? "Every chapter has an opener already" : $"Gave {given.Count} chapter{(given.Count == 1 ? "" : "s")} an opener: {string.Join("; ", given)}", []);
+            }
             case "move-chapter":
                 Domain.Source.Projects.Organizer.MoveChapter(root, Get("id"), Delta());
                 return (Delta() < 0 ? "Moved the chapter up" : "Moved the chapter down", [Get("id")]);

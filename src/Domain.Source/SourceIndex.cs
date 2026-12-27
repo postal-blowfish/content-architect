@@ -99,6 +99,12 @@ public sealed class SourceIndex
     static string Last(string id) => id[(id.LastIndexOf('.') + 1)..];
 
     /// <summary>Splits "domain.body.name" into the record "domain.body" and the field "name".</summary>
+    /// <summary>
+    /// Values of the chapter a paragraph is in, as data tokens (Matt, 2026-12-27: the opener's title
+    /// "a data token, so if i change the title this text changes too"): {chapter.title} and {chapter.number}.
+    /// </summary>
+    public static readonly string[] ChapterValues = ["chapter.title", "chapter.number"];
+
     public (Record? Record, string? Field) ResolveValue(string path)
     {
         var parts = path.Split('.');
