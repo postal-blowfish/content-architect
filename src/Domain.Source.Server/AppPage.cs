@@ -2049,6 +2049,61 @@ public static class AppPage
     }
     function openBuilt() { post('/api/open-built').then(function (r) { status(r.message); }, function (e) { status(e.message); }); }
 
+    // ---- Pull and push (Matt, 2026-12-27): the book, the rules and the editor, with GitHub ----
+    function sync() {
+      var holder = el('div', { className: 'sync' });
+      var busy = false;
+      dialog({ title: 'Pull and push', intro: 'Your project\u2019s repositories and GitHub. Pull brings in what\u2019s new there (your own commits go on top, and changes you haven\u2019t committed are kept). Push sends your commits; commit your changes first to send them too.',
+        fields: [{ type: 'node', node: holder }], ok: null, cancel: 'Close' });
+      function act(role, action, message) {
+        if (busy) return Promise.resolve();
+        busy = true;
+        status((action === 'pull' ? 'Pulling' : action === 'push' ? 'Pushing' : 'Committing') + '\u2026');
+        return post('/api/git', { role: role, action: action, message: message || '' })
+          .then(function (r) { status(r.message); if (!r.ok) note(r.message, true); else note(r.message); }, function (e) { status(e.message); note(e.message, true); })
+          .then(function () { busy = false; return load(false); });
+      }
+      var noteEl = el('p', { className: 'sync-note' });
+      function note(t, bad) { noteEl.textContent = t || ''; noteEl.style.color = bad ? '#b0442c' : ''; }
+      function describe(r) {
+        var parts = [];
+        if (r.ahead) parts.push(r.ahead + (r.ahead === 1 ? ' commit' : ' commits') + ' to push');
+        if (r.behind) parts.push(r.behind + ' to pull');
+        if (r.changed) parts.push(r.changed + (r.changed === 1 ? ' changed file' : ' changed files') + ' not committed');
+        return parts.length ? parts.join(' \u00b7 ') : 'Up to date';
+      }
+      function draw(list) {
+        holder.textContent = '';
+        if (!list.length) { holder.appendChild(el('p', { textContent: 'None of this project\u2019s folders is a git repository.' })); return; }
+        list.forEach(function (r) {
+          var box = el('div', { style: 'border:1px solid #e0d5b8;border-radius:6px;padding:0.5rem 0.7rem;margin:0.5rem 0;background:#fff' });
+          box.appendChild(el('div', { style: 'font-weight:600' }, [r.label + ' ', el('span', { style: 'font-weight:400;color:#8c7b58;font-size:0.8rem', textContent: r.folder + (r.branch ? ' \u00b7 ' + r.branch : '') })]));
+          box.appendChild(el('div', { style: 'margin:0.2rem 0 0.4rem', textContent: r.problem ? r.problem : describe(r) }));
+          var row = el('div', { className: 'row', style: 'align-items:center;flex-wrap:wrap' });
+          row.appendChild(el('button', { textContent: 'Pull', title: 'Bring in what\u2019s new on GitHub', onclick: function () { act(r.role, 'pull'); } }));
+          if (r.role !== 'editor' || r.ahead) row.appendChild(el('button', { textContent: 'Push', disabled: !r.ahead, title: r.ahead ? 'Send your commits to GitHub' : 'No commits to send', onclick: function () { act(r.role, 'push'); } }));
+          if (r.changed && r.role !== 'editor') {
+            var msg = el('input', { type: 'text', placeholder: 'What changed, in a line', style: 'flex:1;min-width:10rem' });
+            row.appendChild(msg);
+            row.appendChild(el('button', { textContent: 'Commit', title: 'Save every change in this repository as one commit, with this message', onclick: function () { act(r.role, 'commit', msg.value); } }));
+          }
+          box.appendChild(row);
+          if (r.role === 'editor') box.appendChild(el('p', { style: 'font-size:0.78rem;margin:0.4rem 0 0', textContent: 'What a pull brings in for the editor takes effect after you run tools\\install-editor-shortcut.ps1 again.' }));
+          holder.appendChild(box);
+        });
+        holder.appendChild(el('div', { className: 'row' }, [
+          el('button', { textContent: 'Check GitHub again', onclick: function () { load(true); } }),
+          el('button', { textContent: 'Pull everything', onclick: function () { list.reduce(function (p, r) { return p.then(function () { return act(r.role, 'pull'); }); }, Promise.resolve()); } }),
+          el('button', { textContent: 'Push everything', onclick: function () { list.filter(function (r) { return r.ahead; }).reduce(function (p, r) { return p.then(function () { return act(r.role, 'push'); }); }, Promise.resolve()); } })]));
+        holder.appendChild(noteEl);
+      }
+      function load(fetchToo) {
+        if (fetchToo) { holder.textContent = ''; holder.appendChild(el('p', { textContent: 'Asking GitHub what\u2019s new\u2026' })); }
+        return getJson('/api/git' + (fetchToo ? '?fetch=1' : '')).then(draw, function (e) { holder.textContent = ''; holder.appendChild(el('p', { textContent: e.message })); });
+      }
+      load(true);
+    }
+
     // ---- Help ----
     function guide(anchor) {
       var f = $('guide-frame');
@@ -2065,6 +2120,7 @@ public static class AppPage
       switch (name) {
         case 'file': return [
           ['New project\u2026', newProject], ['Open a project\u2026', openProject, 'Ctrl+O'], '-',
+          ['Pull and push\u2026', sync], '-',
           ['head', 'Recent']].concat(app.recent.length ? app.recent.slice(0, 5).map(function (r) {
             return [r, function () { post('/api/project/open', { folder: r }).then(function () { location.reload(); }, function (e) { status(e.message); }); }];
           }) : [['note', 'None yet.']]).concat(['-', ['note', 'Everything saves as you go: each change is written to the project\u2019s files the moment you make it. This project: ' + app.root]]);

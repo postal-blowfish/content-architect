@@ -395,6 +395,30 @@ public sealed partial class FormatServer(string startRoot, int port)
                         return ($"Moved {id}", [id]);
                     });
                     break;
+                case ("GET", "/api/git"):
+                {
+                    // Pull and push (Matt, 2026-12-27): where the book, the rules and the editor stand.
+                    var fetch = req.QueryString["fetch"] == "1";
+                    var repos = Domain.Source.Projects.GitSync.Repos(root, Domain.Source.Projects.GitSync.EditorFolder(AppContext.BaseDirectory));
+                    SendJson(res, repos.Select(r => Domain.Source.Projects.GitSync.State(r.Role, r.Label, r.Folder, fetch)).ToList());
+                    break;
+                }
+                case ("POST", "/api/git"):
+                {
+                    var b = Read<Dictionary<string, string?>>(req);
+                    var repo = Domain.Source.Projects.GitSync.Repos(root, Domain.Source.Projects.GitSync.EditorFolder(AppContext.BaseDirectory))
+                        .FirstOrDefault(r => r.Role == b.GetValueOrDefault("role"));
+                    if (repo.Folder is null) { Fail(res, 400, "There's no such repository in this project."); break; }
+                    var result = b.GetValueOrDefault("action") switch
+                    {
+                        "pull" => Domain.Source.Projects.GitSync.Pull(repo.Folder),
+                        "push" => Domain.Source.Projects.GitSync.Push(repo.Folder),
+                        "commit" => Domain.Source.Projects.GitSync.Commit(repo.Folder, b.GetValueOrDefault("message") ?? ""),
+                        _ => new Domain.Source.Projects.GitResult(false, "Pull, push or commit.", ""),
+                    };
+                    SendJson(res, new { ok = result.Ok, message = $"{repo.Label}: {result.Message}", output = result.Output });
+                    break;
+                }
                 case ("POST", "/api/ui-settings"):
                 {
                     // The pages' own settings, copied into the user's settings folder (UiSettings).

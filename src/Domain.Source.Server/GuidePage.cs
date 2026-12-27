@@ -231,6 +231,16 @@ powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
 <h3>The Format tab</h3>
 <p>The full format editor: <b class="ui">Presets</b> (create, rename, delete), <b class="ui">Roles</b> (the five type roles: title, headline, header, body, table), <b class="ui">Fonts</b>, and <b class="ui">Glossary</b> (symbols). Edits there wait for its <b class="ui">Save</b> button; the Preset tab saves straight away.</p>
 
+<h2 id="sync">Pull and push</h2>
+<p><b class="ui">File &gt; Pull and push…</b> shows the project's repositories (the book, the rules beside it, and the editor) and where each stands with GitHub: commits to push, commits to pull, and changes not yet committed.</p>
+<ul>
+  <li><b class="ui">Pull</b> brings in what's new on GitHub. Your own commits go on top of it and changes you haven't committed are kept. If the same lines changed here and on GitHub, nothing is changed and it names the files; that one needs sorting out in git.</li>
+  <li><b class="ui">Commit</b> saves every change in that repository as one commit, with the line you type.</li>
+  <li><b class="ui">Push</b> sends your commits. If GitHub has commits you don't, it says to pull first.</li>
+  <li>For the editor, a pull takes effect once you run <code>tools\install-editor-shortcut.ps1</code> again.</li>
+</ul>
+<p>It uses the git installed on your computer and the GitHub sign-in it already has.</p>
+
 <h2 id="remembered">What the editor remembers</h2>
 <p>The window opens where you left it, at its size, and maximized if it was; a place no longer on any screen is centered instead. The panels' sizes, the preview's view and context, the tree's folds, the dark window and the Records tab's choices are kept too. The tree starts folded for a project it hasn't seen; after that it keeps the folds you leave, and picking a section opens its own chapter. These live in your settings folder (DomainSource, beside the list of recent projects), so they carry over from one run to the next.</p>
 
