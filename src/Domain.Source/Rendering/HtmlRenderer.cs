@@ -25,8 +25,9 @@ public sealed class HtmlOptions
     /// <summary>Hold the page to one reading theme ("light", "dark"); null lets the reader's device choose.</summary>
     public string? Scheme { get; init; }
     /// <summary>
-    /// Draw the covers (front cover and spine) above the book: the editor's preview does, so they
-    /// can be seen while they're styled. A built book leaves them out, since they aren't pages of it.
+    /// Draw the covers (front cover and spine) instead of the book: the editor's preview has a view
+    /// of its own for them (Matt, 2026-12-27), so they can be styled without pushing the book's pages
+    /// out of line with the page lines. A built book leaves them out, since they aren't pages of it.
     /// </summary>
     public bool Covers { get; init; }
 }
@@ -58,11 +59,14 @@ public sealed class HtmlRenderer
     {
         var body = new StringBuilder();
         var book = repo.Book;
-        if (options.Covers && book.All.Any(c => c.Part == Parts.Covers))
+        if (options.Covers)
         {
-            body.Append("<section class=\"covers\" id=\"covers\">\n<p class=\"covers-note\">The covers: shown here while you style them, and left out of the built book.</p>\n");
+            body.Append("<section class=\"covers\" id=\"covers\">\n<p class=\"covers-note\">The covers, apart from the book: they aren't pages of it, and the built book leaves them out.</p>\n");
             foreach (var c in book.All.Where(c => c.Part == Parts.Covers)) RenderMatter(c, body);
+            if (book.All.All(c => c.Part != Parts.Covers))
+                body.Append("<p class=\"matter-placeholder\">This publication has no covers yet. Arrange \u203a Add the standard front and back matter adds a front cover and a spine.</p>\n");
             body.Append("</section>\n");
+            return Document((repo.Book.Title.Length > 0 ? repo.Book.Title : "Domain") + ": covers", "page covers-view", SymbolDefs() + body, options, StyleAttr(repo.Book.Format));
         }
         foreach (var chapter in book.All.Where(c => c.Part == Parts.Front)) RenderMatter(chapter, body);
         foreach (var chapter in book.Chapters) RenderChapter(chapter, body);

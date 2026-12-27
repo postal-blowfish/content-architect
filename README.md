@@ -88,7 +88,7 @@ chapter.yaml saying what it draws:
 | `glossary` | Every glossary entry the text links to |
 | `index` | A placeholder until the index is built (docs/LATER.md) |
 
-The covers show only in the editor's preview. What they and the title page print comes from the
+The covers show only in the editor's preview, in a view of their own (Covers, beside Book in the preview's head). What they and the title page print comes from the
 records `product.core-codex` (title, byline, code, copyright line) and `ruleset.domain` (system
 name, revision, publish date), edited under Book details in the Properties tab. `domainsrc matter` (or Arrange > Add the standard front and back matter) adds whichever
 standard pages a project lacks.

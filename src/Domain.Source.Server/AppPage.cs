@@ -191,6 +191,10 @@ public static class AppPage
                                     border: 1px solid #a8925c; border-radius: 4px; padding: 0.1rem 0.6rem; cursor: pointer; }
   .right-panel .panel-head button.on { background: #2c64a8; color: #fff; border-color: #2c64a8; }
   .right-panel .panel-tools { display: flex; gap: 0.4rem; align-items: center; }
+  .right-panel .panel-head .seg { display: inline-flex; }
+  .right-panel .panel-head .seg button { border-radius: 0; margin-left: -1px; }
+  .right-panel .panel-head .seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+  .right-panel .panel-head .seg button:last-child { border-radius: 0 4px 4px 0; }
   #make-bar { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.8rem; background: #2c64a8; color: #fff; font-size: 0.85rem; }
   #make-bar[hidden] { display: none; }
   #make-bar span { flex: 1; }
@@ -304,7 +308,8 @@ public static class AppPage
   </div>
   <div class="handle v" id="handle-right" title="Drag to resize"></div>
   <div class="right-panel"><div class="panel-head"><span><span id="preview-title">Preview</span><span id="preview-size"></span></span>
-      <span class="panel-tools"><select id="context" title="Draw the page as it reads in one place: a hardcover page, a tablet, a phone, the helper app"><option value="">Fit the panel</option></select>
+      <span class="panel-tools"><span class="seg"><button id="view-book" class="on" title="The book: the front matter, the chapters and the back matter">Book</button><button id="view-covers" title="The front cover and the spine, apart from the book">Covers</button></span>
+        <select id="context" title="Draw the page as it reads in one place: a hardcover page, a tablet, a phone, the helper app"><option value="">Fit the panel</option></select>
         <select id="scheme" title="The reading theme: light, dark, or whichever the computer is set to"><option value="light">Light</option><option value="device">As the computer is set</option></select>
         <button id="page-lines" hidden title="Show where each printed page ends">Page lines</button>
         <button id="lock" title="Keep the panel's width when you pick a context; the page scales to fit">Lock width</button>
@@ -631,9 +636,20 @@ public static class AppPage
     body.appendChild(dl);
     if (note) body.appendChild(el('div', { className: 'note', textContent: note }));
   }
+  /** Whether an ID is one of the covers' (a cover or spine page, or a section of one), which show in the Covers view. */
+  function onCovers(id) {
+    if (!project) return false;
+    return project.chapters.some(function (c) {
+      return c.part === 'covers' && (c.id === id || c.sections.some(function (s) { return s.id === id; }));
+    });
+  }
   function scrollPreview(id) {
-    var doc = $('preview').contentDocument, e = doc && doc.getElementById(id);
-    if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    function go() {
+      var doc = $('preview').contentDocument, e = doc && doc.getElementById(id);
+      if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    if (typeof display === 'undefined') return go();
+    display.view(onCovers(id) ? 'covers' : 'book', go);
   }
 
 
@@ -1320,7 +1336,27 @@ public static class AppPage
   var display = (function () {
     var contexts = [];
     function ctx() { var n = $('context').value; return contexts.filter(function (c) { return c.name === n; })[0] || null; }
-    function url() { var c = ctx(); return '/preview' + (c ? '?context=' + encodeURIComponent(c.name) : ''); }
+    function url() {
+      var c = ctx(), q = [];
+      if (c) q.push('context=' + encodeURIComponent(c.name));
+      if (layout.view === 'covers') q.push('view=covers');
+      return '/preview' + (q.length ? '?' + q.join('&') : '');
+    }
+    /** Shows the book or the covers (Matt, 2026-12-27: the covers get an area of their own, out of the book's pages). */
+    function view(which, then) {
+      which = which === 'covers' ? 'covers' : 'book';
+      $('view-book').className = which === 'book' ? 'on' : '';
+      $('view-covers').className = which === 'covers' ? 'on' : '';
+      if ((layout.view || 'book') === which) { if (then) then(); return; }
+      layout.view = which;
+      try { localStorage.setItem('domain-source-layout', JSON.stringify(layout)); } catch (e) { }
+      var f = $('preview');
+      if (then) f.addEventListener('load', function once() { f.removeEventListener('load', once); setTimeout(then, 50); });
+      if (f.src.indexOf('/symbol-check') < 0) f.src = url();
+      fit();
+    }
+    $('view-book').addEventListener('click', function () { view('book'); });
+    $('view-covers').addEventListener('click', function () { view('covers'); });
     function fit() {
       var c = ctx(), stage = $('stage'), sizer = $('sizer'), f = $('preview');
       stage.classList.toggle('sized', !!c);
@@ -1342,7 +1378,7 @@ public static class AppPage
       var old = d.getElementById('page-lines-layer');
       if (old) old.remove();
       var c = ctx();
-      if (!c || !c.height || layout.pageLines === false) return;
+      if (!c || !c.height || layout.pageLines === false || layout.view === 'covers') return;
       var total = Math.max(d.documentElement.scrollHeight, d.body.scrollHeight);
       var layer = d.createElement('div');
       layer.id = 'page-lines-layer';
@@ -1413,13 +1449,16 @@ public static class AppPage
         $('lock').className = layout.lock ? 'on' : '';
         $('lock').textContent = layout.lock ? 'Width locked' : 'Lock width';
         $('page-lines').className = layout.pageLines === false ? '' : 'on';
+        $('view-book').className = layout.view === 'covers' ? '' : 'on';
+        $('view-covers').className = layout.view === 'covers' ? 'on' : '';
+        if (layout.view === 'covers' && $('preview').src.indexOf('view=covers') < 0 && $('preview').src.indexOf('/symbol-check') < 0) $('preview').src = url();
         if (ctx() && $('preview').src.indexOf('/symbol-check') < 0 && $('preview').src.indexOf('context=') < 0) $('preview').src = url();
         fit();
       }).catch(function () { });
     }
     // Fonts and pictures change the page's height after it loads, so the lines are drawn again.
     $('preview').addEventListener('load', function () { lines(); setTimeout(lines, 600); setTimeout(lines, 2000); });
-    return { load: load, fit: fit, scheme: scheme, url: url, lines: lines };
+    return { load: load, fit: fit, scheme: scheme, url: url, lines: lines, view: view, current: function () { return layout.view === 'covers' ? 'covers' : 'book'; } };
   })();
 
   // ---- the inspector: boxes round everything in the preview, pick by click, a section by drag ----

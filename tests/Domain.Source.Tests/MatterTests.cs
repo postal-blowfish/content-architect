@@ -91,7 +91,10 @@ public class MatterTests
     public void The_preview_draws_the_cover_and_the_spine_lying_flat_and_standing_up()
     {
         var html = Page(TestRepo.SampleRoot, covers: true);
-        Assert.True(html.IndexOf("class=\"covers\"", StringComparison.Ordinal) < html.IndexOf("id=\"chapter.inside-cover\"", StringComparison.Ordinal));
+        // The covers have a view of their own (Matt, 2026-12-27): none of the book is drawn with them.
+        Assert.Contains("class=\"covers\"", html);
+        Assert.DoesNotContain("id=\"chapter.inside-cover\"", html);
+        Assert.DoesNotContain("id=\"chapter.branching\"", html);
         Assert.Contains("class=\"chapter matter matter-page kind-cover box preset-cover\"", Section(html, "chapter.cover"));
         var spine = Section(html, "chapter.spine");
         Assert.Contains("spine-flat\" style=\"width: 1056px; height: 1in\"", spine);

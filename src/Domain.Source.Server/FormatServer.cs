@@ -401,7 +401,7 @@ public sealed partial class FormatServer(string startRoot, int port)
                 case ("GET", "/preview"):
                 {
                     var o = Options();
-                    Send(res, HtmlRenderer.RenderPage(Repo(), new HtmlOptions { FontBase = o.FontBase, Theme = o.Theme, Scheme = o.Scheme, Context = req.QueryString["context"], Covers = true }), "text/html");
+                    Send(res, HtmlRenderer.RenderPage(Repo(), new HtmlOptions { FontBase = o.FontBase, Theme = o.Theme, Scheme = o.Scheme, Context = req.QueryString["context"], Covers = req.QueryString["view"] == "covers" }), "text/html");
                     break;
                 }
                 case ("GET", "/api/display"):
