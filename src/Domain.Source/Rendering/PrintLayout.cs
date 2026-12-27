@@ -217,10 +217,15 @@ public static partial class PrintLayout
               return page;
             }
             function overflowing(b) { return b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1; }
-            function closeBand() {
+            /**
+             * Ends the band. One that another band follows on the same page is balanced, so its columns end
+             * level above the next; the last band on a page fills its columns in turn, as a book's do.
+             */
+            function closeBand(last) {
               if (!band) return;
               var b = band.el, room = b.offsetHeight;
               if (!band.items) { b.remove(); band = null; return; }
+              if (last) { band = null; return; }
               b.classList.add('closed');
               b.style.height = 'auto';
               if (b.offsetHeight > room || overflowing(b)) { b.classList.remove('closed'); b.style.height = room + 'px'; }
@@ -342,7 +347,7 @@ public static partial class PrintLayout
             }
             /** Starts a page (side: page, left or right), unless the page is still empty and on the right side. */
             function startPage(side) {
-              closeBand();
+              closeBand(true);
               var fits = function () { return side === 'page' || (side === 'right') === page.right; };
               if (page.placed > 0) newPage();
               if (!fits()) { page.blank = true; page.sheet.classList.add('blank'); newPage(); }
@@ -418,10 +423,10 @@ public static partial class PrintLayout
               item.again = true;
               queue.unshift(item);
               for (var bi = back.length - 1; bi >= 0; bi--) queue.unshift(back[bi]);
-              closeBand();
+              closeBand(true);
               newPage(); placedOnPage = [];
             }
-            closeBand();
+            closeBand(true);
             // A last page left empty goes.
             while (pages.length > 1 && pages[pages.length - 1].placed === 0) { pages.pop().sheet.remove(); }
 

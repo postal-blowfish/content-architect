@@ -97,16 +97,16 @@ themes", so a whole look (palette and presets together) could be swapped as one.
 a theme would be picked (per publication, per edition, per reader) is his to settle first.
 
 ## Page numbers, headers and footers (Matt, 2026-12-23)
-Page headers, footers and page numbers, for print only (docs/MILESTONE-3.md). They need the print
-renderer to lay out pages, since a page number exists only once the pages do. Page breaks belong
-with them.
+Built 2026-12-27: the hardcover preview lays out real pages (src/Domain.Source/Rendering/PrintLayout.cs),
+with margins, columns, page breaks, a header, a footer and page numbers, and the contents' page
+numbers filled in. What's left of this list:
 
 ### Slices that wait on it
-- **The table of contents' page numbers (Matt, 2026-12-26):** the contents page is built (front
-  matter) and each line already ends in a dotted leader and an empty slot for its page number,
-  drawn as a faint 00. Once the renderer knows where each chapter and section starts, it fills the
-  slots. Until then they stay placeholders; a button to fill them later would do as well.
-- **Margin references with page numbers:** step 2 of the margin references above.
+- **Margin references with page numbers:** step 2 of the margin references above. The page layout
+  knows where each block lands, so this can read the page numbers from it.
+- **A printed file:** the preview prints page for page; a bake step that writes the PDF without the
+  editor is part of publishing below.
+- **The trim size:** the page is still 8.5 x 11 in (816 x 1056 px) until Matt picks one.
 
 ## The index (Matt, 2026-12-23 and 2026-12-26)
 The index is a back matter page (built as a placeholder, 2026-12-26). In print it's part of the
