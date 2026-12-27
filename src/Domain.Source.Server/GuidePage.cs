@@ -60,6 +60,7 @@ public static class GuidePage
   <a href="#projects">Projects</a>
   <a href="#writing">Writing</a>
   <a href="#markup">Markup at a glance</a>
+  <a href="#find">Find and replace</a>
   <a href="#arranging">Chapters and sections</a>
   <a href="#properties">Properties and formatting</a>
   <a href="#presets">Presets and the look</a>
@@ -154,6 +155,16 @@ powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
   <tr><td><code>@@card[power.uppercut]</code></td><td>A whole record drawn as a card (<code>@@statblock[…]</code> for a creature)</td></tr>
   <tr><td><code>&lt;!-- note --&gt;</code></td><td>A note to yourself that never prints</td></tr>
 </table>
+
+<h2 id="find">Find and replace</h2>
+<p><b class="ui">Edit › Find…</b> (<kbd>Ctrl</kbd>+<kbd>F</kbd>) looks through the whole project; <b class="ui">Edit › Find and replace…</b> (<kbd>Ctrl</kbd>+<kbd>H</kbd>) adds a box for the new text. Text you've selected is filled in for you. The panel stays open while you work, at the top right; <kbd>Esc</kbd> closes it.</p>
+<ul>
+  <li>It searches the text as it's saved, markup included, so <code>@[domain.body]</code>, <code>**bold**</code> or <code>{dropword:Imagine}</code> is found as typed. It reads the book's paragraphs, the titles and names of the publication, chapters, sections and sidebars, and every value in the rules records. IDs, field names and the lists of IDs are left alone, so a replace can't break them.</li>
+  <li><b>Match case</b> and <b>Whole words</b> narrow it; <b>In</b> keeps it to the book's text or the rules records.</li>
+  <li>Each result says where it is. Click one to open it: a paragraph in its section, a name in the tree, a species, feature or glossary entry in the Records tab.</li>
+  <li><b>Replace</b> on a result changes that one; <b>Replace all</b> changes every one listed. When case doesn't matter, a replacement starts with a capital where the word did, and is in capitals where it was.</li>
+  <li>If a replace would leave an error the project didn't have (a link to nothing, a file that won't read), nothing is changed and it says why.</li>
+</ul>
 
 <h2 id="arranging">Chapters and sections</h2>
 <p>A chapter is a folder of text; its sections are runs of that text in reading order. Sidebars and end notes are boxes a section places.</p>
@@ -310,6 +321,7 @@ powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
   <tr><td>Anywhere</td><td><kbd>F2</kbd></td><td>Rename the picked item</td></tr>
   <tr><td>Anywhere</td><td><kbd>Alt</kbd>+<kbd>↑</kbd> / <kbd>↓</kbd></td><td>Move the picked section up or down</td></tr>
   <tr><td>Anywhere</td><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Open a project</td></tr>
+  <tr><td>Anywhere</td><td><kbd>Ctrl</kbd>+<kbd>F</kbd> / <kbd>Ctrl</kbd>+<kbd>H</kbd></td><td>Find / find and replace across the project</td></tr>
   <tr><td>Anywhere</td><td><kbd>Ctrl</kbd>+<kbd>B</kbd> (not while writing)</td><td>Build the book</td></tr>
   <tr><td>Anywhere</td><td><kbd>F1</kbd></td><td>This guide; <kbd>Esc</kbd> closes it</td></tr>
   <tr><td>Preview, Boxes on</td><td>Click / drag</td><td>Pick an item / make a section</td></tr>

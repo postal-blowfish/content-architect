@@ -227,6 +227,30 @@ public static class AppPage
   .dialog button { font: inherit; font-size: 0.88rem; padding: 0.3rem 0.9rem; border-radius: 4px; border: 1px solid #a8925c; background: #f1e9d4; cursor: pointer; }
   .dialog button.primary { background: #7a2e1c; border-color: #7a2e1c; color: #fff; }
   .dialog button.recent { display: block; width: 100%; text-align: left; margin: 0.2rem 0; background: #fff; border-color: #e0d5b8; font-size: 0.82rem; }
+  /* Find, and find and replace: a panel that stays open while results are opened. */
+  #find { position: fixed; z-index: 45; top: 3.2rem; right: 1rem; width: min(30rem, 90vw); max-height: calc(100vh - 5rem); display: flex; flex-direction: column;
+          background: #fcf9f1; color: #221c12; border: 1px solid #a8925c; border-radius: 8px; box-shadow: 0 8px 26px rgba(0,0,0,.35); font: 13px/1.35 system-ui, sans-serif; }
+  #find[hidden] { display: none; }
+  #find .top { display: flex; justify-content: space-between; align-items: center; padding: 0.45rem 0.8rem 0.2rem; font-weight: 600; }
+  #find .top button { font: inherit; font-weight: 400; background: none; border: 0; color: #7a6a48; cursor: pointer; font-size: 0.95rem; }
+  #find .fields { padding: 0.2rem 0.8rem 0.4rem; display: grid; gap: 0.35rem; }
+  #find input[type=text] { font: inherit; width: 100%; box-sizing: border-box; padding: 0.3rem 0.45rem; border: 1px solid #c8b88e; border-radius: 4px; background: #fff; color: #221c12; }
+  #find .opts { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; align-items: center; color: #5d4f31; font-size: 0.82rem; }
+  #find .opts select { font: inherit; border: 1px solid #c8b88e; border-radius: 4px; background: #fff; padding: 0.05rem 0.2rem; }
+  #find .acts { display: flex; gap: 0.4rem; align-items: center; }
+  #find .acts span { flex: 1; color: #7a6a48; font-size: 0.8rem; }
+  #find .acts button, #find .hit button { font: inherit; font-size: 0.82rem; padding: 0.2rem 0.7rem; border-radius: 4px; border: 1px solid #a8925c; background: #f1e9d4; cursor: pointer; }
+  #find .acts button.primary { background: #7a2e1c; border-color: #7a2e1c; color: #fff; }
+  #find .note { padding: 0 0.8rem 0.3rem; color: #8c7b58; font-size: 0.76rem; }
+  #find .hits { overflow: auto; border-top: 1px solid #e0d5b8; min-height: 0; }
+  #find .hit { display: flex; gap: 0.5rem; align-items: flex-start; padding: 0.35rem 0.8rem; border-bottom: 1px solid #efe6cf; cursor: pointer; }
+  #find .hit:hover { background: #efe4c4; }
+  #find .hit .what { flex: 1; min-width: 0; }
+  #find .hit .where { font-size: 0.75rem; color: #7a6a48; }
+  #find .hit .line { font: 12px/1.4 Inconsolata, ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+  #find .hit mark { background: #f0c860; color: #221c12; border-radius: 2px; }
+  #find .hit button { flex: none; padding: 0.1rem 0.5rem; font-size: 0.75rem; }
+  #text .blk.found { outline: 2px solid #f0c860; outline-offset: 2px; }
   /* The user guide, over the window. */
   #guide-back { position: fixed; inset: 0; z-index: 55; background: rgba(30, 24, 16, .5); display: flex; justify-content: center; padding: 3vh 0; }
   #guide-back[hidden] { display: none; }
@@ -240,7 +264,7 @@ public static class AppPage
 <header>
   <h1>Domain Source</h1>
   <nav class="menubar" id="menubar">
-    <button data-menu="file">File</button><button data-menu="arrange">Arrange</button><button data-menu="import">Import</button><button data-menu="build">Build</button><button data-menu="help">Help</button>
+    <button data-menu="file">File</button><button data-menu="edit">Edit</button><button data-menu="arrange">Arrange</button><button data-menu="import">Import</button><button data-menu="build">Build</button><button data-menu="help">Help</button>
   </nav>
   <div class="tabs">
     <button id="tab-write" class="on">Write</button>
@@ -280,6 +304,7 @@ public static class AppPage
 <div id="menu" class="float" hidden></div>
 <div id="topmenu" class="float" hidden></div>
 <div id="dialog-back" hidden></div>
+<div id="find" hidden></div>
 <div id="guide-back" hidden><div id="guide-box"><div class="bar"><span>Domain Source user guide</span><button id="guide-close">Close (Esc)</button></div><iframe id="guide-frame" title="User guide"></iframe></div></div>
 <div id="picker" class="float" hidden></div>
 <div id="format" class="view">
@@ -1576,6 +1601,108 @@ public static class AppPage
     $('preview-title').textContent = checking ? 'Preview' : 'Symbol check';
   });
 
+  // ---- find, and find and replace, across the whole project (Ctrl+F, Ctrl+H) ----
+  var finder = (function () {
+    var box = $('find'), replacing = false, last = null, built = false, ui = {};
+    function post(url, body) {
+      return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Domain-Editor': '1' }, body: JSON.stringify(body) })
+        .then(function (r) { return r.ok ? r.json() : r.text().then(function (t) { throw new Error(t); }); });
+    }
+    function build() {
+      built = true;
+      ui.title = el('span');
+      ui.text = el('input', { type: 'text', placeholder: 'Find' });
+      ui.with = el('input', { type: 'text', placeholder: 'Replace with' });
+      ui.withRow = el('div', {}, [ui.with]);
+      ui.mcase = el('input', { type: 'checkbox' });
+      ui.words = el('input', { type: 'checkbox' });
+      ui.scope = el('select', {}, [['all', 'Everything'], ['text', 'The book\u2019s text'], ['rules', 'The rules records']].map(function (o) { return el('option', { value: o[0], textContent: o[1] }); }));
+      ui.count = el('span');
+      ui.all = el('button', { className: 'primary', textContent: 'Replace all', onclick: function () { replace(null); } });
+      ui.hits = el('div', { className: 'hits' });
+      box.appendChild(el('div', { className: 'top' }, [ui.title, el('button', { textContent: '\u00d7', title: 'Close (Esc)', onclick: close })]));
+      box.appendChild(el('div', { className: 'fields' }, [ui.text, ui.withRow,
+        el('div', { className: 'opts' }, [el('label', {}, [ui.mcase, ' Match case']), el('label', {}, [ui.words, ' Whole words']), el('label', {}, ['In ', ui.scope])]),
+        el('div', { className: 'acts' }, [ui.count, el('button', { textContent: 'Find all', onclick: find }), ui.all])]));
+      ui.note = el('div', { className: 'note' });
+      box.appendChild(ui.note);
+      box.appendChild(ui.hits);
+      [ui.text, ui.with].forEach(function (i) { i.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); find(); } }); });
+      [ui.mcase, ui.words, ui.scope].forEach(function (i) { i.addEventListener('change', function () { if (ui.text.value) find(); }); });
+      box.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); close(); } });
+    }
+    function query() { return { text: ui.text.value, matchCase: ui.mcase.checked, words: ui.words.checked, scope: ui.scope.value }; }
+    function open(withReplace) {
+      if (!built) build();
+      replacing = withReplace;
+      ui.title.textContent = replacing ? 'Find and replace' : 'Find';
+      ui.withRow.hidden = !replacing; ui.all.hidden = !replacing;
+      ui.note.textContent = 'Looks through the text as it\u2019s saved, markup included, so @[domain.body] or **bold** is found as typed. IDs and field names are left alone.' +
+        (replacing ? ' When case doesn\u2019t matter, a replacement starts with a capital where the word did. A replace that would leave an error is undone.' : '');
+      var sel = (window.getSelection && String(window.getSelection())) || '';
+      var ta = document.activeElement && document.activeElement.tagName === 'TEXTAREA' ? document.activeElement : null;
+      if (ta && ta.selectionEnd > ta.selectionStart) sel = ta.value.slice(ta.selectionStart, ta.selectionEnd);
+      if (sel && sel.indexOf('\n') < 0 && sel.length < 80) ui.text.value = sel;
+      box.hidden = false;
+      ui.text.focus(); ui.text.select();
+      if (last) draw(last);
+    }
+    function close() { box.hidden = true; }
+    function find() {
+      if (!ui.text.value) { ui.count.textContent = 'Type what to look for.'; return Promise.resolve(); }
+      return post('/api/find', query()).then(draw, function (e) { ui.count.textContent = e.message; });
+    }
+    function draw(r) {
+      last = r;
+      ui.hits.textContent = '';
+      ui.count.textContent = r.count === 0 ? 'Not found.' : r.count + ' found';
+      ui.all.disabled = r.count === 0;
+      r.hits.forEach(function (h) {
+        var row = el('div', { className: 'hit', title: h.file + ', line ' + h.line, onclick: function () { go(h); } }, [
+          el('div', { className: 'what' }, [el('div', { className: 'where', textContent: h.where }),
+            el('div', { className: 'line' }, [h.before, el('mark', { textContent: h.match }), h.after])]),
+          replacing ? el('button', { textContent: 'Replace', title: 'Replace this one', onclick: function (ev) { ev.stopPropagation(); replace(h); } }) : null]);
+        ui.hits.appendChild(row);
+      });
+    }
+    function replace(one) {
+      var q = query();
+      q.with = ui.with.value;
+      if (one) q.only = [{ file: one.file, line: one.line, column: one.column, match: one.match }];
+      return post('/api/replace', q).then(function (r) {
+        status(r.message);
+        loadProject();
+        return find();
+      }, function (e) { ui.count.textContent = e.message; });
+    }
+    // Opens what a hit is in: a block in its section, a title or name's chapter, section or
+    // sidebar, or a record in the Records tab where it has a form there.
+    function go(h) {
+      if (h.kind === 'record') {
+        show('records');
+        var rf = $('records-frame');
+        var tryOpen = function () {
+          var w = rf.contentWindow;
+          if (w && w.recordsOpen) { if (!w.recordsOpen(h.target, h.type)) status('That record has no form in the Records tab yet; it\u2019s in ' + h.file + ', line ' + h.line + '.'); }
+          else setTimeout(tryOpen, 150);
+        };
+        tryOpen();
+        return;
+      }
+      show('write');
+      if (!h.target) { status('It\u2019s in ' + h.file + ', line ' + h.line + '.'); return; }
+      if (item(h.target)) {
+        select(h.target).then(function () {
+          if (!h.block) return;
+          var b = document.querySelector('#text .blk[data-id="' + CSS.escape(h.block) + '"]');
+          if (b) { b.scrollIntoView({ block: 'center' }); b.classList.add('found'); setTimeout(function () { b.classList.remove('found'); }, 1600); }
+          scrollPreview(h.block);
+        });
+      } else { props.show(h.target); renderTree(); scrollPreview(h.target); }
+    }
+    return { open: open };
+  })();
+
   // ---- menus: File, Arrange, Import, Build, Help, and the project tree's right-click menu ----
   var menus = (function () {
     var open = null, app = { root: '', recent: [] }, picks = {}, pickSeq = 0;
@@ -1842,6 +1969,10 @@ public static class AppPage
           ['head', 'Recent']].concat(app.recent.length ? app.recent.slice(0, 5).map(function (r) {
             return [r, function () { post('/api/project/open', { folder: r }).then(function () { location.reload(); }, function (e) { status(e.message); }); }];
           }) : [['note', 'None yet.']]).concat(['-', ['note', 'Everything saves as you go: each change is written to the project\u2019s files the moment you make it. This project: ' + app.root]]);
+        case 'edit': return [
+          ['Find\u2026', function () { finder.open(false); }, 'Ctrl+F'],
+          ['Find and replace\u2026', function () { finder.open(true); }, 'Ctrl+H'], '-',
+          ['note', 'Looks through the whole project as it\u2019s saved, markup included: the book\u2019s text, its titles and names, and the rules records.']];
         case 'arrange': return [
           ['New chapter\u2026', function () { newChapter(ch); }],
           ['New section\u2026', function () { if (need(ch, 'a chapter or section')) newSection(ch, sec); }, null, !ch],
@@ -1940,6 +2071,7 @@ public static class AppPage
       if (ev.key === 'F1') { ev.preventDefault(); guide(); }
       var typing = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '') || editor.active();
       if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'o') { ev.preventDefault(); loadApp().then(openProject); }
+      if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && (ev.key.toLowerCase() === 'f' || ev.key.toLowerCase() === 'h')) { ev.preventDefault(); finder.open(ev.key.toLowerCase() === 'h'); }
       if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'b' && !typing) { ev.preventDefault(); build(); }
       if (ev.key === 'F2' && !typing) { ev.preventDefault(); var t = target(), x = t.section || t.sidebar; if (x) rename(x.kind, x.id, x.name); else if (t.chapter) rename('chapter', t.chapter.id, t.chapter.title); }
       if (ev.altKey && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && !typing) { var s2 = target().section; if (s2) { ev.preventDefault(); move('section', s2.id, ev.key === 'ArrowUp' ? -1 : 1); } }

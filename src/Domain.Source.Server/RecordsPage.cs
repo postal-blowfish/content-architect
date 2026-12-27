@@ -584,6 +584,14 @@ public static class RecordsPage
   }
 
   // The window calls this when the Records tab is shown, to pick up changes made elsewhere.
+  // Opens a record found by Find: a subspecies (a species or feature opens its subspecies), or a
+  // glossary entry's branch. Returns false when the record has no form here.
+  window.recordsOpen = function (id, type) {
+    if (/^subspecies\./.test(id || '')) { open(id); return true; }
+    if (type && !glossary) { loadBranches().then(function () { window.recordsOpen(id, type); }); return true; }
+    if (type && glossary && (glossary.branches || []).some(function (b) { return b.type === type; })) { openBranch(type); return true; }
+    return false;
+  };
   window.recordsRefresh = function () { if (current && !overlay()) open(current, true); else if (branch) openBranch(branch, true); };
   loadList().then(function (d) {
     var first = null;

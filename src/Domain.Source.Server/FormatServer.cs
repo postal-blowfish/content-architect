@@ -251,6 +251,23 @@ public sealed partial class FormatServer(string startRoot, int port)
                 case ("POST", "/api/arrange"):
                     EditBlocks(res, () => Arrange(Read<Dictionary<string, string?>>(req)));
                     break;
+                case ("POST", "/api/find"):
+                    try
+                    {
+                        var hits = Domain.Source.Projects.Finder.Find(Repo(), Read<FindRequest>(req).Query());
+                        SendJson(res, new { hits, count = hits.Count });
+                    }
+                    catch (InvalidOperationException ex) { Fail(res, 400, ex.Message); }
+                    break;
+                case ("POST", "/api/replace"):
+                    Write(res, () =>
+                    {
+                        var b = Read<FindRequest>(req);
+                        var done = Domain.Source.Projects.Finder.Replace(root, b.Query(), b.With ?? "", b.Only);
+                        return done.Replaced == 0 ? "Nothing to replace." :
+                            $"Replaced {done.Replaced} in {done.Files.Count} file{(done.Files.Count == 1 ? "" : "s")}.";
+                    });
+                    break;
                 case ("POST", "/api/import/scan"):
                     try
                     {
@@ -578,6 +595,19 @@ public sealed partial class FormatServer(string startRoot, int port)
             ids = made;
             return message;
         }, () => ids);
+    }
+
+    sealed class FindRequest
+    {
+        public string? Text { get; set; }
+        public string? With { get; set; }
+        public bool MatchCase { get; set; }
+        public bool Words { get; set; }
+        public string? Scope { get; set; }
+        /// <summary>Replace only these hits; leave it out to replace every one.</summary>
+        public List<Domain.Source.Projects.FindHitRef>? Only { get; set; }
+        public Domain.Source.Projects.FindQuery Query() =>
+            new(Text ?? "", MatchCase, Words, Scope is { Length: > 0 } sc ? sc : Domain.Source.Projects.FindScopes.All);
     }
 
     sealed class ImportRequest

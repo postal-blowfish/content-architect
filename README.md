@@ -161,6 +161,9 @@ time away. The menus along the top hold the everyday jobs:
 - **File:** a new, blank project in a folder of your choice (with this project's theme and fonts
   and one chapter to write in), opening another project, and recent projects. Everything saves as
   you go, so there's no Save.
+- **Edit:** find (Ctrl+F), and find and replace (Ctrl+H), across the whole project as it's saved,
+  markup included: the book's text, its titles and names, and the rules records. IDs and field
+  names are never touched, and a replace that would leave an error is undone.
 - **Arrange:** new chapters, sections and sidebars; renaming (F2); moving sections and chapters up
   and down (Alt+arrows for sections), moving a section to another chapter with its text, joining
   a section to the one before, and deleting an empty chapter. Right-click a chapter or section in
