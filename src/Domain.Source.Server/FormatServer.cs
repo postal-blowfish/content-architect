@@ -133,10 +133,10 @@ public sealed partial class FormatServer(string startRoot, int port)
             switch (req.HttpMethod, path)
             {
                 case ("GET", "/"):
-                    Send(res, UiTheme.WithDark(ColorPick.Into(AppPage.Html)), "text/html");
+                    Send(res, UiSettings.Into(UiTheme.WithDark(ColorPick.Into(AppPage.Html))), "text/html");
                     break;
                 case ("GET", "/format"):
-                    Send(res, UiTheme.WithDark(ColorPick.Into(EditorPage.Html)), "text/html");
+                    Send(res, UiSettings.Into(UiTheme.WithDark(ColorPick.Into(EditorPage.Html))), "text/html");
                     break;
                 case ("GET", "/api/project"):
                     SendJson(res, ProjectOutline.Of(Repo()));
@@ -395,6 +395,13 @@ public sealed partial class FormatServer(string startRoot, int port)
                         return ($"Moved {id}", [id]);
                     });
                     break;
+                case ("POST", "/api/ui-settings"):
+                {
+                    // The pages' own settings, copied into the user's settings folder (UiSettings).
+                    var b = Read<Dictionary<string, string?>>(req);
+                    SendJson(res, new { ok = UiSettings.Set(b.GetValueOrDefault("key") ?? "", b.GetValueOrDefault("value")) });
+                    break;
+                }
                 case ("GET", "/api/changed"):
                     Send(res, ProjectOutline.LastChange(root).ToString(), "text/plain");
                     break;

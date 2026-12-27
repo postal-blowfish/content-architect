@@ -21,8 +21,8 @@ static class Program
             .SetTitle("Domain Source")
             .SetUseOsDefaultSize(false)
             .SetSize(1440, 900)
-            .SetResizable(true)
-            .Center();
+            .SetResizable(true);
+        RememberPlace(window);
 
         if (root is null)
         {
@@ -59,6 +59,39 @@ static class Program
         window.SetTitle(Title(root)).Load(new Uri(url));
         window.WaitForClose();
         server.Stop();
+    }
+
+    /// <summary>
+    /// Opens the window where it was last left, at its size, maximized if it was (Matt, 2026-12-27),
+    /// and keeps track of it to save when it closes. The place it keeps is its size when not
+    /// maximized, so un-maximizing goes back to it. A place no longer on any screen is centered.
+    /// </summary>
+    static void RememberPlace(PhotinoWindow window)
+    {
+        var saved = WindowMemory.Load();
+        var normal = saved ?? new WindowMemory(0, 0, 1440, 900, false);
+        bool maximized = saved?.Maximized ?? false;
+        if (saved is null) window.Center();
+        else window.SetLocation(new System.Drawing.Point(saved.Left, saved.Top)).SetSize(saved.Width, saved.Height);
+        window.RegisterWindowCreatedHandler((_, _) =>
+        {
+            try
+            {
+                if (saved is not null && !saved.OnScreen(window.Monitors.Select(m => m.WorkArea))) window.Center();
+                if (maximized) window.SetMaximized(true);
+            }
+            catch (Exception) { /* the window opens where the system puts it */ }
+        });
+        window.RegisterLocationChangedHandler((_, at) => { if (!window.Maximized) normal = normal with { Left = at.X, Top = at.Y }; });
+        window.RegisterSizeChangedHandler((_, size) => { if (!window.Maximized) normal = normal with { Width = size.Width, Height = size.Height }; });
+        window.RegisterMaximizedHandler((_, _) => maximized = true);
+        window.RegisterRestoredHandler((_, _) => maximized = false);
+        window.RegisterWindowClosingHandler((_, _) =>
+        {
+            try { maximized = window.Maximized; } catch (Exception) { }
+            (normal with { Maximized = maximized }).Save();
+            return false;   // close as usual
+        });
     }
 
     static string Title(string root) => $"Domain Source: {Path.GetFileName(root.TrimEnd(Path.DirectorySeparatorChar))}";

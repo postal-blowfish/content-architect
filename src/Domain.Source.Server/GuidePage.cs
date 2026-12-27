@@ -231,6 +231,9 @@ powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
 <h3>The Format tab</h3>
 <p>The full format editor: <b class="ui">Presets</b> (create, rename, delete), <b class="ui">Roles</b> (the five type roles: title, headline, header, body, table), <b class="ui">Fonts</b>, and <b class="ui">Glossary</b> (symbols). Edits there wait for its <b class="ui">Save</b> button; the Preset tab saves straight away.</p>
 
+<h2 id="remembered">What the editor remembers</h2>
+<p>The window opens where you left it, at its size, and maximized if it was; a place no longer on any screen is centered instead. The panels' sizes, the preview's view and context, the tree's folds, the dark window and the Records tab's choices are kept too. The tree starts folded for a project it hasn't seen; after that it keeps the folds you leave, and picking a section opens its own chapter. These live in your settings folder (DomainSource, beside the list of recent projects), so they carry over from one run to the next.</p>
+
 <h2 id="preview">The preview</h2>
 <p>The right panel is the page as a reader sees it. It redraws by itself a moment after any file changes.</p>
 <h3>Boxes</h3>
