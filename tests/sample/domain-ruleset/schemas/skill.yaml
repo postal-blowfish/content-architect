@@ -1,7 +1,9 @@
 # Schema for skill records. Only the resilience skills exist so far (Matt, 2026-12-24):
 # Endurance (Body), Focus (Mind) and Poise (Ego). They're skills with uses beyond defense;
 # Resilience is the category that groups them. A species' skill list becomes a list of these
-# IDs once the skills are written.
+# IDs once the skills are written. Languages are skills too (Matt, 2026-12-27: rank 1 familiar,
+# rank 2 literate), in the language category; Origins and Histories grant them. Skills design is
+# the next project after backgrounds, so most skills added for the backgrounds are placeholders.
 type: skill
 prefix: skill.
 folder: data/skills
@@ -16,12 +18,19 @@ fields:
   domain:
     type: ref
     to: domain.
-    required: true
-    note: The skill's domain; it draws in that domain's color.
+    note: >
+      The skill's domain; it draws in that domain's color. A language has none, and a skill whose
+      domain isn't decided yet can leave it out until it is.
   category:
     type: choice
-    values: [resilience]
+    values: [resilience, language]
     note: The set it belongs to. More categories are added here as skills are written.
+  access:
+    type: choice
+    values: [open, exclusive]
+    note: >
+      For a language: exclusive when only some Origins and Histories offer it, like Silandra
+      (Matt, 2026-12-27). An exclusive language on a list costs a point there. Open when left out.
   symbol:
     type: symbol
     note: The SVG under symbols/ drawn before the name wherever it's referenced; to come.

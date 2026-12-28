@@ -1,0 +1,7 @@
+# Harborfolk Origin feature. Drafted with Matt (2026-12-27, design notes); the wording is a draft.
+id: feature.dock-talk
+name: Dock Talk
+points: 2
+belongs_to: origin.harborfolk
+text: |-
+  Your first social check with sailors or dockhands in a port starts one progress step ahead.

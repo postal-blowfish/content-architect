@@ -12,8 +12,8 @@ public sealed class RecordEditException(string message) : InvalidOperationExcept
 public sealed record FormField(string Key, string Type, bool Required, string? Note, string? Value,
                                IReadOnlyList<string> Values, IReadOnlyList<FormOption> Options);
 
-/// <summary>A choice a ref field can take: a record's ID and the name to show for it.</summary>
-public sealed record FormOption(string Id, string Name);
+/// <summary>A choice a ref or refs field can take: a record's ID, the name to show for it, and its group (a skill's category).</summary>
+public sealed record FormOption(string Id, string Name, string? Group = null);
 
 /// <summary>A record as a form: generated from its type's schema.</summary>
 public sealed record RecordForm(string Id, string Type, string Label, string Name, string File, IReadOnlyList<FormField> Fields);
@@ -56,14 +56,17 @@ public static partial class RecordEditor
     /// <summary>The form for a record, or for a blank one (a new entry's required fields).</summary>
     public static RecordForm FormOf(DataStore data, Record rec)
     {
+        // A refs field (an Origin's language list, a History's skill list) is a list of the records it
+        // can name, ticked or not; its value is their IDs joined with commas, in the record's order.
         var fields = rec.Schema.Fields
-            .Where(f => !Hidden.Contains(f.Name) && f.Type != "object" && f.Type != "list" && f.Type != "refs")
+            .Where(f => !Hidden.Contains(f.Name) && f.Type != "object" && f.Type != "list")
             .Where(f => !(rec.Schema.Type == "subspecies" && f.Name == "species"))
-            .Select(f => new FormField(f.Name, f.Type, f.Required, f.Note, rec.Get(f.Name), f.Values,
-                f.Type == "ref"
+            .Select(f => new FormField(f.Name, f.Type, f.Required, f.Note,
+                f.Type == "refs" ? (rec.Fields.StrList(f.Name) is { Count: > 0 } items ? string.Join(", ", items) : null) : rec.Get(f.Name), f.Values,
+                f.Type is "ref" or "refs"
                     ? data.Records.Values.Where(r => f.To.Any(p => r.Id.StartsWith(p)))
-                        .OrderBy(r => r.Schema.Type == "attribute" ? 0 : 1).ThenBy(r => r.Name, StringComparer.Ordinal)
-                        .Select(r => new FormOption(r.Id, r.Name + (r.Schema.Type == "disposition" ? " (player picks)" : ""))).ToList()
+                        .OrderBy(r => r.Schema.Type == "attribute" ? 0 : 1).ThenBy(r => r.Get("category") == "language" ? 1 : 0).ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
+                        .Select(r => new FormOption(r.Id, r.Name + (r.Schema.Type == "disposition" ? " (player picks)" : ""), r.Get("category"))).ToList()
                     : []))
             .ToList();
         return new RecordForm(rec.Id, rec.Schema.Type, rec.Schema.Label, rec.Name, rec.File, fields);
@@ -76,8 +79,22 @@ public static partial class RecordEditor
         if (!repo.Data.TryGet(id, out var rec)) throw new RecordEditException($"There's no record at {id}.");
         var spec = rec.Schema.Fields.FirstOrDefault(f => f.Name == key)
             ?? throw new RecordEditException($"A {rec.Schema.Type} has no field {key}.");
-        if (Hidden.Contains(key) || spec.Type is "object" or "list" or "refs")
+        if (Hidden.Contains(key) || spec.Type is "object" or "list")
             throw new RecordEditException($"{key} isn't edited here.");
+        if (spec.Type == "refs")
+        {
+            var items = (Clean(value) ?? "").Split([',', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().ToList();
+            if (items.Count == 0 && spec.Required) throw new RecordEditException($"{Label(key)} needs at least one.");
+            foreach (var item in items)
+                if (!repo.Data.Records.ContainsKey(item) || !spec.To.Any(p => item.StartsWith(p)))
+                    throw new RecordEditException($"{item} isn't a record {Label(key).ToLowerInvariant()} can list.");
+            if (items.SequenceEqual(rec.Fields.StrList(key))) return rec.File;
+            var listPath = Path.Combine(root, rec.File);
+            var listLines = Read(listPath);
+            SetLine(listLines, key, null, "refs", items);
+            Write(listPath, listLines);
+            return rec.File;
+        }
         var v = Clean(value);
         if (v is null && spec.Required) throw new RecordEditException($"{Label(key)} can't be left empty.");
         if (v is not null && spec.Type == "markup") v = FixLinks(v);
@@ -190,6 +207,52 @@ public static partial class RecordEditor
         var full = Path.Combine(root, def.Schema.Folder, id[def.Schema.Prefix.Length..] + ".yaml");
         Write(full, lines);
         return id;
+    }
+
+    /// <summary>
+    /// Makes a record of the same type as another (a new Origin or History), starting from that one's
+    /// values, as a new subspecies starts from its default: its name is the one given, and its prose,
+    /// questions and features start empty. Returns its ID.
+    /// </summary>
+    public static string NewLike(string root, string fromId, string name)
+    {
+        var repo = SourceRepo.Load(root);
+        if (!repo.Data.TryGet(fromId, out var from)) throw new RecordEditException($"There's no record at {fromId}.");
+        var schema = from.Schema;
+        name = Clean(name) ?? throw new RecordEditException($"A new {schema.Label.TrimEnd('s').ToLowerInvariant()} needs a name.");
+        var slug = NotSlug().Replace(name.ToLowerInvariant(), "-").Trim('-');
+        if (slug.Length == 0) throw new RecordEditException("The name needs a letter or digit in it.");
+        var id = schema.Prefix + slug;
+        if (repo.Data.Records.ContainsKey(id) || File.Exists(Path.Combine(root, schema.Folder, slug + ".yaml")))
+            throw new RecordEditException($"There's already a record at {id}.");
+
+        var lines = new List<string> { $"# Made in the editor's Records tab, starting from {from.Id}'s values.", $"id: {id}" };
+        foreach (var f in schema.Fields.Where(f => f.Name is not ("id" or "features" or "belongs_to") && f.Type is not ("object" or "list")))
+        {
+            if (f.Name == "name") { SetLine(lines, "name", name, f.Type); continue; }
+            if (f.Name is "summary" or "description" or "questions" or "text")
+            {
+                if (f.Required) SetLine(lines, f.Name, "To write.", f.Type);
+                continue;
+            }
+            if (f.Type == "refs") { var items = from.Fields.StrList(f.Name); if (items.Count > 0) SetLine(lines, f.Name, null, "refs", items); continue; }
+            if (from.Get(f.Name) is { } v) SetLine(lines, f.Name, v, f.Type);
+        }
+        var full = Path.Combine(root, schema.Folder, slug + ".yaml");
+        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+        Write(full, lines);
+        return id;
+    }
+
+    /// <summary>Deletes a record that holds features (an Origin or a History), its features with it, and its own markup.</summary>
+    public static void DeleteWithFeatures(string root, string id)
+    {
+        var repo = SourceRepo.Load(root);
+        if (!repo.Data.TryGet(id, out var rec) || rec.Schema.Type is not ("origin" or "history"))
+            throw new RecordEditException($"There's no Origin or History at {id}.");
+        foreach (var fid in rec.Fields.StrList("features"))
+            if (repo.Data.TryGet(fid, out var f) && f.Get("belongs_to") == id) File.Delete(Path.Combine(root, f.File));
+        File.Delete(Path.Combine(root, rec.File));
     }
 
     /// <summary>

@@ -58,13 +58,13 @@ public static partial class Layouts
     /// <summary>The markup a record is drawn from: its own, or its type's layout.</summary>
     public static string Markup(SourceRepo repo, Record rec) => Own(repo, rec) ?? Layout(repo, rec.Schema.Type).Text;
 
-    /// <summary>The types that have a layout: species, subspecies and feature have built-in ones; any type with a saved layout too.</summary>
+    /// <summary>The types that have a layout: species, subspecies, feature, Origin and History have built-in ones; any type with a saved layout too.</summary>
     public static IEnumerable<Schema> Types(SourceRepo repo)
     {
         var saved = Directory.Exists(Path.Combine(repo.Root, Folder))
             ? Directory.GetFiles(Path.Combine(repo.Root, Folder), "*" + Extension).Select(f => Path.GetFileNameWithoutExtension(f)).ToHashSet()
             : [];
-        string[] order = ["species", "subspecies", "feature"];
+        string[] order = ["species", "subspecies", "feature", "origin", "history"];
         return repo.Data.Schemas.Values.Where(s => order.Contains(s.Type) || saved.Contains(s.Type))
             .OrderBy(s => Array.IndexOf(order, s.Type) is var i && i >= 0 ? i : 99).ThenBy(s => s.Label, StringComparer.Ordinal);
     }
@@ -193,6 +193,12 @@ public static partial class Layouts
                 output.Add(v);
                 continue;
             }
+            // A line whose every value is empty (a list item for a grant this record doesn't have) is
+            // left out, in the book and in the Records tab alike, so the entry reads as it prints.
+            var tokens = Token().Matches(line).Where(t => Find(inner, t.Groups["type"].Value) is { } o && o.Schema.Fields.Any(f => f.Name == t.Groups["field"].Value)).ToList();
+            if (tokens.Count > 0 && tokens.All(t =>
+                    string.IsNullOrWhiteSpace(Value(Find(inner, t.Groups["type"].Value)!, Find(inner, t.Groups["type"].Value)!.Schema.Fields.First(f => f.Name == t.Groups["field"].Value), drafts))))
+                continue;
             output.Add(Token().Replace(line, t =>
             {
                 if (Find(inner, t.Groups["type"].Value) is not { } owner) return t.Value;
@@ -299,6 +305,41 @@ public static partial class Layouts
             """,
         "feature" => """
             **{feature.name}.** {feature.text}
+            """,
+        // An Origin or a History (Matt, 2026-12-28): its headline, its prose, what it gives, its
+        // features, and the questions for the DM that close every entry.
+        "origin" => """
+            ## {origin.name}
+
+            {origin.description}
+
+            - **Attribute:** +1 to one of {origin.attributes}
+            - **Languages at rank 1:** {origin.starting_languages}
+            - **Also at rank 1:** {origin.languages}
+            - **Language points:** {origin.language_points}, for {origin.language_list}
+            - **Beyond the list:** {origin.language_list_limit}
+            - **Contact:** {origin.contact}
+
+            @@entries[origin.features]
+
+            ### Questions for your DM
+
+            {origin.questions}
+            """,
+        "history" => """
+            ## {history.name}
+
+            {history.description}
+
+            - **Skill points:** {history.skill_points}, for {history.skill_list} and the languages you know
+            - **Starting money:** {history.money}
+            - **Equipment:** {history.gear}
+
+            @@entries[history.features]
+
+            ### Questions for your DM
+
+            {history.questions}
             """,
         _ => FromSchema(schema),
     };

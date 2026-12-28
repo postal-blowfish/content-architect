@@ -161,7 +161,7 @@ public static partial class Checker
     static void CheckScores(SourceRepo repo, DiagnosticBag d)
     {
         var data = repo.Data;
-        if (!data.OfType("subspecies").Any()) return;
+        if (!data.OfType("subspecies").Any() && !BackgroundScorer.Types.Any(t => data.OfType(t).Any())) return;
         var rates = Valuation.Load(data, out var problem);
         if (rates is null)
         {
@@ -177,6 +177,21 @@ public static partial class Checker
                 if (p.Severity == "error") d.Error(file, 0, message);
                 else if (p.Severity == "warning") d.Warn(file, 0, message);
                 else d.Info(file, 0, message);
+            }
+        }
+        // Origins and Histories, each against its own budget (Matt, 2026-12-27).
+        if (rates.BackgroundProblem is { } bp) d.Warn(Valuation.RecordOf(data)?.File ?? "data/valuations/", 0, bp);
+        foreach (var t in BackgroundScorer.Types.Where(t => data.OfType(t).Any()))
+            if ((t == "origin" ? (object?)rates.Origin : rates.History) is null)
+                d.Warn(Valuation.RecordOf(data)?.File ?? "data/valuations/", 0, $"The valuation has no {t} rates, so the {data.Schemas[t].Label} aren't scored.");
+        foreach (var card in BackgroundScorer.All(data, rates))
+        {
+            var file = data.Records[card.Id].File;
+            foreach (var p in card.Problems.Where(p => p.Severity != "info"))
+            {
+                var message = $"{card.Name} ({card.Id}): {p.Message}";
+                if (p.Severity == "error") d.Error(file, 0, message);
+                else d.Warn(file, 0, message);
             }
         }
     }

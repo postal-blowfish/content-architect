@@ -99,3 +99,73 @@ fields:
           flight_limited: { type: int, required: true }
           burrow: { type: int, required: true }
           flight: { type: int, required: true }
+  origin:
+    type: object
+    note: >
+      The rates for an Origin (Matt, 2026-12-27). Common and Ancestral at rank 1 are free; a
+      contact from home is free unless it's an important one.
+    fields:
+      target: { type: int, required: true, note: The budget every Origin aims for. }
+      tolerance: { type: int, required: true }
+      starting_languages:
+        type: object
+        required: true
+        fields:
+          Common and Ancestral: { type: int, required: true }
+          Ancestral only: { type: int, required: true }
+      granted_language: { type: int, required: true, note: Each language it grants at rank 1. }
+      language_point: { type: int, required: true, note: Each skill point for languages. }
+      exclusive_language: { type: int, required: true, note: Each exclusive language on its list. }
+      open_list:
+        type: object
+        required: true
+        fields:
+          none: { type: int, required: true }
+          limited: { type: int, required: true }
+          unlimited: { type: int, required: true }
+      attribute: { type: int, required: true, note: The +1 to one of two attributes. }
+      contact:
+        type: object
+        required: true
+        fields:
+          ordinary: { type: int, required: true }
+          important: { type: int, required: true }
+  history:
+    type: object
+    note: >
+      The rates for a History (Matt, 2026-12-27). Four skill points and four skills on the list
+      are free, and the languages the character knows are always on it, uncounted.
+    fields:
+      target: { type: int, required: true, note: The budget every History aims for. }
+      tolerance: { type: int, required: true }
+      skill_points:
+        type: object
+        required: true
+        fields:
+          points: { type: int, required: true }
+          per: { type: int, required: true }
+          above: { type: int, required: true }
+      skill_list:
+        type: object
+        required: true
+        fields:
+          points: { type: int, required: true }
+          per: { type: int, required: true }
+          above: { type: int, required: true }
+      exclusive_language: { type: int, required: true, note: Each exclusive language on its list. }
+      money:
+        type: object
+        required: true
+        fields:
+          1d10 + 20: { type: int, required: true }
+          1d10 + 2d4 × 10: { type: int, required: true }
+          1d10 + 2d6 × 10: { type: int, required: true }
+          1d10 + 2d8 × 10: { type: int, required: true }
+          1d10 + 2d10 × 10: { type: int, required: true }
+      weapon_or_armor:
+        type: object
+        required: true
+        fields:
+          none: { type: int, required: true }
+          brutal weapon: { type: int, required: true }
+          heavy armor: { type: int, required: true }

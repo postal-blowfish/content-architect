@@ -1,0 +1,18 @@
+# Highborn Origin. Drafted with Matt (2026-12-27, design notes); the wording is a draft.
+id: origin.highborn
+name: Highborn
+summary: You were born to a family of standing.
+starting_languages: Common and Ancestral
+languages:
+  - skill.court-language
+attributes:
+  - attr.logic
+  - attr.empathy
+contact: A relative with standing at court.
+contact_kind: important
+questions: |-
+  - What is your family known for, and why did you leave its house?
+  - Who is your relative at court, and what do they expect of you?
+  - Which family is your family's rival?
+features:
+  - feature.name-and-station

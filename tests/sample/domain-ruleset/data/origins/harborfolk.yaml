@@ -1,0 +1,22 @@
+# Harborfolk Origin. Drafted with Matt (2026-12-27, design notes); the wording is a draft.
+id: origin.harborfolk
+name: Harborfolk
+summary: You grew up on the docks of a port.
+starting_languages: Common and Ancestral
+language_points: 2
+language_list:
+  - skill.common
+  - skill.ancestral
+  - skill.silandra
+language_list_open: limited
+language_list_limit: "any maritime language: one from a culture that lives on or near the sea"
+attributes:
+  - attr.physique
+  - attr.attention
+contact: Someone from the docks back home.
+contact_kind: ordinary
+questions: |-
+  - Which port was home, and why did you leave it?
+  - Who is your contact from home, and what are they to you?
+features:
+  - feature.dock-talk

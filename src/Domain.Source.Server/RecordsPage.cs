@@ -123,10 +123,20 @@ public static class RecordsPage
   .tokens code:hover { text-decoration: underline; }
   .tokens small { color: #8a7b58; }
   .side-text { padding: 0.6rem 0.9rem; font-size: 0.85rem; color: #4a3f2f; }
+  /* The record-type selector at the top of the list (Matt, 2026-12-28): species, Origins, Histories. */
+  #type-head { gap: 0.4rem; }
+  #list #new-record { width: auto; flex: none; display: inline-block; padding: 0.1rem 0.5rem; font-size: 0.75rem; text-transform: none; letter-spacing: 0; }
+  #list #new-record[hidden] { display: none; }
+  #record-type { width: auto; flex: 1; min-width: 0; font: 600 0.8rem system-ui, sans-serif; text-transform: none; letter-spacing: 0; padding: 0.1rem 0.3rem; color: #4a3f2f; }
+  /* A list field (an Origin's languages, a History's skills): every record it can name, ticked or not. */
+  .ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.1rem 0.6rem; border: 1px solid #e0d5b8; border-radius: 4px; padding: 0.3rem 0.5rem; background: #fff; }
+  .ticks label { font-size: 0.82rem; color: #221c12; display: flex; gap: 0.3rem; align-items: center; cursor: pointer; }
+  .ticks input { width: auto; margin: 0; }
+  .ticks .group { grid-column: 1 / -1; font-size: 0.7rem; color: #8a7b58; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 0.2rem; }
 </style>
 </head>
 <body>
-<nav id="list" class="panel"><div class="panel-head">Species</div><ul id="species-list"></ul>
+<nav id="list" class="panel"><div class="panel-head" id="type-head"><select id="record-type" title="The kind of record the list shows"><option value="species">Species</option></select><button class="small" id="new-record" hidden title="A new one, starting from the values of the one open">New&hellip;</button></div><ul id="species-list"></ul>
   <div class="panel-head">Layouts</div><ul id="layout-list"></ul>
   <div class="panel-head">Glossary <button class="small" id="new-branch" title="A new branch of linkable terms, like bonus">New branch&hellip;</button></div><ul id="branch-list"></ul></nav>
 <div class="handle v" id="handle-left" title="Drag to resize"></div>
@@ -153,6 +163,8 @@ public static class RecordsPage
   var view = null, current = null, saved = null, liveTimer = null, glossary = null, branch = null;
   // The builder: which view the middle shows (record, layout or branch), the records whose markup the panel can show, and the one it shows.
   var mode = null, parts = [], markupId = null, layoutView = null, entryTimer = null;
+  // The kind of record the list shows (species, origin, history), kept for next time.
+  var recordType = (function () { try { return localStorage.getItem('records.type') || 'species'; } catch (e) { return 'species'; } })();
 
   function el(tag, props, kids) {
     var e = document.createElement(tag);
@@ -170,11 +182,42 @@ public static class RecordsPage
   }
   function label(key) { return key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' '); }
   var labels = { skill_points: 'Skill points', feature_points: 'Feature budget', vision_range: 'Vision range', vision_type: 'Vision type',
-    skills: 'Skill list (count)', attribute: 'Attribute (+1)', stamina: 'Stamina', mana: 'Mana', faith: 'Faith' };
+    skills: 'Skill list (count)', attribute: 'Attribute (+1)', stamina: 'Stamina', mana: 'Mana', faith: 'Faith',
+    attributes: 'Attribute (+1 to one of)', languages: 'Also at rank 1', language_points: 'Language points', language_list: 'Language list',
+    language_list_open: 'Open beyond the list', language_list_limit: 'Beyond the list (as the book says it)', contact_kind: 'Contact is',
+    starting_languages: 'Languages at rank 1', skill_list: 'Skill list', weapon_or_armor: 'Brutal weapon or heavy armor', questions: 'Questions for your DM' };
   var choiceNames = { flight_limited_half: 'limited flight, half speed', flight_limited: 'limited flight, full speed', walk: 'walk (half-speed swim and climb)' };
 
-  // ---- the species list ----
+  // ---- the record-type selector: species, Origins, Histories ----
+  function loadTypes() {
+    return getJson('/api/records/types').then(function (types) {
+      var sel = $('record-type');
+      sel.innerHTML = '';
+      types.forEach(function (t) { sel.appendChild(el('option', { value: t.type, textContent: t.label })); });
+      if (!types.some(function (t) { return t.type === recordType; })) recordType = 'species';
+      sel.value = recordType;
+    }).catch(function () {});
+  }
+  $('record-type').addEventListener('change', function () {
+    recordType = this.value;
+    try { localStorage.setItem('records.type', recordType); } catch (e) {}
+    loadList().then(function (d) {
+      // Open the first of the kind picked, unless one of that kind is open already.
+      if (recordType === 'species') { var s = d.species[0] && d.species[0].subspecies[0]; if (s && !(view && !view.kind)) open(s.id); }
+      else if (d.records && d.records[0] && !(view && view.kind === 'background' && view.type === recordType)) openRecord(d.records[0].id);
+    });
+  });
+  $('new-record').addEventListener('click', function () {
+    var from = view && view.kind === 'background' && view.type === recordType ? view.id : null;
+    if (!from) { status('Open one first: a new one starts from its values.'); return; }
+    var n = prompt('Name of the new ' + (recordType === 'origin' ? 'Origin' : 'History') + ' (it starts with ' + view.form.name + '\u2019s values; its prose, questions and features start empty):');
+    if (n && n.trim()) post('/api/records/new-like', { from: from, name: n }).then(function (r) { status(r.message); openRecord(r.ids[0]); }).catch(function (e) { status(e.message); });
+  });
+
+  // ---- the list: species with their subspecies, or the Origins or Histories ----
   function loadList() {
+    $('new-record').hidden = recordType === 'species';
+    if (recordType !== 'species') return loadRecords();
     return getJson('/api/records/species').then(function (d) {
       var ul = $('species-list');
       ul.innerHTML = '';
@@ -334,9 +377,68 @@ public static class RecordsPage
       '. Link one from a description by typing @ and its name. Each change saves when you leave the box; a change to the name or symbol shows in every link.' }));
   }
 
+  function loadRecords() {
+    return getJson('/api/records/list?type=' + encodeURIComponent(recordType)).then(function (d) {
+      var ul = $('species-list');
+      ul.innerHTML = '';
+      if (d.problem) ul.appendChild(el('li', {}, [el('div', { className: 'empty', textContent: d.problem })]));
+      loadBranches();
+      loadLayouts();
+      var li = el('li', {}, [el('b', { textContent: d.label + (d.target != null ? ' \u00b7 budget ' + d.target : '') })]);
+      d.records.forEach(function (r) {
+        var cls = r.errors ? 'badge err' : (r.drift != null && Math.abs(r.drift) > d.tolerance ? 'badge off' : 'badge');
+        li.appendChild(el('button', { className: current === r.id ? 'on' : '', title: r.id, onclick: function () { openRecord(r.id); } },
+          [el('span', { textContent: r.name }), r.total == null ? null : el('span', { className: cls, textContent: r.total + '' })]));
+      });
+      if (!d.records.length) li.appendChild(el('div', { className: 'empty', textContent: 'None yet.' }));
+      ul.appendChild(li);
+      return d;
+    });
+  }
+
+  // ---- one Origin or History: its values, its features, its score (Matt, 2026-12-28) ----
+  function openRecord(id, keepScroll) {
+    var y = $('score').scrollTop;
+    current = id; branch = null; addresses = null; layoutView = null;
+    try { localStorage.setItem('records.current', id); } catch (e) {}
+    return getJson('/api/records/record?id=' + encodeURIComponent(id)).then(function (v) {
+      v.kind = 'background'; v.id = v.form.id; v.type = v.form.type;
+      if (recordType !== v.type) { recordType = v.type; $('record-type').value = v.type; try { localStorage.setItem('records.type', v.type); } catch (e) {} }
+      view = v;
+      renderRecord();
+      if (keepScroll) $('score').scrollTop = y;
+      loadList();
+    }).catch(function (e) { status(e.message); });
+  }
+  /** Opens the record that's open again, from the files: a subspecies, or an Origin or History. */
+  function reopen() { return view && view.kind === 'background' ? openRecord(current, true) : open(current, true); }
+
+  function renderRecord() {
+    var v = view;
+    setMode('record');
+    var body = $('side-body');
+    var kind = v.type === 'origin' ? 'Origin' : 'History';
+    $('form-title').textContent = kind + ': ' + v.form.name;
+    status(v.problem || '');
+    body.appendChild(el('section', { className: 'card' }, [
+      el('h2', {}, [v.form.name, el('span', { className: 'head-tools' }, [el('small', { textContent: kind + ' \u00b7 ' + v.form.file }),
+        el('button', { className: 'small danger', textContent: 'Delete', title: 'Delete this ' + kind + ' and its features', onclick: function () {
+          if (!confirm('Delete the ' + kind + ' ' + v.form.name + ' and its ' + v.features.length + ' feature(s)? Their files go too.')) return;
+          post('/api/records/delete-record', { id: v.id }).then(function (r) {
+            status(r.message); current = null; view = null;
+            loadList().then(function (d) { if (d.records && d.records[0]) openRecord(d.records[0].id); else { setMode('record'); $('form-title').textContent = 'None yet'; } });
+          }).catch(function (e) { status(e.message); });
+        } })])]),
+      fields(v.form)].concat(featureList('Features', v.id, v.features, null))));
+    saved = v.score;
+    drawScore(v.score, false);
+    loadParts(true).then(function () { drawEntry(true); });
+  }
+
   // ---- one subspecies: its species stub, its own stub, their features ----
   function open(id, keepScroll) {
     var y = $('score').scrollTop;
+    if (recordType !== 'species') { recordType = 'species'; $('record-type').value = 'species'; try { localStorage.setItem('records.type', 'species'); } catch (e) {} }
     current = id; branch = null; addresses = null; layoutView = null;
     try { localStorage.setItem('records.current', id); } catch (e) {}
     return getJson('/api/records/view?sub=' + encodeURIComponent(id)).then(function (v) {
@@ -391,6 +493,32 @@ public static class RecordsPage
       box.addEventListener('input', live);
       box.addEventListener('change', function () { save(box, cmsg); });
       return el('div', { className: 'field' }, [el('label', { textContent: labels[f.key] || label(f.key), title: f.note || '' }), row, cmsg]);
+    } else if (f.type === 'refs') {
+      // A list (an Origin's languages, a History's skill list): a tick for each record it can name.
+      // The ticked ones' IDs sit in a hidden box, so the score and the entry follow them as you tick,
+      // and the list saves at each tick. A language field offers only languages.
+      var hidden = el('input', { type: 'hidden', value: f.value || '' });
+      var chosen = function () { return hidden.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean); };
+      var options = /language/.test(f.key) ? f.options.filter(function (o) { return o.group === 'language'; }) : f.options;
+      var grid = el('div', { className: 'ticks' });
+      var lastGroup;
+      options.forEach(function (o) {
+        var g = o.group === 'language' ? 'Languages' : null;
+        if (options.some(function (x) { return x.group === 'language'; }) && options.some(function (x) { return x.group !== 'language'; }) && g !== lastGroup && g) grid.appendChild(el('div', { className: 'group', textContent: g }));
+        lastGroup = g;
+        var tick = el('input', { type: 'checkbox', checked: chosen().indexOf(o.id) >= 0 });
+        tick.addEventListener('change', function () {
+          var now = chosen().filter(function (x) { return x !== o.id; });
+          if (tick.checked) now.push(o.id);
+          hidden.value = now.join(', ');
+          live();
+          save(hidden, rmsg);
+        });
+        grid.appendChild(el('label', { title: o.id }, [tick, o.name]));
+      });
+      hidden.dataset.rec = rec; hidden.dataset.key = f.key; hidden.dataset.saved = f.value || '';
+      var rmsg = el('div', { className: 'msg' });
+      return el('div', { className: 'field wide' }, [el('label', { textContent: labels[f.key] || label(f.key), title: f.note || '' }), hidden, grid, rmsg]);
     } else if (f.type === 'text' || f.type === 'markup') {
       box = el('textarea', { value: f.value || '', rows: f.type === 'markup' ? 4 : 2, placeholder: f.type === 'markup' ? 'Prose for the book; type @ to link a term' : '' });
       if (f.type === 'markup') withLinks(box, null, null);
@@ -432,14 +560,14 @@ public static class RecordsPage
     });
     var msg = el('div', { className: 'msg' });
     [name, pts, text].forEach(function (b) { b.addEventListener('input', live); b.addEventListener('change', function () { save(b, msg); }); });
-    var other = inSpecies ? view.subspecies.id : view.species.id;
+    var other = inSpecies == null ? null : inSpecies ? view.subspecies.id : view.species.id;
     withLinks(text, null, null);
     return el('div', { className: 'feature' }, [
       name, pts, text,
       el('div', { className: 'tools' }, [msg,
         el('button', { className: 'small', textContent: '\u2191', title: 'Move up', onclick: function () { act('/api/records/feature/reorder', { id: f.id, by: '-1' }); } }),
         el('button', { className: 'small', textContent: '\u2193', title: 'Move down', onclick: function () { act('/api/records/feature/reorder', { id: f.id, by: '1' }); } }),
-        el('button', { className: 'small', textContent: inSpecies ? 'Move to subspecies' : 'Move to species',
+        other == null ? null : el('button', { className: 'small', textContent: inSpecies ? 'Move to subspecies' : 'Move to species',
           title: inSpecies ? 'Make it part of this subspecies (' + view.subspecies.name + ')' : 'Make it part of the species, shared by every subspecies',
           onclick: function () { act('/api/records/feature/move', { id: f.id, owner: other }); } }),
         el('button', { className: 'small danger', textContent: 'Delete', onclick: function () {
@@ -472,7 +600,7 @@ public static class RecordsPage
       el('button', { className: 'small go', textContent: 'Add feature', onclick: function () {
         if (!name.value.trim()) { msg.textContent = 'A feature needs a name.'; name.focus(); return; }
         post('/api/records/feature/new', { owner: owner, name: name.value, points: pts.value, text: text.value })
-          .then(function (r) { dropDraft(draft); status(r.message); open(current, true); })
+          .then(function (r) { dropDraft(draft); status(r.message); reopen(); })
           .catch(function (e) { msg.textContent = e.message; });
       } })])]);
     holder.appendChild(box);
@@ -481,7 +609,7 @@ public static class RecordsPage
 
   function act(url, body) {
     status('Saving\u2026');
-    return post(url, body).then(function (r) { status(r.message); return open(current, true); }).catch(function (e) { status(e.message); });
+    return post(url, body).then(function (r) { status(r.message); return reopen(); }).catch(function (e) { status(e.message); });
   }
 
   // ---- links in a description: the @ picker, and the description drawn with its symbols ----
@@ -630,10 +758,12 @@ public static class RecordsPage
     if (!c) { b.appendChild(el('div', { className: 'empty', style: 'padding-top:0.8rem', textContent: view && view.problem || 'No score.' })); return; }
     var off = Math.abs(c.drift) > c.tolerance;
     b.appendChild(el('div', { className: 'total' + (off ? ' off' : '') }, [el('b', { textContent: c.total + '' }), el('span', { textContent: 'of ' + c.target + (c.drift ? ' (' + (c.drift > 0 ? '+' : '') + c.drift + ')' : '') })]));
-    b.appendChild(el('div', { className: 'split', textContent: 'Stats ' + c.stats + ' \u00b7 features ' + (c.usesBudget ? c.budget + ' (budget, none entered yet)' : c.featurePoints + ' of a budget of ' + c.budget) }));
+    b.appendChild(el('div', { className: 'split', textContent: c.kind === 'background'
+      ? 'Grants ' + c.stats + ' \u00b7 features ' + c.featurePoints + ' \u00b7 every ' + (c.type === 'origin' ? 'Origin' : 'History') + ' aims for ' + c.target
+      : 'Stats ' + c.stats + ' \u00b7 features ' + (c.usesBudget ? c.budget + ' (budget, none entered yet)' : c.featurePoints + ' of a budget of ' + c.budget) }));
     if (draft) b.appendChild(el('div', { className: 'draft', textContent: 'Showing what you\u2019re typing; it saves when you leave the field.' }));
     var t = el('table');
-    t.appendChild(el('tr', { className: 'head' }, [el('td', { textContent: 'Stats', colSpan: 2 }), el('td', { textContent: c.stats + '' })]));
+    t.appendChild(el('tr', { className: 'head' }, [el('td', { textContent: c.kind === 'background' ? 'Grants' : 'Stats', colSpan: 2 }), el('td', { textContent: c.stats + '' })]));
     var before = {};
     (saved && saved.lines || []).forEach(function (l) { before[l.label] = l.points; });
     c.lines.forEach(function (l) {
@@ -642,7 +772,7 @@ public static class RecordsPage
     t.appendChild(el('tr', { className: 'head' }, [el('td', { textContent: 'Features', colSpan: 2 }), el('td', { textContent: (c.usesBudget ? c.budget : c.featurePoints) + '' })]));
     if (c.usesBudget) t.appendChild(el('tr', {}, [el('td', { textContent: 'Budget', colSpan: 2 }), el('td', { textContent: c.budget + '' })]));
     c.features.forEach(function (f) {
-      t.appendChild(el('tr', {}, [el('td', { textContent: f.name }), el('td', { className: 'v', textContent: f.inSpecies ? 'species' : 'subspecies' }), el('td', { textContent: f.points + '' })]));
+      t.appendChild(el('tr', {}, [el('td', { textContent: f.name }), el('td', { className: 'v', textContent: c.kind === 'background' ? '' : f.inSpecies ? 'species' : 'subspecies' }), el('td', { textContent: f.points + '' })]));
     });
     var det = el('details', { open: scoreOpen() }, [el('summary', { textContent: 'Breakdown' }), t]);
     det.addEventListener('toggle', function () { try { localStorage.setItem('records.scoreOpen', det.open ? '1' : '0'); } catch (e) {} });
@@ -663,12 +793,14 @@ public static class RecordsPage
     $('markup-msg').textContent = '';
   }
 
+  /** The record whose entry the middle draws: an Origin or History itself, or a subspecies' species. */
+  function entryId() { return view.kind === 'background' ? view.id : view.species.id; }
   // The entry drawn in the middle: the record's species (or the layout's example), with whatever is
   // typed and not saved yet, in the fields and in the markup.
   function drawEntry(now) {
     clearTimeout(entryTimer);
     entryTimer = setTimeout(function () {
-      var id = mode === 'layout' ? layoutView && layoutView.example : mode === 'record' && view ? view.species.id : null;
+      var id = mode === 'layout' ? layoutView && layoutView.example : mode === 'record' && view ? entryId() : null;
       if (!id) { if (mode === 'layout') paint('<p style="font: 14px system-ui; color: #6b5d3d; padding: 1rem">There\u2019s no record of this type yet to show the layout with.</p>'); return; }
       var mk = $('markup'), body = { id: id, values: mode === 'record' ? overlay() : null };
       if (mode === 'layout') {
@@ -689,7 +821,7 @@ public static class RecordsPage
   // The records the entry draws (the species, its subspecies, their features), any of whose markup the panel shows.
   function loadParts(keep) {
     if (!view) return Promise.resolve();
-    return getJson('/api/records/markup?id=' + encodeURIComponent(view.species.id)).then(function (list) {
+    return getJson('/api/records/markup?id=' + encodeURIComponent(entryId())).then(function (list) {
       parts = list;
       if (!(keep && list.some(function (p) { return p.id === markupId; }))) markupId = list.length ? list[0].id : null;
       $('markup-label').textContent = 'Markup of';
@@ -876,6 +1008,7 @@ public static class RecordsPage
   // glossary entry's branch. Returns false when the record has no form here.
   window.recordsOpen = function (id, type) {
     if (/^subspecies\./.test(id || '')) { open(id); return true; }
+    if (/^(origin|history)\./.test(id || '')) { openRecord(id); return true; }
     if (/^species\./.test(id || '')) { open('subspecies.' + id.slice(8)); return true; }
     if (type && !glossary) { loadBranches().then(function () { window.recordsOpen(id, type); }); return true; }
     if (type && glossary && (glossary.branches || []).some(function (b) { return b.type === type; })) { openBranch(type); return true; }
@@ -885,12 +1018,14 @@ public static class RecordsPage
     var mk = $('markup');
     if (mk.value !== mk.dataset.saved) return;   // something typed in the markup and not saved yet stays
     if (mode === 'layout' && layoutView) openLayout(layoutView.type);
-    else if (current && !overlay()) open(current, true);
+    else if (current && !overlay()) reopen();
     else if (branch) openBranch(branch, true);
   };
-  loadList().then(function (d) {
+  loadTypes().then(loadList).then(function (d) {
     var first = null;
     try { first = localStorage.getItem('records.current'); } catch (e) {}
+    if (first && /^(origin|history)\./.test(first)) { openRecord(first); return; }
+    if (recordType !== 'species') { if (d.records && d.records[0]) openRecord(d.records[0].id); return; }
     var all = [];
     d.species.forEach(function (sp) { sp.subspecies.forEach(function (s) { all.push(s.id); }); });
     if (first && first.indexOf('branch:') === 0) { openBranch(first.slice(7)); return; }

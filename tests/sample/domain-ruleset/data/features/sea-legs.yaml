@@ -1,0 +1,7 @@
+# Sailor History feature. Drafted with Matt (2026-12-27, design notes); the wording is a draft.
+id: feature.sea-legs
+name: Sea Legs
+points: 3
+belongs_to: history.sailor
+text: |-
+  You gain a rank 1 @[skill.athletics] perk for climbing and balance, and you're never lost at sea.

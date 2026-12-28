@@ -1,0 +1,20 @@
+# Sailor History. Drafted with Matt (2026-12-27, design notes); the wording is a draft.
+id: history.sailor
+name: Sailor
+summary: You worked the decks of a ship.
+skill_points: 5
+skill_list:
+  - skill.athletics
+  - skill.perception
+  - skill.endurance
+  - skill.animal-handling
+  - skill.sneak
+  - skill.silandra
+money: "1d10 + 2d6 × 10"
+gear: |-
+  Rope, a knife, a sea chest and weatherproof clothes.
+weapon_or_armor: none
+questions: |-
+  - Which ship did you serve on, and why did you leave it?
+features:
+  - feature.sea-legs

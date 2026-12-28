@@ -2,8 +2,8 @@
 
 Was Milestone 3 until 2026-12-22, when Matt put the content editor first
 (docs/MILESTONE-3.md). Comes after Milestone 2, the rules data milestone
-(docs/MILESTONE-2.md), and the content editor. Slices 1 and 2 were built on 2026-12-24 and slice 3 on 2026-12-28 (see Slices
-and status); the rest is planned.
+(docs/MILESTONE-2.md), and the content editor. Slices 1 and 2 were built on 2026-12-24 and slices 3
+and 4 on 2026-12-28 (see Slices and status); the rest is planned.
 
 ## Goal
 Score every species, feature, power and class against one set of rates kept in
@@ -226,13 +226,36 @@ updates its total live before saving.
    the middle draws the species' whole entry as it prints, over the markup it comes from, which can be
    adjusted for one record and reverted to the layout. Species and subspecies have a `description`
    field (markup) for their lead-in prose and blurb, empty until written. `@@entry[...]` draws an entry
-   in the book. See Record layouts in docs/SPEC.md. Next: the background editor (Origin and History
-   record types, one editor with a switch) built the same way.
-4. **Rates editor:** a form for `data/valuations/core.yaml` that shows every species' total
+   in the book. See Record layouts in docs/SPEC.md.
+4. **Built 2026-12-28: the background editor.** Establishing a background, a player picks one Origin
+   (where they come from) and one History (what they've lived through); any Origin fits any History
+   (Matt, 2026-12-27). Both are record types in the ruleset (`schemas/origin.yaml`,
+   `schemas/history.yaml`), built like species: a layout each, ending in "Questions for your DM",
+   features of their own, and a score against their own budget (Origins 10, Histories 8, in
+   `data/valuations/core.yaml` under `origin:` and `history:`), since only Origins balance against
+   Origins and Histories against Histories.
+   - Origin rates: Common and Ancestral at rank 1 free (a primal Origin drops Common for a point
+     back); a granted language costs its rank (1); each language point 1; an exclusive language on
+     the list (Silandra) 1; a list open to a kind of language 1, to any language 2; the +1 to one of
+     two attributes 4; an important contact 1; features as priced.
+   - History rates: four skill points and four skills on the list free, each point more 1 and every
+     two skills more 1 (the languages known are always on the list, uncounted); an exclusive
+     language on it 1; money 1d10 + 20 free, then 1 per step of dice (2d4, 2d6, 2d8, 2d10, × 10);
+     a Brutal weapon or heavy armor 2, never both; features as priced.
+   - A grant of skill points is points, a short list, and for languages only, whether it's open
+     beyond the list (Matt's skill grant shape).
+   - The Records tab's list has a selector at its top (Species, Origins, Histories); an Origin or
+     History shows its entry over its markup and its fields, features and score in the side panel.
+     A list field is a set of ticks. **New…** makes one from the values of the one open.
+   - Entered: the ten Origins and the Sailor and Soldier drafts from the design notes; placeholder
+     skills and languages for the ones they name that weren't written yet.
+   - The editor reopens on the screen it was closed on: the tab, the picked item, the Format tab's
+     pick and the Records tab's record and type.
+5. **Rates editor:** a form for `data/valuations/core.yaml` that shows every species' total
    moving before the change is saved.
-5. **New species:** making a species stub and its default subspecies from the tab (the eight
+6. **New species:** making a species stub and its default subspecies from the tab (the eight
    exist, so this waits until a ninth is wanted).
-6. **Powers and classes:** once their rates are set (open questions below).
+7. **Powers and classes:** once their rates are set (open questions below).
 
 ## Open questions
 - Rates for powers and classes.

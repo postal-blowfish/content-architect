@@ -31,7 +31,7 @@ public class GlossaryBranchTests
         var root = TestRepo.Copy();
         Assert.Contains("already", Assert.Throws<RecordEditException>(() => RecordEditor.NewBranch(root, "damage", null)).Message);
         Assert.Contains("lowercase", Assert.Throws<RecordEditException>(() => RecordEditor.NewBranch(root, "Big Thing!", null)).Message);
-        Assert.Contains("domain", Assert.Throws<RecordEditException>(() => RecordEditor.NewEntry(root, "skill", "Athletics", null)).Message);
+        Assert.Contains("domain", Assert.Throws<RecordEditException>(() => RecordEditor.NewEntry(root, "damage", "Sharp", null)).Message);
         Assert.Contains("already", Assert.Throws<RecordEditException>(() => RecordEditor.NewEntry(root, "damage", "Blunt", new Dictionary<string, string?> { ["domain"] = "domain.body" })).Message);
         Assert.Contains("color like", Assert.Throws<RecordEditException>(() => RecordEditor.Set(root, "skill.endurance", "color", "zz")).Message);
     }

@@ -1,0 +1,20 @@
+# Soldier History. Drafted with Matt (2026-12-27, design notes); the wording is a draft.
+id: history.soldier
+name: Soldier
+summary: You served in an army or a company of soldiers.
+skill_points: 5
+skill_list:
+  - skill.athletics
+  - skill.endurance
+  - skill.intimidation
+  - skill.focus
+  - skill.weapon-skill
+  - skill.armor-skill
+money: "1d10 + 2d4 × 10"
+gear: |-
+  Heavy armor, a spear, a shield and a bedroll.
+weapon_or_armor: heavy armor
+questions: |-
+  - Describe the organization that gifted you the armor, and your role within it.
+features:
+  - feature.shield-wall

@@ -1,0 +1,5 @@
+# Added for the backgrounds (Matt, 2026-12-27: Influence is an Ego skill, networking). Placeholder until the skills design.
+id: skill.influence
+name: Influence
+domain: domain.ego
+summary: Networking. Placeholder summary.

@@ -1,0 +1,55 @@
+# Schema for History records: the experiences a character has had (Matt, 2026-12-27). Establishing
+# your background, a player picks one Origin and one History. A History gives skill points for a
+# short list of skills (the languages the character knows are always on it, free), starting money,
+# equipment and one strong feature. Every History is scored against the same budget
+# (data/valuations/core.yaml); Histories only have to balance against each other.
+type: history
+prefix: history.
+folder: data/histories
+label: Histories
+fields:
+  id:
+    type: id
+    required: true
+  name:
+    type: string
+    required: true
+    note: Read as a noun, so it pairs with any Origin's name (Highborn Sailor).
+  summary:
+    type: text
+    required: true
+    note: Its purpose line, one sentence for the list of Histories.
+  description:
+    type: markup
+    note: The History's prose in the book, under its name. In the inline markup, links and all.
+  skill_points:
+    type: int
+    required: true
+    note: Skill points for its list only (Matt, 2026-12-27). Four are free; each one more costs 1.
+  skill_list:
+    type: refs
+    to: skill.
+    note: >
+      The skills those points can go to, besides the languages the character knows (always on the
+      list, never counted). Four are free; every two more cost 1, and an exclusive language costs 1.
+  money:
+    type: choice
+    values: [1d10 + 20, 1d10 + 2d4 × 10, 1d10 + 2d6 × 10, 1d10 + 2d8 × 10, 1d10 + 2d10 × 10]
+    required: true
+    note: Starting money, in dollars. 1d10 + 20 costs nothing; each step of the dice above it costs 1.
+  gear:
+    type: markup
+    note: The equipment it starts with, mostly the tools of its trade.
+  weapon_or_armor:
+    type: choice
+    values: [none, brutal weapon, heavy armor]
+    note: >
+      Equipment is free, but a Brutal weapon or heavy armor costs 2, and a History never gives both
+      (Matt, 2026-12-27). Armor that expensive comes with loyalty to whoever gave it.
+  questions:
+    type: markup
+    note: The questions for the DM that close its entry, a list in the inline markup.
+  features:
+    type: refs
+    to: feature.
+    note: Its feature (usually one strong one), priced on the feature.

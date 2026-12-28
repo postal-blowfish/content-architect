@@ -110,7 +110,7 @@ public class LayoutTests
         var first = repo.Data.OfType("species").First();
         Assert.Equal(first.Id, Layouts.Examples(repo.Data, "species").First().Id);
         Assert.Equal("subspecies." + first.Slug, Layouts.Examples(repo.Data, "subspecies").First().Id);
-        Assert.Equal(["species", "subspecies", "feature"], Layouts.Types(repo).Select(s => s.Type));
+        Assert.Equal(["species", "subspecies", "feature", "origin", "history"], Layouts.Types(repo).Select(s => s.Type));
 
         // A type with no layout of its own: its name as a header, its prose, a line per value.
         var power = Layouts.BuiltIn(repo.Data.Schemas["power"]);

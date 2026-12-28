@@ -1,0 +1,7 @@
+# Wildborn Origin feature. Drafted with Matt (2026-12-27, design notes); the wording is a draft.
+id: feature.hermits-welcome
+name: "Hermit's Welcome"
+points: 1
+belongs_to: origin.wildborn
+text: |-
+  You gain a +2 @[bonus.history] on social checks with hermits, druids and others who live apart.

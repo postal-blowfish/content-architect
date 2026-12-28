@@ -1,0 +1,7 @@
+# Soldier History feature. Drafted with Matt (2026-12-27, design notes); the wording is a draft.
+id: feature.shield-wall
+name: Shield Wall
+points: 3
+belongs_to: history.soldier
+text: |-
+  While you're next to an ally, you and that ally each gain a +2 @[bonus.history] on defenses against physical attacks.

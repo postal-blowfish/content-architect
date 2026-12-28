@@ -1,0 +1,73 @@
+# Schema for Origin records: where a character comes from (Matt, 2026-12-27). Establishing your
+# background, a player picks one Origin and one History; any Origin fits any History ("a Highborn
+# Sailor"). An Origin gives its languages, a +1 to one of two attributes, a small social boon or
+# two (its features) and a contact from home. Its grants are optional: a player can drop a language
+# they don't want. Every Origin is scored against the same budget (data/valuations/core.yaml).
+type: origin
+prefix: origin.
+folder: data/origins
+label: Origins
+fields:
+  id:
+    type: id
+    required: true
+  name:
+    type: string
+    required: true
+    note: Read as a descriptor, so it pairs with any History's name (Highborn Sailor).
+  summary:
+    type: text
+    required: true
+    note: Its purpose line, one sentence for the list of Origins.
+  description:
+    type: markup
+    note: The Origin's prose in the book, under its name. In the inline markup, links and all.
+  starting_languages:
+    type: choice
+    values: [Common and Ancestral, Ancestral only]
+    required: true
+    note: >
+      The languages every character from it speaks at rank 1, free. A primal Origin drops Common
+      and gets a point back (Matt, 2026-12-27).
+  languages:
+    type: refs
+    to: skill.
+    note: More languages it grants at rank 1, before any skill points; each costs its rank (1).
+  language_points:
+    type: int
+    note: Skill points it gives for languages only, each worth a point.
+  language_list:
+    type: refs
+    to: skill.
+    note: >
+      The languages those points can go to. Common and Ancestral cost nothing here; an exclusive
+      language (Silandra) costs a point.
+  language_list_open:
+    type: choice
+    values: [none, limited, unlimited]
+    note: >
+      Whether the points can also go to languages off the list: limited to a kind (maritime
+      languages) costs 1, any language costs 2.
+  language_list_limit:
+    type: text
+    note: What the points can go to beyond the list, as the book says it (any maritime language).
+  attributes:
+    type: refs
+    to: attr.
+    note: The two attributes the player picks between for its +1 (every Origin gives one, for 4 points).
+  contact:
+    type: text
+    note: Who the contact from home is, in a few words. The player describes them to the DM.
+  contact_kind:
+    type: choice
+    values: [ordinary, important]
+    note: An ordinary contact is free; an important or powerful one costs 1.
+  questions:
+    type: markup
+    note: >
+      The questions for the DM that close its entry (Matt, 2026-12-27: "Handles for the DM"), a
+      list in the inline markup.
+  features:
+    type: refs
+    to: feature.
+    note: Its features, each priced on the feature. Each names this Origin in its belongs_to.

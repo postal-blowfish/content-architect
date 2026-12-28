@@ -1,0 +1,4 @@
+# Placeholder (Matt, 2026-12-27): weapon skills will be specific to equipment and addressed by category; the player picks a weapon by picking a skill.
+id: skill.weapon-skill
+name: a weapon skill
+summary: Placeholder until weapon skills are written.

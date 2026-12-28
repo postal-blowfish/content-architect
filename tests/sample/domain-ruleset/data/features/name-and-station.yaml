@@ -1,0 +1,7 @@
+# Highborn Origin feature. Drafted with Matt (2026-12-27, design notes); the wording is a draft.
+id: feature.name-and-station
+name: Name and Station
+points: 4
+belongs_to: origin.highborn
+text: |-
+  You can invoke your family's name to get an audience with an official or a noble within a number of hours equal to 6 minus your ranks in @[skill.influence]. Your first social check with nobility starts one progress step ahead, and you gain a +2 @[bonus.history] on checks to establish your authority in social situations.

@@ -1,0 +1,7 @@
+# Wildborn Origin feature. Drafted with Matt (2026-12-27, design notes); the wording is a draft.
+id: feature.kin-of-the-wild
+name: Kin of the Wild
+points: 3
+belongs_to: origin.wildborn
+text: |-
+  You gain a +2 @[bonus.history] on @[skill.animal-handling] checks with wild animals, taming included. Wild animals you haven't provoked meet you as neutral.

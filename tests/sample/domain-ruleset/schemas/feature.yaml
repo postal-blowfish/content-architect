@@ -1,4 +1,4 @@
-# Schema for feature records: a species, subspecies or class feature. Its value is typed in
+# Schema for feature records: a species, subspecies, class, Origin or History feature. Its value is typed in
 # by hand (Matt, 2026-12-24: name, description and value, all entered directly; no value is
 # worked out from the text). The valuation (data/valuations/core.yaml) adds these values to a
 # species' score; it doesn't price features.
@@ -21,7 +21,7 @@ fields:
       sign, not an error (Matt, 2026-12-23).
   belongs_to:
     type: ref
-    to: [species., subspecies., class.]
+    to: [species., subspecies., class., origin., history.]
     required: true
     note: The record that lists this feature in its features field.
   summary:

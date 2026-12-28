@@ -1,0 +1,17 @@
+# Wildborn Origin. Drafted with Matt (2026-12-27, design notes); the wording is a draft.
+id: origin.wildborn
+name: Wildborn
+summary: "You grew up in the wilds, far from any town."
+starting_languages: Ancestral only
+attributes:
+  - attr.physique
+  - attr.attention
+contact: Whoever raised you.
+contact_kind: ordinary
+questions: |-
+  - Where in the wilds did you grow up, and why did you leave?
+  - Who raised you?
+features:
+  - feature.kin-of-the-wild
+  - feature.live-off-the-land
+  - feature.hermits-welcome

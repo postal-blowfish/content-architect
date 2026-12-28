@@ -23,3 +23,26 @@ species:
     flight_limited: 4
     burrow: 6
     flight: 6
+origin:
+  target: 10
+  tolerance: 1
+  starting_languages: { Common and Ancestral: 0, Ancestral only: -1 }
+  granted_language: 1
+  language_point: 1
+  exclusive_language: 1
+  open_list: { none: 0, limited: 1, unlimited: 2 }
+  attribute: 4
+  contact: { ordinary: 0, important: 1 }
+history:
+  target: 8
+  tolerance: 1
+  skill_points: { points: 1, per: 1, above: 4 }
+  skill_list: { points: 1, per: 2, above: 4 }
+  exclusive_language: 1
+  money:
+    1d10 + 20: 0
+    1d10 + 2d4 × 10: 1
+    1d10 + 2d6 × 10: 2
+    1d10 + 2d8 × 10: 3
+    1d10 + 2d10 × 10: 4
+  weapon_or_armor: { none: 0, brutal weapon: 2, heavy armor: 2 }

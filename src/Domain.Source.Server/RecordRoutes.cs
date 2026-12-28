@@ -190,6 +190,83 @@ public sealed partial class FormatServer
                 });
                 break;
             }
+            case ("GET", "/api/records/types"):
+            {
+                // The kinds of record the Records tab's selector offers (Matt, 2026-12-28): species
+                // (with their subspecies), then Origins and Histories, then any later type built the same way.
+                var schemas = Repo().Data.Schemas;
+                SendJson(res, new[] { "species" }.Concat(BackgroundScorer.Types).Where(schemas.ContainsKey)
+                    .Select(t => new { type = t, label = schemas[t].Label }));
+                break;
+            }
+            case ("GET", "/api/records/list"):
+            {
+                var data = Repo().Data;
+                var type = req.QueryString["type"] ?? "";
+                if (!BackgroundScorer.Types.Contains(type) || !data.Schemas.TryGetValue(type, out var schema)) { Fail(res, 404, $"There's no {type} list."); break; }
+                var rates = Valuation.Load(data, out var problem);
+                var cards = rates is null ? new() : BackgroundScorer.All(data, rates).ToDictionary(c => c.Id);
+                SendJson(res, new
+                {
+                    problem = problem ?? rates?.BackgroundProblem,
+                    label = schema.Label,
+                    target = type == "origin" ? rates?.Origin?.Target : rates?.History?.Target,
+                    tolerance = type == "origin" ? rates?.Origin?.Tolerance : rates?.History?.Tolerance,
+                    records = data.OfType(type).OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase).Select(r => new
+                    {
+                        id = r.Id,
+                        name = r.Name,
+                        total = cards.GetValueOrDefault(r.Id)?.Total,
+                        drift = cards.GetValueOrDefault(r.Id)?.Drift,
+                        errors = cards.GetValueOrDefault(r.Id)?.Problems.Count(p => p.Severity == "error") ?? 0,
+                    }),
+                });
+                break;
+            }
+            case ("GET", "/api/records/record"):
+            {
+                // An Origin or a History: its form, its features and its score.
+                var data = Repo().Data;
+                var id = req.QueryString["id"] ?? "";
+                if (!data.TryGet(id, out var rec) || !BackgroundScorer.Types.Contains(rec.Schema.Type)) { Fail(res, 404, $"There's no Origin or History at {id}."); break; }
+                var rates = Valuation.Load(data, out var problem);
+                SendJson(res, new
+                {
+                    problem = problem ?? rates?.BackgroundProblem,
+                    form = RecordEditor.Form(data, id),
+                    features = rec.Fields.StrList("features").Where(data.Records.ContainsKey).Select(fid => data.Records[fid]).Select(f => new
+                    {
+                        id = f.Id,
+                        name = f.Name,
+                        points = f.Get("points"),
+                        text = f.Get("text"),
+                        file = f.File,
+                        owner = rec.Id,
+                    }),
+                    score = rates is null ? null : BackgroundScorer.Score(data, rates, id),
+                });
+                break;
+            }
+            case ("POST", "/api/records/new-like"):
+            {
+                string made = "";
+                Write(res, () =>
+                {
+                    var b = Read<Dictionary<string, string?>>(req);
+                    made = RecordEditor.NewLike(root, b.GetValueOrDefault("from") ?? "", b.GetValueOrDefault("name") ?? "");
+                    return $"Made {made}";
+                }, () => [made]);
+                break;
+            }
+            case ("POST", "/api/records/delete-record"):
+                Write(res, () =>
+                {
+                    var id = Read<Dictionary<string, string?>>(req).GetValueOrDefault("id") ?? "";
+                    Layouts.Revert(root, id);
+                    RecordEditor.DeleteWithFeatures(root, id);
+                    return $"Deleted {id} and its features";
+                });
+                break;
             case ("GET", "/api/records/view"):
             {
                 var data = Repo().Data;
@@ -310,7 +387,8 @@ public sealed partial class FormatServer
                 var rates = Valuation.Load(data, out var problem);
                 if (rates is null) { Fail(res, 400, problem!); break; }
                 if (Scorer.Score(data, rates, b.Sub ?? "", b.Overlay) is { } card) SendJson(res, card);
-                else Fail(res, 404, $"There's no subspecies at {b.Sub}.");
+                else if (BackgroundScorer.Score(data, rates, b.Sub ?? "", b.Overlay) is { } bg) SendJson(res, bg);
+                else Fail(res, 404, $"There's no subspecies, Origin or History at {b.Sub}.");
                 break;
             }
             case ("POST", "/api/records/preview"):

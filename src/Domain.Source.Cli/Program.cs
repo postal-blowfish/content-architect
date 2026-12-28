@@ -17,7 +17,7 @@ const string Usage = """
       domainsrc build  [--root DIR] [--out DIR]    check, then write the HTML page and the JSON bundle
                        [--mono]                    (default out/); --mono draws the page in black and white.
                                                    A book bakes from the ruleset_version its publication.yaml names
-      domainsrc score  [--root DIR]                every species and subspecies scored against the rates in
+      domainsrc score  [--root DIR]                every species and subspecies, Origin and History scored against the rates in
                                                    data/valuations/, line by line, with any off the target flagged
       domainsrc notes  FROM [TO] [--root DIR]      patch notes between two releases: git revisions such as
                        [--title TEXT]              tags; TO defaults to the files as they are now. For a book
@@ -240,7 +240,26 @@ namespace Domain.Source.Cli
                     Console.WriteLine($"    {p.Severity}: {p.Message}");
                 }
             }
-            Console.WriteLine($"Scored against {rates.Id}: target {rates.Target}, a drift of {rates.Tolerance} is fine. {off} off the target, {errors} error(s).");
+            // The Origins and Histories, each against its own budget (Matt, 2026-12-27).
+            if (rates.BackgroundProblem is { } bp) { Console.WriteLine(bp); errors++; }
+            foreach (var card in BackgroundScorer.All(repo.Data, rates))
+            {
+                bool flagged = Math.Abs(card.Drift) > card.Tolerance;
+                if (flagged) off++;
+                Console.WriteLine($"{card.Name} ({card.Id}): {card.Total} of {card.Target}" + (flagged ? "  <-- off the target" : ""));
+                foreach (var l in card.Lines)
+                    Console.WriteLine($"    {l.Label,-22} {l.Value,-30} -> {l.Points}");
+                foreach (var f in card.Features)
+                    Console.WriteLine($"    {"Feature",-22} {f.Name,-30} -> {f.Points}");
+                foreach (var p in card.Problems)
+                {
+                    if (p.Severity == "error") errors++;
+                    Console.WriteLine($"    {p.Severity}: {p.Message}");
+                }
+            }
+            Console.WriteLine($"Scored against {rates.Id}: species target {rates.Target}, a drift of {rates.Tolerance} is fine" +
+                (rates.Origin is { } o ? $"; Origins {o.Target}" : "") + (rates.History is { } h ? $"; Histories {h.Target}" : "") +
+                $". {off} off the target, {errors} error(s).");
             return errors > 0 ? 1 : 0;
         }
 

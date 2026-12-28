@@ -34,6 +34,12 @@ public sealed class Valuation
     public required Dictionary<string, int> Movement { get; init; }
     public required int AttributeRate { get; init; }
     public required int DispositionRate { get; init; }
+    /// <summary>The Origin rates (Matt, 2026-12-27), when the valuation has them.</summary>
+    public OriginRates? Origin { get; init; }
+    /// <summary>The History rates (Matt, 2026-12-27), when the valuation has them.</summary>
+    public HistoryRates? History { get; init; }
+    /// <summary>Why the Origin or History rates couldn't be read, when they're there but broken.</summary>
+    public string? BackgroundProblem { get; init; }
 
     /// <summary>The valuation record the scores use: valuation.core, else the first one there is.</summary>
     public static Record? RecordOf(DataStore data) =>
@@ -53,6 +59,19 @@ public sealed class Valuation
         {
             var f = rec.Fields;
             var s = f.Map("species") ?? throw new FormatException("it has no species rates");
+            OriginRates? origin = null;
+            HistoryRates? history = null;
+            string? backgroundProblem = null;
+            try
+            {
+                if (f.Map("origin") is { } o)
+                    origin = new OriginRates(Int(o, "target"), Int(o, "tolerance"), Ints(Sub(o, "starting_languages")), Int(o, "granted_language"),
+                        Int(o, "language_point"), Int(o, "exclusive_language"), Ints(Sub(o, "open_list")), Int(o, "attribute"), Ints(Sub(o, "contact")));
+                if (f.Map("history") is { } h)
+                    history = new HistoryRates(Int(h, "target"), Int(h, "tolerance"), Step(h, "skill_points"), Step(h, "skill_list"),
+                        Int(h, "exclusive_language"), Ints(Sub(h, "money")), Ints(Sub(h, "weapon_or_armor")));
+            }
+            catch (FormatException ex) { backgroundProblem = $"{rec.Id}'s Origin or History rates can't be read: {ex.Message}."; }
             return new Valuation
             {
                 Id = rec.Id,
@@ -69,6 +88,9 @@ public sealed class Valuation
                 Movement = Ints(Sub(s, "movement")),
                 AttributeRate = Int(Sub(s, "attribute"), "attribute"),
                 DispositionRate = Int(Sub(s, "attribute"), "disposition"),
+                Origin = origin,
+                History = history,
+                BackgroundProblem = backgroundProblem,
             };
         }
         catch (FormatException ex)
@@ -233,4 +255,145 @@ public static class Scorer
 
     static int? Num(string? s) => int.TryParse(s, out var n) ? n : null;
     static string Cap(string s) => char.ToUpperInvariant(s[0]) + s[1..];
+}
+
+/// <summary>The rates an Origin is scored with (data/valuations/core.yaml, origin:).</summary>
+public sealed record OriginRates(int Target, int Tolerance, Dictionary<string, int> StartingLanguages, int GrantedLanguage,
+                                 int LanguagePoint, int ExclusiveLanguage, Dictionary<string, int> OpenList, int Attribute,
+                                 Dictionary<string, int> Contact);
+
+/// <summary>The rates a History is scored with (data/valuations/core.yaml, history:).</summary>
+public sealed record HistoryRates(int Target, int Tolerance, StepRate SkillPoints, StepRate SkillList, int ExclusiveLanguage,
+                                  Dictionary<string, int> Money, Dictionary<string, int> WeaponOrArmor);
+
+/// <summary>
+/// An Origin or a History scored against its own budget (Matt, 2026-12-27: "only Origins vs Origins
+/// and Histories vs Histories must balance"), line by line like a species, so a total is never a
+/// mystery number. It has the same shape as a species' score card, so the Records tab draws both alike.
+/// </summary>
+public sealed class BackgroundCard
+{
+    public required string Id { get; init; }
+    public required string Type { get; init; }
+    public required string Name { get; init; }
+    public string Kind => "background";
+    public List<ScoreLine> Lines { get; } = new();
+    public List<ScoredFeature> Features { get; } = new();
+    public List<ScoreProblem> Problems { get; } = new();
+    public int Stats => Lines.Sum(l => l.Points);
+    public int FeaturePoints => Features.Sum(f => f.Points);
+    public int Budget => Target;
+    public bool UsesBudget => false;
+    public int Total => Stats + FeaturePoints;
+    public int Target { get; init; }
+    public int Tolerance { get; init; }
+    public int Drift => Total - Target;
+}
+
+/// <summary>
+/// Scores Origins and Histories against the valuation's rates. Values can be overlaid without being
+/// saved, as for species; a list typed and not saved yet comes as its IDs joined with commas.
+/// </summary>
+public static class BackgroundScorer
+{
+    public static readonly string[] Types = ["origin", "history"];
+
+    public static IEnumerable<BackgroundCard> All(DataStore data, Valuation rates) =>
+        Types.SelectMany(t => data.OfType(t)).Select(r => Score(data, rates, r.Id)).OfType<BackgroundCard>();
+
+    public static BackgroundCard? Score(DataStore data, Valuation rates, string id,
+                                        IReadOnlyDictionary<string, Dictionary<string, string?>>? overlay = null)
+    {
+        if (!data.TryGet(id, out var rec) || !Types.Contains(rec.Schema.Type)) return null;
+        var over = overlay?.GetValueOrDefault(id);
+        string? Get(string field) => over is not null && over.TryGetValue(field, out var v) ? v : rec.Get(field);
+        List<string> List(string field) => over is not null && over.TryGetValue(field, out var v)
+            ? (v ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList()
+            : rec.Fields.StrList(field);
+        string Names(IEnumerable<string> ids) => string.Join(", ", ids.Select(x => data.TryGet(x, out var r) ? r.Name : x));
+        bool Exclusive(string skill) => data.TryGet(skill, out var r) && r.Get("access") == "exclusive";
+
+        bool isOrigin = rec.Schema.Type == "origin";
+        if ((isOrigin ? rates.Origin is null : rates.History is null))
+            return null;
+        var card = new BackgroundCard
+        {
+            Id = rec.Id,
+            Type = rec.Schema.Type,
+            Name = Get("name") ?? rec.Id,
+            Target = isOrigin ? rates.Origin!.Target : rates.History!.Target,
+            Tolerance = isOrigin ? rates.Origin!.Tolerance : rates.History!.Tolerance,
+        };
+        int By(Dictionary<string, int> table, string field, string label, string? fallback = null)
+        {
+            var v = Get(field) ?? fallback ?? "";
+            if (!table.TryGetValue(v, out var pts))
+            {
+                card.Problems.Add(new("error", $"The rates have no value for {label.ToLowerInvariant()} {(v == "" ? "(none)" : v)}."));
+                return 0;
+            }
+            return pts;
+        }
+        int? Num(string field, string label)
+        {
+            var raw = Get(field);
+            if (raw is null or "") return 0;
+            if (int.TryParse(raw, out var n)) return n;
+            card.Problems.Add(new("error", $"{label} isn't a whole number ({raw}), so it scores nothing."));
+            return null;
+        }
+
+        if (isOrigin)
+        {
+            var r = rates.Origin!;
+            var start = Get("starting_languages") ?? "";
+            card.Lines.Add(new("Starting languages", start, By(r.StartingLanguages, "starting_languages", "Starting languages"), "Common and Ancestral free; a primal Origin gets a point back", rec.Id, "starting_languages"));
+            var granted = List("languages");
+            card.Lines.Add(new("Languages granted", granted.Count == 0 ? "none" : Names(granted), granted.Count * r.GrantedLanguage, $"{r.GrantedLanguage} each, at rank 1", rec.Id, "languages"));
+            var points = Num("language_points", "Language points") ?? 0;
+            card.Lines.Add(new("Language points", points.ToString(), points * r.LanguagePoint, $"{r.LanguagePoint} each", rec.Id, "language_points"));
+            var list = List("language_list");
+            var exclusive = list.Where(Exclusive).ToList();
+            card.Lines.Add(new("Exclusive on the list", exclusive.Count == 0 ? "none" : Names(exclusive), exclusive.Count * r.ExclusiveLanguage, $"{r.ExclusiveLanguage} each", rec.Id, "language_list"));
+            var open = Get("language_list_open") ?? "none";
+            card.Lines.Add(new("Open beyond the list", open, By(r.OpenList, "language_list_open", "Open beyond the list", "none"), "limited to a kind, or any language", rec.Id, "language_list_open"));
+            var attrs = List("attributes");
+            card.Lines.Add(new("Attribute (+1)", attrs.Count == 0 ? "none" : Names(attrs).Replace(", ", " or "), attrs.Count == 0 ? 0 : r.Attribute, "the same for every Origin", rec.Id, "attributes"));
+            if (attrs.Count == 0) card.Problems.Add(new("warning", "It has no attribute for its +1 yet; every Origin gives one."));
+            else if (attrs.Count != 2) card.Problems.Add(new("info", $"It offers {attrs.Count} attribute(s) for its +1; the Origins so far offer two."));
+            var contact = Get("contact_kind") ?? "ordinary";
+            card.Lines.Add(new("Contact", contact, By(r.Contact, "contact_kind", "Contact", "ordinary"), "ordinary free, important 1", rec.Id, "contact_kind"));
+            if (points > 0 && list.Count == 0 && open == "none") card.Problems.Add(new("warning", "It gives language points with nothing to spend them on: no list, and not open beyond one."));
+            if (open != "none" && string.IsNullOrWhiteSpace(Get("language_list_limit"))) card.Problems.Add(new("info", "Its language list is open beyond the list, but it doesn't say to what yet."));
+        }
+        else
+        {
+            var r = rates.History!;
+            if (Num("skill_points", "Skill points") is { } sp)
+                card.Lines.Add(new("Skill points", sp.ToString(), r.SkillPoints.Score(sp), r.SkillPoints.Describe(), rec.Id, "skill_points"));
+            var list = List("skill_list");
+            card.Lines.Add(new("Skill list", $"{list.Count} skills", r.SkillList.Score(list.Count), r.SkillList.Describe() + " (languages you know don't count)", rec.Id, "skill_list"));
+            var exclusive = list.Where(Exclusive).ToList();
+            card.Lines.Add(new("Exclusive on the list", exclusive.Count == 0 ? "none" : Names(exclusive), exclusive.Count * r.ExclusiveLanguage, $"{r.ExclusiveLanguage} each", rec.Id, "skill_list"));
+            card.Lines.Add(new("Money", Get("money") ?? "", By(r.Money, "money", "Money"), "by the dice", rec.Id, "money"));
+            card.Lines.Add(new("Weapon or armor", Get("weapon_or_armor") ?? "none", By(r.WeaponOrArmor, "weapon_or_armor", "Weapon or armor", "none"), "a Brutal weapon or heavy armor, never both", rec.Id, "weapon_or_armor"));
+        }
+
+        foreach (var fid in rec.Fields.StrList("features"))
+        {
+            if (!data.TryGet(fid, out var f)) { card.Problems.Add(new("error", $"{rec.Id} lists {fid}, which doesn't exist.")); continue; }
+            var fo = overlay?.GetValueOrDefault(f.Id);
+            string? FGet(string field) => fo is not null && fo.TryGetValue(field, out var v) ? v : f.Get(field);
+            var raw = FGet("points");
+            var pts = int.TryParse(raw, out var n) ? n : (int?)null;
+            if (pts is null) card.Problems.Add(new("error", $"{FGet("name") ?? f.Id} has no value yet ({raw ?? "empty"})."));
+            else if (pts > rates.FeatureWarning)
+                card.Problems.Add(new("warning", $"{FGet("name") ?? f.Id} is worth {pts}; above {rates.FeatureWarning} for one feature is a warning sign."));
+            card.Features.Add(new(f.Id, FGet("name") ?? f.Id, pts ?? 0, rec.Id, false));
+        }
+        if (card.Features.Count == 0) card.Problems.Add(new("info", "It has no features yet."));
+        if (Math.Abs(card.Drift) > card.Tolerance)
+            card.Problems.Add(new("warning", $"Scores {card.Total}, {Math.Abs(card.Drift)} {(card.Drift > 0 ? "above" : "below")} the {card.Type} budget of {card.Target}."));
+        return card;
+    }
 }
