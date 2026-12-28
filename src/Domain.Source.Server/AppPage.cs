@@ -693,7 +693,10 @@ public static class AppPage
     }
 
     function css() {
-      return pageCss + `
+      // The page's stylesheet sets the theme's fonts, sizes and palette on :root, which matches
+      // nothing inside this panel's shadow root; set them on the panel itself (:host) instead, or
+      // every preset that draws from them (backgrounds, borders, headline fonts) comes out plain.
+      return pageCss.replace(/:root\b/g, ':host') + `
         :host { display: block; }
         .doc { min-height: 100%; padding: 1.2rem 1.6rem 5rem; }
         .doc.page { max-width: none; margin: 0; box-shadow: none; }
