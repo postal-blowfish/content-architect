@@ -1,5 +1,8 @@
 using System.Diagnostics;
+using System.Net.Http.Json;
+using System.Text.Json;
 using Domain.Source.Projects;
+using Domain.Source.Server;
 
 namespace Domain.Source.Tests;
 
@@ -77,6 +80,102 @@ public class GitSyncTests
         Assert.True(GitSync.Push(mine).Ok);
         Assert.Equal((0, 0), (GitSync.State("", "", mine, true).Ahead, GitSync.State("", "", mine, true).Behind));
         Assert.False(GitSync.Commit(mine, "  ").Ok);
+    }
+
+    [Fact]
+    public void Commit_everything_commits_each_repository_with_its_own_message_and_says_what_it_skipped()
+    {
+        var (_, mine, theirs) = Setup();
+        var (_, third, _) = Setup();
+        File.WriteAllText(Path.Combine(mine, "a.txt"), "a\n");
+        File.WriteAllText(Path.Combine(theirs, "b.txt"), "b\n");   // changed, but no message typed
+        var r = GitSync.CommitAll([("The book", mine, "book work"), ("The rules", theirs, "  "), ("The editor", third, "nothing here")]);
+        Assert.True(r.Ok, r.Message);
+        Assert.Equal("The book: committed. The rules: no message, so not committed. The editor: nothing to commit.", r.Message);
+        Assert.Equal(0, GitSync.State("", "", mine, false).Changed);
+        Assert.Equal(1, GitSync.State("", "", mine, false).Ahead);
+        Assert.Equal(1, GitSync.State("", "", theirs, false).Changed);   // left as it was
+        // With nothing that could commit, it isn't Ok.
+        Assert.False(GitSync.CommitAll([("The rules", theirs, null)]).Ok);
+    }
+
+    [Fact]
+    public void The_pull_and_push_window_keeps_each_typed_message_and_has_commit_everything()
+    {
+        var html = Domain.Source.Server.AppPage.Html;
+        Assert.Contains("value: typed[r.role] || ''", html);
+        Assert.Contains("msg.addEventListener('input', function () { typed[r.role] = msg.value; });", html);
+        Assert.Contains("if (action === 'commit') delete typed[role];", html);
+        Assert.Contains("textContent: 'Commit everything'", html);
+        Assert.Contains("post('/api/git/commit-all', messages)", html);
+    }
+
+    [Fact]
+    public async Task A_pull_says_whether_it_brought_anything_in_and_the_window_can_be_asked_to_rebuild()
+    {
+        // The sample book as a copy of a "GitHub" repository, and another copy that pushes to it.
+        var book = TestRepo.Copy();
+        var top = Path.GetDirectoryName(book)!;
+        var hub = Path.Combine(top, "hub.git");
+        Directory.CreateDirectory(hub);
+        Git(hub, "init", "--bare", "-b", "main");
+        Git(book, "init", "-b", "main");
+        Configure(book);
+        Git(book, "add", "-A");
+        Git(book, "commit", "-m", "start");
+        Git(book, "remote", "add", "origin", hub);
+        Git(book, "push", "-u", "origin", "main");
+        Git(top, "clone", hub, "theirs");
+        var theirs = Path.Combine(top, "theirs");
+        Configure(theirs);
+        File.WriteAllText(Path.Combine(theirs, "new.txt"), "new\n");
+        Git(theirs, "add", "-A");
+        Git(theirs, "commit", "-m", "new");
+        Git(theirs, "push");
+
+        var server = new FormatServer(book, FormatServer.FreePort());
+        var url = server.Start();
+        try
+        {
+            using var http = new HttpClient { BaseAddress = new Uri(url) };
+            http.DefaultRequestHeaders.Add("X-Domain-Editor", "1");
+            async Task<JsonElement> Pull() => JsonDocument.Parse(await (await http.PostAsJsonAsync("/api/git", new { role = "book", action = "pull" })).Content.ReadAsStringAsync()).RootElement;
+            var first = await Pull();
+            Assert.True(first.GetProperty("ok").GetBoolean());
+            Assert.True(first.GetProperty("updated").GetBoolean());
+            Assert.False((await Pull()).GetProperty("updated").GetBoolean());
+
+            // In a browser there's no window to rebuild; the editor window sets Restart.
+            using (var app = JsonDocument.Parse(await http.GetStringAsync("/api/app")))
+                Assert.False(app.RootElement.GetProperty("canRestart").GetBoolean());
+            Assert.Equal(System.Net.HttpStatusCode.BadRequest, (await http.PostAsJsonAsync("/api/editor/restart", new { })).StatusCode);
+            var asked = 0;
+            server.Restart = () => { asked++; return null; };
+            using (var app = JsonDocument.Parse(await http.GetStringAsync("/api/app")))
+                Assert.True(app.RootElement.GetProperty("canRestart").GetBoolean());
+            Assert.True((await http.PostAsJsonAsync("/api/editor/restart", new { })).IsSuccessStatusCode);
+            Assert.Equal(1, asked);
+            server.Restart = () => "no repository";
+            var refused = await http.PostAsJsonAsync("/api/editor/restart", new { });
+            Assert.Equal(System.Net.HttpStatusCode.BadRequest, refused.StatusCode);
+            Assert.Contains("no repository", await refused.Content.ReadAsStringAsync());
+        }
+        finally
+        {
+            server.Stop();
+        }
+    }
+
+    [Fact]
+    public void The_pull_and_push_window_offers_rebuild_and_restart_after_an_editor_pull_and_redraws_after_a_book_pull()
+    {
+        var html = AppPage.Html;
+        Assert.Contains("if (r.updated && role === 'editor') editorPulled = true;", html);
+        Assert.Contains("else if (r.updated) reloadData();", html);
+        Assert.Contains("ok: 'Rebuild and restart', cancel: 'Later'", html);
+        Assert.Contains("return editor.flush().then(function () { return post('/api/editor/restart', {}); })", html);
+        var script = File.ReadAllText(Path.Combine(TestRepo.EditorRoot, "tools", "install-editor-shortcut.ps1"));
+        Assert.Contains("[switch]$Restart, [int]$WaitFor = 0, [string]$Open", script);
     }
 
     [Fact]

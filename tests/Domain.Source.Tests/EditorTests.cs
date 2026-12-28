@@ -78,6 +78,9 @@ public class EditorTests
         Assert.Contains("<symbol", defs);
         Assert.StartsWith("<h3 class=\"header\"", html["sec.marshall.powers"]);
         Assert.Contains("id=\"p.lli5\"", html["p.lli5"]);
+        // The theme's fonts, sizes and palette are set on :root, which matches nothing in the text
+        // panel's shadow root; the panel sets them on itself, so presets draw as in the preview.
+        Assert.Contains("pageCss.replace(/:root\\b/g, ':host')", Domain.Source.Server.AppPage.Html);
         Assert.DoesNotContain("p.e6k4", html["p.lli5"]);
         Assert.Contains("p.c562", html.Keys);
         var (_, sidebar) = HtmlRenderer.RenderFragments(repo, "p.gfg9");

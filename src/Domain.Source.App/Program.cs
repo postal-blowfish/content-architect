@@ -55,6 +55,20 @@ static class Program
             }
             catch (Exception) { /* a message the window doesn't understand is ignored */ }
         });
+        // Rebuild and restart (Matt, 2026-12-28): a running editor can't build over its own files, so a
+        // helper (the shortcut script, which builds it the same way) waits for this window to close,
+        // builds the editor, and opens it again on the same project.
+        server.Restart = () =>
+        {
+            var why = StartRebuild(server.Root);
+            if (why is null)
+                _ = Task.Run(async () =>
+                {
+                    await Task.Delay(500);   // the page hears back before the window goes
+                    try { window.Invoke(() => window.Close()); } catch (Exception) { Environment.Exit(0); }
+                });
+            return why;
+        };
         var url = server.Start();
         window.SetTitle(Title(root)).Load(new Uri(url));
         window.WaitForClose();
@@ -110,6 +124,33 @@ static class Program
             (normal with { Maximized = maximized }).Save();
             return false;   // close as usual
         });
+    }
+
+    /// <summary>
+    /// Starts tools\install-editor-shortcut.ps1 in a window of its own, to wait for this editor to
+    /// close, rebuild it and open it again on <paramref name="root"/>. Returns why it couldn't, or null.
+    /// </summary>
+    static string? StartRebuild(string root)
+    {
+        if (!OperatingSystem.IsWindows()) return "Rebuild and restart works on Windows; rebuild the editor by hand here.";
+        var repo = Domain.Source.Projects.GitSync.EditorFolder(AppContext.BaseDirectory);
+        var script = repo is null ? null : Path.Combine(repo, "tools", "install-editor-shortcut.ps1");
+        if (script is null || !File.Exists(script))
+            return "The editor's repository (with tools\\install-editor-shortcut.ps1) wasn't found above the running editor, so it can't rebuild itself.";
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powershell.exe")
+            {
+                Arguments = $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\" -Restart -WaitFor {Environment.ProcessId} -Open \"{root.TrimEnd('\\')}\"",
+                UseShellExecute = true,
+                WorkingDirectory = repo!,
+            });
+            return null;
+        }
+        catch (Exception e)
+        {
+            return "The rebuild couldn't start: " + e.Message;
+        }
     }
 
     static string Title(string root) => $"Domain Source: {Path.GetFileName(root.TrimEnd(Path.DirectorySeparatorChar))}";

@@ -84,6 +84,9 @@ public static partial class GitSync
         return new(role, label, folder, branch, upstream, changed, ahead, behind, problem);
     }
 
+    /// <summary>The commit the repository is on, so a pull can tell whether it brought anything in.</summary>
+    public static string? Head(string folder) => Git(folder, "rev-parse", "HEAD") is { Code: 0 } r ? r.Out.Trim() : null;
+
     /// <summary>Commits on a branch with nowhere to push yet: all of them, as far as the editor can tell.</summary>
     static int Count(string folder) => int.TryParse(Git(folder, "rev-list", "--count", "HEAD").Out.Trim(), out var n) ? n : 0;
 
@@ -123,6 +126,30 @@ public static partial class GitSync
         if (c.Code != 0)
             return new(false, c.Out.Contains("nothing to commit") ? "Nothing to commit" : "The commit didn't go through: " + FirstLine(c.Err.Length > 0 ? c.Err : c.Out), c.Out + c.Err);
         return new(true, "Committed", c.Out);
+    }
+
+    /// <summary>
+    /// Commits each repository with its own message (Matt, 2026-12-28: one button for all of them).
+    /// A repository with nothing changed, or with no message typed, is left as it is, and the line
+    /// says so. Ok when every repository given a message committed, and at least one did.
+    /// </summary>
+    public static GitResult CommitAll(IEnumerable<(string Label, string Folder, string? Message)> repos)
+    {
+        var lines = new List<string>();
+        var output = new StringBuilder();
+        int committed = 0, failed = 0;
+        foreach (var (label, folder, message) in repos)
+        {
+            var state = State("", label, folder, fetch: false);
+            if (state.Changed == 0) { lines.Add($"{label}: nothing to commit"); continue; }
+            if (string.IsNullOrWhiteSpace(message)) { lines.Add($"{label}: no message, so not committed"); continue; }
+            var r = Commit(folder, message);
+            output.Append(r.Output);
+            if (r.Ok) committed++; else failed++;
+            lines.Add($"{label}: {(r.Ok ? "committed" : r.Message)}");
+        }
+        if (lines.Count == 0) return new(false, "There's nothing to commit.", "");
+        return new(committed > 0 && failed == 0, string.Join(". ", lines) + ".", output.ToString());
     }
 
     /// <summary>Sends this copy's commits to GitHub (setting where its branch goes, the first time).</summary>

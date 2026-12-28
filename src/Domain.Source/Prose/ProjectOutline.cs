@@ -63,17 +63,22 @@ public static class ProjectOutline
     /// </summary>
     public static long LastChange(string root)
     {
-        long latest = 0;
+        long latest = 0, count = 0;
         var rules = Paths.Ruleset(root);
-        foreach (var full in new[] { "text", "data", "schemas", "symbols", "art" }.Select(d => Path.Combine(root, d))
+        // Record layouts too (a pull can bring new ones), and the count of files, so a file taken
+        // away (by a pull, or another program) is noticed as well as one written.
+        foreach (var full in new[] { "text", "data", "schemas", "symbols", "art", "layouts" }.Select(d => Path.Combine(root, d))
                      .Concat(new[] { "data", "schemas", "symbols" }.Select(d => Path.Combine(rules, d))).Distinct())
         {
             if (!Directory.Exists(full)) continue;
             foreach (var f in Directory.EnumerateFiles(full, "*", SearchOption.AllDirectories))
+            {
                 latest = Math.Max(latest, File.GetLastWriteTimeUtc(f).Ticks);
+                count++;
+            }
         }
         var theme = Path.Combine(root, "theme.yaml");
         if (File.Exists(theme)) latest = Math.Max(latest, File.GetLastWriteTimeUtc(theme).Ticks);
-        return latest;
+        return latest + count;
     }
 }

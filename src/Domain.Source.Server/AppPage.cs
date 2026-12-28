@@ -1017,6 +1017,8 @@ public static class AppPage
       active: function () { return !!act; },
       busy: function () { return !!act; },
       refresh: function () { if (!act && owner) return run(load); },
+      // Saves the paragraph being typed in, as clicking out of it does (before the window closes).
+      flush: function () { return run(function () { return act ? commit() : null; }); },
       forgetAddresses: function () { addresses = null; pageCss = null; },
     };
   })();
@@ -1682,6 +1684,22 @@ public static class AppPage
     });
     f.contentWindow.location.reload();
   }
+  // Everything drawn from the files, drawn again: after a pull brings in the book's or the rules'
+  // new commits (Matt, 2026-12-28), so they show without restarting. Typing not yet saved stays:
+  // the text panel waits for a paragraph being typed in, and the Records tab for unsaved markup.
+  function reloadData() {
+    reloadPreview();
+    editor.forgetAddresses();
+    editor.refresh();
+    presets.refresh();
+    palette.refresh();
+    if (window.ColorPick) window.ColorPick.refresh();
+    refreshFormat();
+    var rf = $('records-frame');
+    if (rf.src && rf.contentWindow && rf.contentWindow.recordsRefresh) rf.contentWindow.recordsRefresh();
+    return loadProject();
+  }
+
   function poll() {
     fetch('/api/changed').then(function (r) { return r.text(); }).then(function (t) {
       if (stamp !== null && t !== stamp) {
@@ -2098,15 +2116,46 @@ public static class AppPage
     function sync() {
       var holder = el('div', { className: 'sync' });
       var busy = false;
+      // The commit messages typed so far, by repository: the rows are drawn again after every pull,
+      // push or commit, and a message typed for one repository stays until that one commits.
+      var typed = {};
       dialog({ title: 'Pull and push', intro: 'Your project\u2019s repositories and GitHub. Pull brings in what\u2019s new there (your own commits go on top, and changes you haven\u2019t committed are kept). Push sends your commits; commit your changes first to send them too.',
         fields: [{ type: 'node', node: holder }], ok: null, cancel: 'Close' });
+      // A pull that brings in a new editor offers to rebuild and restart once the pulls are done.
+      var editorPulled = false;
       function act(role, action, message) {
         if (busy) return Promise.resolve();
         busy = true;
         status((action === 'pull' ? 'Pulling' : action === 'push' ? 'Pushing' : 'Committing') + '\u2026');
         return post('/api/git', { role: role, action: action, message: message || '' })
-          .then(function (r) { status(r.message); if (!r.ok) note(r.message, true); else note(r.message); }, function (e) { status(e.message); note(e.message, true); })
+          .then(function (r) {
+            status(r.message);
+            if (!r.ok) { note(r.message, true); return; }
+            note(r.message);
+            if (action === 'commit') delete typed[role];
+            if (r.updated && role === 'editor') editorPulled = true;
+            else if (r.updated) reloadData();
+          }, function (e) { status(e.message); note(e.message, true); })
           .then(function () { busy = false; return load(false); });
+      }
+      function afterPull() {
+        if (!editorPulled) return;
+        editorPulled = false;
+        offerRestart();
+      }
+      function commitAll(list) {
+        if (busy) return Promise.resolve();
+        var messages = {};
+        list.forEach(function (r) { if (r.role !== 'editor') messages[r.role] = typed[r.role] || ''; });
+        busy = true;
+        status('Committing\u2026');
+        return post('/api/git/commit-all', messages)
+          .then(function (r) {
+            status(r.message); note(r.message, !r.ok);
+            // A repository that committed has its message cleared; the others keep theirs.
+            return getJson('/api/git').then(function (now) { now.forEach(function (x) { if (!x.changed) delete typed[x.role]; }); draw(now); });
+          }, function (e) { status(e.message); note(e.message, true); })
+          .then(function () { busy = false; });
       }
       var noteEl = el('p', { className: 'sync-note' });
       function note(t, bad) { noteEl.textContent = t || ''; noteEl.style.color = bad ? '#b0442c' : ''; }
@@ -2125,20 +2174,23 @@ public static class AppPage
           box.appendChild(el('div', { style: 'font-weight:600' }, [r.label + ' ', el('span', { style: 'font-weight:400;color:#8c7b58;font-size:0.8rem', textContent: r.folder + (r.branch ? ' \u00b7 ' + r.branch : '') })]));
           box.appendChild(el('div', { style: 'margin:0.2rem 0 0.4rem', textContent: r.problem ? r.problem : describe(r) }));
           var row = el('div', { className: 'row', style: 'align-items:center;flex-wrap:wrap' });
-          row.appendChild(el('button', { textContent: 'Pull', title: 'Bring in what\u2019s new on GitHub', onclick: function () { act(r.role, 'pull'); } }));
+          row.appendChild(el('button', { textContent: 'Pull', title: 'Bring in what\u2019s new on GitHub', onclick: function () { act(r.role, 'pull').then(afterPull); } }));
           if (r.role !== 'editor' || r.ahead) row.appendChild(el('button', { textContent: 'Push', disabled: !r.ahead, title: r.ahead ? 'Send your commits to GitHub' : 'No commits to send', onclick: function () { act(r.role, 'push'); } }));
           if (r.changed && r.role !== 'editor') {
-            var msg = el('input', { type: 'text', placeholder: 'What changed, in a line', style: 'flex:1;min-width:10rem' });
+            var msg = el('input', { type: 'text', placeholder: 'What changed, in a line', style: 'flex:1;min-width:10rem', value: typed[r.role] || '' });
+            msg.addEventListener('input', function () { typed[r.role] = msg.value; });
             row.appendChild(msg);
             row.appendChild(el('button', { textContent: 'Commit', title: 'Save every change in this repository as one commit, with this message', onclick: function () { act(r.role, 'commit', msg.value); } }));
           }
           box.appendChild(row);
-          if (r.role === 'editor') box.appendChild(el('p', { style: 'font-size:0.78rem;margin:0.4rem 0 0', textContent: 'What a pull brings in for the editor takes effect after you run tools\\install-editor-shortcut.ps1 again.' }));
+          if (r.role === 'editor') box.appendChild(el('p', { style: 'font-size:0.78rem;margin:0.4rem 0 0', textContent: 'What a pull brings in for the editor takes effect once the editor is rebuilt: after the pull, it offers to rebuild and restart.' }));
           holder.appendChild(box);
         });
         holder.appendChild(el('div', { className: 'row' }, [
           el('button', { textContent: 'Check GitHub again', onclick: function () { load(true); } }),
-          el('button', { textContent: 'Pull everything', onclick: function () { list.reduce(function (p, r) { return p.then(function () { return act(r.role, 'pull'); }); }, Promise.resolve()); } }),
+          el('button', { textContent: 'Pull everything', onclick: function () { list.reduce(function (p, r) { return p.then(function () { return act(r.role, 'pull'); }); }, Promise.resolve()).then(afterPull); } }),
+          el('button', { textContent: 'Commit everything', title: 'Commit each repository with the message typed for it; one with no message is left as it is',
+            disabled: !list.some(function (r) { return r.changed && r.role !== 'editor'; }), onclick: function () { commitAll(list); } }),
           el('button', { textContent: 'Push everything', onclick: function () { list.filter(function (r) { return r.ahead; }).reduce(function (p, r) { return p.then(function () { return act(r.role, 'push'); }); }, Promise.resolve()); } })]));
         holder.appendChild(noteEl);
       }
@@ -2147,6 +2199,22 @@ public static class AppPage
         return getJson('/api/git' + (fetchToo ? '?fetch=1' : '')).then(draw, function (e) { holder.textContent = ''; holder.appendChild(el('p', { textContent: e.message })); });
       }
       load(true);
+    }
+
+    // Rebuild and restart (Matt, 2026-12-28): offered when a pull brings in a new editor. The
+    // window closes, a helper builds the new editor the way the shortcut script does, and opens it
+    // again on this project; the book's and the rules' pulls need none of this.
+    function offerRestart() {
+      if (!app.canRestart) {
+        dialog({ title: 'The editor was updated', intro: 'The pull brought in a new version of the editor. It takes effect once the editor is rebuilt: close it and run tools\\install-editor-shortcut.ps1 again.', ok: null, cancel: 'Close' });
+        return;
+      }
+      dialog({ title: 'The editor was updated',
+        intro: 'The pull brought in a new version of the editor, which takes effect once it\u2019s rebuilt. Rebuild and restart closes this window, builds the new version, and opens it again on this project. The paragraph you\u2019re typing in is saved first; save anything open in the Format and Records tabs before you go on.',
+        ok: 'Rebuild and restart', cancel: 'Later',
+        onOk: function () {
+          return editor.flush().then(function () { return post('/api/editor/restart', {}); }).then(function (r) { status(r.message); });
+        } });
     }
 
     // ---- Help ----

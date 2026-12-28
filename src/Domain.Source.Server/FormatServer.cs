@@ -30,6 +30,13 @@ public sealed partial class FormatServer(string startRoot, int port)
     /// <summary>Raised after File > Open or New moves the editor to another project, with its folder.</summary>
     public event Action<string>? RootChanged;
 
+    /// <summary>
+    /// Set by the editor window: closes it and has a helper rebuild the editor and open it again
+    /// (Matt, 2026-12-28: "Rebuild and restart" after a pull brings in a new editor). Returns why it
+    /// couldn't, or null once the helper is on its way. Null when the editor runs in a browser.
+    /// </summary>
+    public Func<string?>? Restart { get; set; }
+
     /// <summary>Points the editor at another project and remembers it among the recent ones.</summary>
     public void OpenProject(string newRoot)
     {
@@ -222,7 +229,7 @@ public sealed partial class FormatServer(string startRoot, int port)
                     Send(res, GuidePage.Html, "text/html");
                     break;
                 case ("GET", "/api/app"):
-                    SendJson(res, new { root, name = Path.GetFileName(root.TrimEnd(Path.DirectorySeparatorChar)), recent = Recent.List().Where(r => r != root) });
+                    SendJson(res, new { root, name = Path.GetFileName(root.TrimEnd(Path.DirectorySeparatorChar)), recent = Recent.List().Where(r => r != root), canRestart = Restart is not null });
                     break;
                 case ("POST", "/api/project/new"):
                 {
@@ -403,12 +410,24 @@ public sealed partial class FormatServer(string startRoot, int port)
                     SendJson(res, repos.Select(r => Domain.Source.Projects.GitSync.State(r.Role, r.Label, r.Folder, fetch)).ToList());
                     break;
                 }
+                case ("POST", "/api/git/commit-all"):
+                {
+                    // Commit everything (Matt, 2026-12-28): each repository with the message typed for it, by role.
+                    var messages = Read<Dictionary<string, string?>>(req);
+                    var repos = Domain.Source.Projects.GitSync.Repos(root, Domain.Source.Projects.GitSync.EditorFolder(AppContext.BaseDirectory))
+                        .Where(r => r.Role != "editor")
+                        .Select(r => (r.Label, r.Folder, messages.GetValueOrDefault(r.Role)));
+                    var result = Domain.Source.Projects.GitSync.CommitAll(repos);
+                    SendJson(res, new { ok = result.Ok, message = result.Message, output = result.Output });
+                    break;
+                }
                 case ("POST", "/api/git"):
                 {
                     var b = Read<Dictionary<string, string?>>(req);
                     var repo = Domain.Source.Projects.GitSync.Repos(root, Domain.Source.Projects.GitSync.EditorFolder(AppContext.BaseDirectory))
                         .FirstOrDefault(r => r.Role == b.GetValueOrDefault("role"));
                     if (repo.Folder is null) { Fail(res, 400, "There's no such repository in this project."); break; }
+                    var before = Domain.Source.Projects.GitSync.Head(repo.Folder);
                     var result = b.GetValueOrDefault("action") switch
                     {
                         "pull" => Domain.Source.Projects.GitSync.Pull(repo.Folder),
@@ -416,7 +435,18 @@ public sealed partial class FormatServer(string startRoot, int port)
                         "commit" => Domain.Source.Projects.GitSync.Commit(repo.Folder, b.GetValueOrDefault("message") ?? ""),
                         _ => new Domain.Source.Projects.GitResult(false, "Pull, push or commit.", ""),
                     };
-                    SendJson(res, new { ok = result.Ok, message = $"{repo.Label}: {result.Message}", output = result.Output });
+                    // Whether a pull brought commits in: the book's and the rules' are drawn again in
+                    // place; the editor's offer to rebuild and restart.
+                    var updated = b.GetValueOrDefault("action") == "pull" && result.Ok && Domain.Source.Projects.GitSync.Head(repo.Folder) != before;
+                    SendJson(res, new { ok = result.Ok, message = $"{repo.Label}: {result.Message}", output = result.Output, updated });
+                    break;
+                }
+                case ("POST", "/api/editor/restart"):
+                {
+                    if (Restart is null) { Fail(res, 400, "The editor rebuilds itself only in its own window. Close it and run tools\\install-editor-shortcut.ps1 again."); break; }
+                    var why = Restart();
+                    if (why is not null) { Fail(res, 400, why); break; }
+                    SendJson(res, new { ok = true, message = "Closing to rebuild the editor; it opens again when the build is done." });
                     break;
                 }
                 case ("POST", "/api/ui-settings"):

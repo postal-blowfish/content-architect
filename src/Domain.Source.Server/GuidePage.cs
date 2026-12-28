@@ -235,9 +235,10 @@ powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
 <p><b class="ui">File &gt; Pull and push…</b> shows the project's repositories (the book, the rules beside it, and the editor) and where each stands with GitHub: commits to push, commits to pull, and changes not yet committed.</p>
 <ul>
   <li><b class="ui">Pull</b> brings in what's new on GitHub. Your own commits go on top of it and changes you haven't committed are kept. If the same lines changed here and on GitHub, nothing is changed and it names the files; that one needs sorting out in git.</li>
-  <li><b class="ui">Commit</b> saves every change in that repository as one commit, with the line you type.</li>
+  <li><b class="ui">Commit</b> saves every change in that repository as one commit, with the line you type. A line typed for one repository stays while you commit another. <b class="ui">Commit everything</b> commits each repository with its own line, and says which it left alone: one with nothing changed, or with no line typed.</li>
   <li><b class="ui">Push</b> sends your commits. If GitHub has commits you don't, it says to pull first.</li>
-  <li>For the editor, a pull takes effect once you run <code>tools\install-editor-shortcut.ps1</code> again.</li>
+  <li>What a pull brings in for the book or the rules shows straight away: the tree, the text, the preview and the Records tab are drawn again (a paragraph you're typing in, or markup not yet saved in the Records tab, is left as it is).</li>
+  <li>When a pull brings in a new version of the editor, it offers <b class="ui">Rebuild and restart</b> or <b class="ui">Later</b>. Rebuild and restart saves the paragraph you're typing in, closes the window, builds the new editor the way <code>tools\install-editor-shortcut.ps1</code> does (in a window of its own, so you can see it working), and opens it again on the same project. If the build fails, it says why and opens the editor as it was. Save anything open in the Format and Records tabs first. With <b class="ui">Later</b>, running the shortcut script again does the same.</li>
 </ul>
 <p>It uses the git installed on your computer and the GitHub sign-in it already has.</p>
 
