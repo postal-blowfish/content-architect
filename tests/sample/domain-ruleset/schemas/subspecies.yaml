@@ -25,6 +25,11 @@ fields:
     type: text
     required: true
     note: One line for the species' subspecies list.
+  description:
+    type: markup
+    note: >
+      The subspecies' blurb in the book, under its own header (Matt, 2026-12-28). In the
+      inline markup, links and all.
   attribute:
     type: ref
     to: [attr., disposition.]

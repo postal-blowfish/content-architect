@@ -174,7 +174,7 @@ public static partial class PrintLayout
             var items = [];
             var DESCEND = function (el) {
               // A chapter's opener goes whole, across the page; other sections are poured block by block.
-              return (el.classList.contains('passage') && !el.classList.contains('opener')) || (el.tagName === 'DIV' && el.classList.contains('glossary')) || el.tagName === 'DL' && el.closest('.glossary');
+              return (el.classList.contains('passage') && !el.classList.contains('opener')) || (el.tagName === 'DIV' && el.classList.contains('entry')) || (el.tagName === 'DIV' && el.classList.contains('glossary')) || el.tagName === 'DL' && el.closest('.glossary');
             };
             function cols(el) {
               var c = el.closest('[data-columns]');

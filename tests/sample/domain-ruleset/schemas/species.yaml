@@ -17,6 +17,12 @@ fields:
     type: text
     required: true
     note: Short glossary summary.
+  description:
+    type: markup
+    note: >
+      The descriptive prose that leads into the species' entry in the book, under its
+      headline (Matt, 2026-12-28). In the inline markup, links and all. Kept in the record,
+      so the helper app and the game have it too.
   size:
     type: choice
     values: [small, medium, large]

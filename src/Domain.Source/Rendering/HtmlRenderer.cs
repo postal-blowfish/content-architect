@@ -176,6 +176,31 @@ public sealed class HtmlRenderer
         return r.Document("Description", "page sample markup-sample", r.SymbolDefs() + body, options);
     }
 
+    /// <summary>
+    /// A record's entry drawn on its own page, for the Records tab: its markup (or its type's layout)
+    /// with the values filled in, what's still being typed included, and a note where prose is still
+    /// to write.
+    /// </summary>
+    public static string RenderEntry(SourceRepo repo, Record rec, Layouts.Drafts? drafts, HtmlOptions? options = null)
+    {
+        options ??= new HtmlOptions();
+        var r = new HtmlRenderer(repo, options.Theme);
+        var html = new StringBuilder();
+        r.Entry(rec, html, new ChapterState { DropWordDone = true }, inContainer: false, id: null, drafts, placeholders: true);
+        return r.Document(rec.Name, "page sample entry-sample", r.SymbolDefs() + EntryNoteCss + html, options);
+    }
+
+    const string EntryNoteCss = "<style>.preset-placeholder { color: #8a7b58; font-style: italic; border: 1px dashed #c9b98f; border-radius: 4px; padding: 0.3em 0.6em; }</style>\n";
+
+    void Entry(Record rec, StringBuilder html, ChapterState state, bool inContainer, string? id, Layouts.Drafts? drafts, bool placeholders)
+    {
+        var markup = Layouts.Expand(repo, rec, drafts, placeholders);
+        var blocks = PassageParser.ParseBody(markup.Split('\n'), Layouts.OwnFile(rec), new DiagnosticBag());
+        html.Append($"<div class=\"entry entry-{Attr(rec.Schema.Type)}\" data-record=\"{Attr(rec.Id)}\"{IdAttr(id)}>\n");
+        RenderBlocks(blocks, html, state, inContainer);
+        html.Append("</div>\n");
+    }
+
     string Sample(string name)
     {
         if (!theme.Presets.TryGetValue(name, out var p)) return $"<p class=\"sample-note\">No preset named {Enc(name)}.</p>";
@@ -472,6 +497,14 @@ public sealed class HtmlRenderer
                     // Drawn only on the printed pages; a screen reads on. The editor's text panel shows where it is.
                     var where = br.Target switch { "column" => "Column break", "left" => "Page break: next left page", "right" => "Page break: next right page", _ => "Page break" };
                     html.Append($"<div class=\"break break-{Attr(br.Target)}\"{IdAttr(br.Id)}><span>{where}</span></div>\n");
+                    break;
+
+                case Embed { Kind: "entry" } en:
+                    // A record's whole entry, drawn from its type's layout (or its own markup).
+                    if (index.Resolve(en.Target)?.Record is { } entryRec)
+                        Entry(entryRec, html, state, inContainer, en.Id, drafts: null, placeholders: false);
+                    else
+                        html.Append($"<div class=\"embed-placeholder\"{IdAttr(en.Id)}>@@entry: {Enc(en.Target)} (no such record)</div>\n");
                     break;
 
                 case Embed e:

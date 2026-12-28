@@ -33,7 +33,7 @@ public static partial class Checker
     [GeneratedRegex(@"^\s*(?:\d*d\d+|\d+|[A-Z]{2,4})(?:\s*[+-]\s*(?:\d*d\d+|\d+|[A-Z]{2,4}))*\s*(?:\|\s*[A-Z]{2,4}\s*)?$")]
     private static partial Regex RollShape();
 
-    static readonly string[] EmbedKinds = ["card", "statblock", "table"];
+    static readonly string[] EmbedKinds = ["card", "statblock", "table", "entry"];
     /// <summary>Where a printed page breaks (Matt, 2026-12-27: "explicit page breaks"): a new page, a new column, or the next left or right page.</summary>
     public static readonly string[] Breaks = ["page", "column", "left", "right"];
 
@@ -454,7 +454,7 @@ public static partial class Checker
                     break;
                 case Embed e:
                     if (!EmbedKinds.Contains(e.Kind))
-                        d.Error(passage.File, e.Line, $"@@{e.Kind} isn't a block embed (card, statblock, table, break).");
+                        d.Error(passage.File, e.Line, $"@@{e.Kind} isn't a block embed (card, statblock, table, entry, break).");
                     if (index.Resolve(e.Target)?.Record is null)
                         d.Error(passage.File, e.Line, $"@@{e.Kind}[{e.Target}] doesn't name a record.");
                     else if (e.Kind == "table")

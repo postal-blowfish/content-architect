@@ -184,7 +184,7 @@ public static partial class RecordEditor
         var lines = new List<string> { $"# Made in the editor's Records tab, starting from {def.Id}'s values.", $"id: {id}" };
         foreach (var f in def.Schema.Fields.Where(f => f.Name is not ("id" or "features")))
         {
-            var v = f.Name switch { "name" => name, "summary" => "To write.", _ => def.Get(f.Name) };
+            var v = f.Name switch { "name" => name, "summary" => "To write.", "description" => null, _ => def.Get(f.Name) };
             if (v is not null && f.Type is not ("object" or "list" or "refs")) SetLine(lines, f.Name, v, f.Type);
         }
         var full = Path.Combine(root, def.Schema.Folder, id[def.Schema.Prefix.Length..] + ".yaml");
