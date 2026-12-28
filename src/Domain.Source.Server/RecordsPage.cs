@@ -243,7 +243,7 @@ public static class RecordsPage
       var ul = $('branch-list');
       ul.innerHTML = '';
       g.branches.forEach(function (b) {
-        ul.appendChild(el('li', {}, [el('button', { className: branch === b.type && !current ? 'on' : '', title: b.prefix + '\u2026 (' + b.file + ')', onclick: function () { openBranch(b.type); } },
+        ul.appendChild(el('li', {}, [el('button', { className: branch === b.type && !current ? 'on' : '', title: b.prefix + '\u2026 (' + b.file + ')' + ((b.names || []).length ? '\n\n' + b.names.join('\n') : '\n\nNo entries yet'), onclick: function () { openBranch(b.type); } },
           [el('span', { textContent: b.label }), el('span', { className: 'badge', textContent: b.count + '' })])]));
       });
       return g;

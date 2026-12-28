@@ -310,6 +310,8 @@ public sealed partial class FormatServer
                         prefix = b.Prefix,
                         label = b.Label,
                         count = repo.Data.OfType(b.Type).Count(),
+                        // Its entries' names, for the list shown on hovering the branch (Matt, 2026-12-28).
+                        names = repo.Data.OfType(b.Type).Select(r => r.Name).Order(StringComparer.OrdinalIgnoreCase),
                         file = b.File,
                         madeHere = RecordEditor.MadeInEditor(root, b),
                     }),

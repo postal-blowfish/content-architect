@@ -78,4 +78,27 @@ public class GlossaryBranchFixTests
         Assert.Contains("came with the project", Assert.Throws<RecordEditException>(() => RecordEditor.DeleteBranch(root, "term")).Message);
         Assert.True(RecordEditor.MadeInEditor(root, SourceRepo.Load(root).Data.Schemas["bonus"]));
     }
+
+    [Fact]
+    public async Task Hovering_a_branch_lists_its_entries()
+    {
+        var root = TestRepo.Copy();
+        var server = new Domain.Source.Server.FormatServer(root, Domain.Source.Server.FormatServer.FreePort());
+        var url = server.Start();
+        try
+        {
+            using var http = new HttpClient { BaseAddress = new Uri(url) };
+            using var doc = System.Text.Json.JsonDocument.Parse(await http.GetStringAsync("/api/records/glossary"));
+            var skills = doc.RootElement.GetProperty("branches").EnumerateArray().First(b => b.GetProperty("type").GetString() == "skill");
+            var names = skills.GetProperty("names").EnumerateArray().Select(n => n.GetString()).ToList();
+            Assert.Equal(skills.GetProperty("count").GetInt32(), names.Count);
+            Assert.Contains("Endurance", names);
+            Assert.Equal(names.Order(StringComparer.OrdinalIgnoreCase), names);
+            Assert.Contains("b.names.join('\\n')", Domain.Source.Server.RecordsPage.Html);
+        }
+        finally
+        {
+            server.Stop();
+        }
+    }
 }
