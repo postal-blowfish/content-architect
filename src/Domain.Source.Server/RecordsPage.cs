@@ -20,7 +20,17 @@ public static class RecordsPage
   @font-face { font-family: 'Inconsolata'; src: url('/fonts/Inconsolata/Inconsolata-Regular.ttf') format('truetype'); font-weight: 400; }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
-  body { font: 14px/1.4 system-ui, sans-serif; color: #221c12; background: #8f8164; display: grid; grid-template-columns: 14rem 1fr 26rem; gap: 6px; padding: 6px; }
+  body { font: 14px/1.4 system-ui, sans-serif; color: #221c12; background: #8f8164; display: grid; --list: 14rem; --side: 26rem; grid-template-columns: var(--list) 7px minmax(18rem, 1fr) 7px var(--side); gap: 0; padding: 6px; }
+  /* Handles between the panels, and between the entry and its markup, as in the Write tab (Matt, 2026-12-28); the sizes are kept for next time. */
+  .handle { background: #b9aa84; position: relative; z-index: 2; border-radius: 3px; }
+  .handle:hover, .handle.active { background: #7a2e1c; }
+  .handle.v { cursor: col-resize; margin: 0 1px; }
+  .handle.h { cursor: row-resize; flex: none; height: 7px; }
+  .handle::after { content: ""; position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%); border-radius: 2px; }
+  .handle.v::after { width: 3px; height: 2.2rem; background: repeating-linear-gradient(#fcf9f1 0 3px, transparent 3px 6px); }
+  .handle.h::after { width: 2.2rem; height: 3px; background: repeating-linear-gradient(90deg, #fcf9f1 0 3px, transparent 3px 6px); }
+  body.dragging iframe { pointer-events: none; }
+  body.dragging { user-select: none; }
   .panel { background: #fcf9f1; border-radius: 5px; min-height: 0; overflow: auto; }
   .panel-head { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: #6b5d3d; padding: 0.5rem 0.8rem; border-bottom: 1px solid #e0d5b8; position: sticky; top: 0; background: inherit; z-index: 1; display: flex; justify-content: space-between; align-items: center; }
   #list ul { list-style: none; margin: 0; padding: 0.3rem 0; }
@@ -89,19 +99,20 @@ public static class RecordsPage
   .card .head-tools { display: flex; gap: 0.3rem; }
   #status { font-size: 0.78rem; color: #6b5d3d; text-transform: none; letter-spacing: 0; }
   /* The builder (Matt, 2026-12-28): the entry as it prints over the markup it's drawn from; the record's fields in the side panel. */
-  main#form { display: flex; flex-direction: column; }
+  main#form { display: flex; flex-direction: column; padding-bottom: 0; }
   #form-body { flex: none; }
+  #form-body:not(:empty) { padding-bottom: 3rem; }
   #stage { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   #stage[hidden] { display: none; }
-  #preview-wrap { flex: 1; min-height: 8rem; background: #fcf9f1; /*light*/ border-bottom: 1px solid #e0d5b8; }
+  #preview-wrap { flex: 1; min-height: 6rem; background: #fcf9f1; /*light*/ }
   #preview { width: 100%; height: 100%; border: 0; display: block; background: #fcf9f1; /*light*/ }
-  #markup-pane { flex: none; padding: 0.5rem 0.8rem 0.6rem; display: flex; flex-direction: column; gap: 0.35rem; }
+  #markup-pane { flex: none; height: var(--markup, 18rem); min-height: 6rem; padding: 0.5rem 0.8rem 0.6rem; display: flex; flex-direction: column; gap: 0.35rem; }
   .markup-head { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; font-size: 0.8rem; color: #6b5d3d; }
   .markup-head select { width: auto; max-width: 18rem; font-size: 0.82rem; padding: 0.1rem 0.3rem; }
   .markup-head .spacer { flex: 1; }
   #markup-state { font-size: 0.75rem; border-radius: 9px; padding: 0 0.5rem; background: #e3efd9; color: #2f6b3a; }
   #markup-state.own { background: #f6e3c8; color: #8a4a12; }
-  #markup { height: 13rem; min-height: 5rem; resize: vertical; font: 14px/1.5 'Inconsolata', Consolas, monospace; background: #1f1b16; color: #e8dfc9; border-color: #4a3f2f; /*light*/ tab-size: 2; }
+  #markup { flex: 1; min-height: 3rem; resize: none; font: 14px/1.5 'Inconsolata', Consolas, monospace; background: #1f1b16; color: #e8dfc9; border-color: #4a3f2f; /*light*/ tab-size: 2; }
   #markup:focus { outline-color: #c9a86a; }
   aside#score .card { margin: 0.6rem; }
   aside#score .fields { grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); }
@@ -118,9 +129,11 @@ public static class RecordsPage
 <nav id="list" class="panel"><div class="panel-head">Species</div><ul id="species-list"></ul>
   <div class="panel-head">Layouts</div><ul id="layout-list"></ul>
   <div class="panel-head">Glossary <button class="small" id="new-branch" title="A new branch of linkable terms, like bonus">New branch&hellip;</button></div><ul id="branch-list"></ul></nav>
+<div class="handle v" id="handle-left" title="Drag to resize"></div>
 <main id="form" class="panel"><div class="panel-head"><span id="form-title">Pick a species</span><span id="status"></span></div><div id="form-body"></div>
   <div id="stage" hidden>
     <div id="preview-wrap"><iframe id="preview" title="The entry as it prints"></iframe></div>
+    <div class="handle h" id="handle-markup" title="Drag to resize"></div>
     <div id="markup-pane">
       <div class="markup-head"><label><span id="markup-label">Markup of</span> <select id="markup-pick" title="The record whose markup is below: the entry's own, or one drawn inside it"></select></label>
         <span id="markup-state"></span><span class="spacer"></span>
@@ -131,6 +144,7 @@ public static class RecordsPage
     </div>
   </div>
 </main>
+<div class="handle v" id="handle-right" title="Drag to resize"></div>
 <aside id="score" class="panel"><div class="panel-head" id="side-title">Score</div><div id="score-body"><div class="empty" style="padding-top:0.8rem">The score shows here.</div></div><div id="side-body"></div></aside>
 <div id="picker" hidden></div>
 <script>
@@ -820,6 +834,42 @@ public static class RecordsPage
         } })]);
     })));
   }
+
+  // ---- handles: drag to resize the panels and the markup box; the sizes are kept for next time ----
+  var sizes = {};
+  try { sizes = JSON.parse(localStorage.getItem('records.layout') || '{}'); } catch (e) { sizes = {}; }
+  function applySizes() {
+    var b = document.body.style;
+    if (sizes.list) b.setProperty('--list', sizes.list + 'px');
+    if (sizes.side) b.setProperty('--side', sizes.side + 'px');
+    if (sizes.markup) b.setProperty('--markup', sizes.markup + 'px');
+  }
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function drag(handle, onMove) {
+    handle.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      handle.setPointerCapture(e.pointerId);
+      handle.classList.add('active');
+      document.body.classList.add('dragging');
+      function move(ev) { onMove(ev); applySizes(); }
+      function up() {
+        handle.removeEventListener('pointermove', move);
+        handle.removeEventListener('pointerup', up);
+        handle.classList.remove('active');
+        document.body.classList.remove('dragging');
+        try { localStorage.setItem('records.layout', JSON.stringify(sizes)); } catch (e) {}
+      }
+      handle.addEventListener('pointermove', move);
+      handle.addEventListener('pointerup', up);
+    });
+  }
+  drag($('handle-left'), function (ev) { sizes.list = clamp(ev.clientX - 6, 150, window.innerWidth - 700); });
+  drag($('handle-right'), function (ev) { sizes.side = clamp(window.innerWidth - 6 - ev.clientX - 7, 240, window.innerWidth - $('handle-left').getBoundingClientRect().right - 320); });
+  drag($('handle-markup'), function (ev) {
+    var stage = $('stage').getBoundingClientRect();
+    sizes.markup = clamp(stage.bottom - ev.clientY - 4, 90, stage.height - 110);
+  });
+  applySizes();
 
   // The window calls this when the Records tab is shown, to pick up changes made elsewhere.
   // Opens a record found by Find: a subspecies (a species or feature opens its subspecies), or a
