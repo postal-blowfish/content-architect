@@ -1,5 +1,6 @@
 using System.Net;
 using Domain.Source.Data;
+using Domain.Source.Rendering;
 
 namespace Domain.Source.Server;
 
@@ -24,10 +25,139 @@ public sealed partial class FormatServer
         public Dictionary<string, Dictionary<string, string?>>? Overlay { get; set; }
     }
 
+    sealed class EntryDraftRequest
+    {
+        public string? Id { get; set; }
+        public Dictionary<string, Dictionary<string, string?>>? Values { get; set; }
+        public Dictionary<string, string?>? Layouts { get; set; }
+        public Dictionary<string, string?>? Markups { get; set; }
+    }
+
+    /// <summary>One record as the markup panel shows it: its markup, and whether it's its own or its type's layout.</summary>
+    static object MarkupOf(SourceRepo repo, Record rec)
+    {
+        var own = Layouts.Own(repo, rec);
+        var (layout, saved) = Layouts.Layout(repo, rec.Schema.Type);
+        return new
+        {
+            id = rec.Id,
+            name = rec.Name,
+            type = rec.Schema.Type,
+            label = rec.Schema.Label,
+            text = own ?? layout,
+            own = own is not null,
+            file = own is not null ? Layouts.OwnFile(rec) : Layouts.LayoutFile(rec.Schema.Type),
+            layoutSaved = saved,
+        };
+    }
+
     void HandleRecords(HttpListenerRequest req, HttpListenerResponse res, string path)
     {
         switch (req.HttpMethod, path)
         {
+            case ("GET", "/api/records/layouts"):
+            {
+                var repo = Repo();
+                SendJson(res, Layouts.Types(repo).Select(s => new
+                {
+                    type = s.Type,
+                    label = s.Label,
+                    saved = Layouts.Layout(repo, s.Type).Saved,
+                    adjusted = Layouts.Adjusted(repo, s.Type).Count(),
+                }));
+                break;
+            }
+            case ("GET", "/api/records/layout"):
+            {
+                var repo = Repo();
+                var type = req.QueryString["type"] ?? "";
+                if (!repo.Data.Schemas.TryGetValue(type, out var schema)) { Fail(res, 404, $"There's no record type {type}."); break; }
+                var (text, saved) = Layouts.Layout(repo, type);
+                SendJson(res, new
+                {
+                    type,
+                    label = schema.Label,
+                    text,
+                    saved,
+                    file = Layouts.LayoutFile(type),
+                    builtIn = Layouts.BuiltIn(schema),
+                    examples = Layouts.Examples(repo.Data, type).Select(r => new { id = r.Id, name = r.Name }),
+                    adjusted = Layouts.Adjusted(repo, type).Select(r => new { id = r.Id, name = r.Name }),
+                    // What a layout of this type can say: its values, and the entries under it.
+                    tokens = schema.Fields.Where(f => f.Type is not ("object" or "list" or "refs" or "id")).Select(f => new { token = $"{{{type}.{f.Name}}}", type = f.Type, note = f.Note }),
+                    entries = schema.Fields.Where(f => f.Type == "refs").Select(f => $"@@entries[{type}.{f.Name}]")
+                        .Concat(repo.Data.Schemas.Values
+                            // Records that point at this one (a species' subspecies), unless this type lists them itself (its features).
+                            .Where(o => o.Fields.Any(f => f.Type == "ref" && f.To.Contains(schema.Prefix)))
+                            .Where(o => !schema.Fields.Any(f => f.Type == "refs" && f.To.Contains(o.Prefix)))
+                            .Select(o => $"@@entries[{o.Type}]")),
+                });
+                break;
+            }
+            case ("POST", "/api/records/layout"):
+                Write(res, () =>
+                {
+                    var b = Read<Dictionary<string, string?>>(req);
+                    return "Saved the layout in " + Layouts.SaveLayout(root, b.GetValueOrDefault("type") ?? "", b.GetValueOrDefault("text") ?? "");
+                });
+                break;
+            case ("POST", "/api/records/layout/reset"):
+                Write(res, () =>
+                {
+                    var type = Read<Dictionary<string, string?>>(req).GetValueOrDefault("type") ?? "";
+                    Layouts.ResetLayout(root, type);
+                    return $"The {type} layout is the built-in one again";
+                });
+                break;
+            case ("GET", "/api/records/markup"):
+            {
+                var repo = Repo();
+                var id = req.QueryString["id"] ?? "";
+                if (!repo.Data.TryGet(id, out var rec)) { Fail(res, 404, $"There's no record at {id}."); break; }
+                // The record and every record its entry draws, so the panel can show any of their markup.
+                var parts = new List<Record> { rec };
+                void Walk(Record r, List<Record> context)
+                {
+                    foreach (var line in Layouts.Markup(repo, r).Split('\n'))
+                    {
+                        var m = System.Text.RegularExpressions.Regex.Match(line.Trim(), @"^@@entries\[([^\]]+)\]");
+                        if (!m.Success) continue;
+                        foreach (var child in Layouts.Under(repo.Data, r, context, m.Groups[1].Value.Trim()))
+                            if (!parts.Contains(child) && parts.Count < 60) { parts.Add(child); Walk(child, context.Append(child).ToList()); }
+                    }
+                }
+                Walk(rec, [rec]);
+                SendJson(res, parts.Select(p => MarkupOf(repo, p)));
+                break;
+            }
+            case ("POST", "/api/records/markup"):
+                Write(res, () =>
+                {
+                    var b = Read<Dictionary<string, string?>>(req);
+                    var id = b.GetValueOrDefault("id") ?? "";
+                    return Layouts.SaveOwn(root, id, b.GetValueOrDefault("text") ?? "") is { } file
+                        ? $"Saved {id}'s own markup in {file}"
+                        : $"{id} follows its layout";
+                });
+                break;
+            case ("POST", "/api/records/markup/revert"):
+                Write(res, () =>
+                {
+                    var id = Read<Dictionary<string, string?>>(req).GetValueOrDefault("id") ?? "";
+                    Layouts.Revert(root, id);
+                    return $"{id} follows its layout again";
+                });
+                break;
+            case ("POST", "/api/records/entry"):
+            {
+                var b = Read<EntryDraftRequest>(req);
+                var repo = Repo();
+                if (!repo.Data.TryGet(b.Id ?? "", out var rec)) { Fail(res, 404, $"There's no record at {b.Id}."); break; }
+                var o = Options();
+                Send(res, Rendering.HtmlRenderer.RenderEntry(repo, rec, new Layouts.Drafts { Values = b.Values, Layouts = b.Layouts, Markups = b.Markups },
+                    new Rendering.HtmlOptions { FontBase = o.FontBase, Theme = o.Theme, Scheme = "light" }), "text/html");
+                break;
+            }
             case ("GET", "/records"):
                 Send(res, UiSettings.Into(UiTheme.WithDark(ColorPick.Into(RecordsPage.Html))), "text/html");
                 break;

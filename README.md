@@ -4,7 +4,7 @@ Domain Source: the editor and tools for the Domain RPG's rules and books. See
 [docs/SPEC.md](docs/SPEC.md) for the format. [docs/MILESTONE-1.md](docs/MILESTONE-1.md) (the bs3 test chapter) and
 [docs/MILESTONE-2.md](docs/MILESTONE-2.md) (rules data) and [docs/MILESTONE-3.md](docs/MILESTONE-3.md)
 (the content editor) are built. [docs/MILESTONE-4.md](docs/MILESTONE-4.md) (valuations and record
-editors) is under way: its first slice, the species and feature editors, is built. [docs/LATER.md](docs/LATER.md) holds work scheduled for
+editors) is under way: its first slices (the species and feature editors, links, and the layout builder) are built. [docs/LATER.md](docs/LATER.md) holds work scheduled for
 later, like margin references.
 
 ## Three repositories
@@ -40,6 +40,8 @@ domain-core-codex/
   text/         publication.yaml gives the title, the ruleset, and the order of the covers, front
                 matter, chapters and back matter; each is a folder (below)
   theme.yaml    type roles (fonts, sizes) and the named style presets
+  layouts/      record layouts: how each record type is drawn as an entry (species.layout), and a
+                record's own markup once adjusted (species/stoneborn.layout); built-in ones until saved
   fonts/        the typefaces and their licenses
   data/products/, schemas/product.yaml   the book's own record (title, byline, code, copyright)
 content-architect/

@@ -20,7 +20,7 @@ public static class RecordsPage
   @font-face { font-family: 'Inconsolata'; src: url('/fonts/Inconsolata/Inconsolata-Regular.ttf') format('truetype'); font-weight: 400; }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
-  body { font: 14px/1.4 system-ui, sans-serif; color: #221c12; background: #8f8164; display: grid; grid-template-columns: 14rem 1fr 19rem; gap: 6px; padding: 6px; }
+  body { font: 14px/1.4 system-ui, sans-serif; color: #221c12; background: #8f8164; display: grid; grid-template-columns: 14rem 1fr 26rem; gap: 6px; padding: 6px; }
   .panel { background: #fcf9f1; border-radius: 5px; min-height: 0; overflow: auto; }
   .panel-head { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: #6b5d3d; padding: 0.5rem 0.8rem; border-bottom: 1px solid #e0d5b8; position: sticky; top: 0; background: inherit; z-index: 1; display: flex; justify-content: space-between; align-items: center; }
   #list ul { list-style: none; margin: 0; padding: 0.3rem 0; }
@@ -53,6 +53,7 @@ public static class RecordsPage
   .feature.new { border-style: dashed; background: #fffdf3; }
   button.small { font: inherit; font-size: 0.78rem; color: #4a3f2f; background: #f1e9d4; border: 1px solid #d8caa4; border-radius: 4px; padding: 0.1rem 0.5rem; cursor: pointer; }
   button.small:hover { background: #e6d9b5; }
+  button.small:disabled { opacity: 0.45; cursor: default; }
   button.small.danger { color: #9b2f1b; }
   button.go { background: #4a3f2f; color: #fcf9f1; border-color: #4a3f2f; }
   .empty { padding: 0 0.9rem 0.8rem; color: #8a7b58; font-size: 0.85rem; }
@@ -87,18 +88,57 @@ public static class RecordsPage
   .entry-drawn { width: 100%; height: 2.6rem; border: 0; border-radius: 4px; background: #fcf9f1; /*light*/ }
   .card .head-tools { display: flex; gap: 0.3rem; }
   #status { font-size: 0.78rem; color: #6b5d3d; text-transform: none; letter-spacing: 0; }
+  /* The builder (Matt, 2026-12-28): the entry as it prints over the markup it's drawn from; the record's fields in the side panel. */
+  main#form { display: flex; flex-direction: column; }
+  #form-body { flex: none; }
+  #stage { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #stage[hidden] { display: none; }
+  #preview-wrap { flex: 1; min-height: 8rem; background: #fcf9f1; /*light*/ border-bottom: 1px solid #e0d5b8; }
+  #preview { width: 100%; height: 100%; border: 0; display: block; background: #fcf9f1; /*light*/ }
+  #markup-pane { flex: none; padding: 0.5rem 0.8rem 0.6rem; display: flex; flex-direction: column; gap: 0.35rem; }
+  .markup-head { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; font-size: 0.8rem; color: #6b5d3d; }
+  .markup-head select { width: auto; max-width: 18rem; font-size: 0.82rem; padding: 0.1rem 0.3rem; }
+  .markup-head .spacer { flex: 1; }
+  #markup-state { font-size: 0.75rem; border-radius: 9px; padding: 0 0.5rem; background: #e3efd9; color: #2f6b3a; }
+  #markup-state.own { background: #f6e3c8; color: #8a4a12; }
+  #markup { height: 13rem; min-height: 5rem; resize: vertical; font: 14px/1.5 'Inconsolata', Consolas, monospace; background: #1f1b16; color: #e8dfc9; border-color: #4a3f2f; /*light*/ tab-size: 2; }
+  #markup:focus { outline-color: #c9a86a; }
+  aside#score .card { margin: 0.6rem; }
+  aside#score .fields { grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); }
+  #score details summary { cursor: pointer; padding: 0 0.9rem 0.4rem; font-size: 0.78rem; color: #6b5d3d; }
+  .tokens { list-style: none; margin: 0; padding: 0.3rem 0.9rem 0.8rem; font-size: 0.82rem; }
+  .tokens li { display: flex; justify-content: space-between; gap: 0.6rem; padding: 0.15rem 0; border-top: 1px solid #eee5cc; align-items: baseline; }
+  .tokens code { font-family: 'Inconsolata', Consolas, monospace; cursor: pointer; color: #4a3f2f; }
+  .tokens code:hover { text-decoration: underline; }
+  .tokens small { color: #8a7b58; }
+  .side-text { padding: 0.6rem 0.9rem; font-size: 0.85rem; color: #4a3f2f; }
 </style>
 </head>
 <body>
 <nav id="list" class="panel"><div class="panel-head">Species</div><ul id="species-list"></ul>
+  <div class="panel-head">Layouts</div><ul id="layout-list"></ul>
   <div class="panel-head">Glossary <button class="small" id="new-branch" title="A new branch of linkable terms, like bonus">New branch&hellip;</button></div><ul id="branch-list"></ul></nav>
-<main id="form" class="panel"><div class="panel-head"><span id="form-title">Pick a species</span><span id="status"></span></div><div id="form-body"></div></main>
-<aside id="score" class="panel"><div class="panel-head">Score</div><div id="score-body"><div class="empty" style="padding-top:0.8rem">The score shows here.</div></div></aside>
+<main id="form" class="panel"><div class="panel-head"><span id="form-title">Pick a species</span><span id="status"></span></div><div id="form-body"></div>
+  <div id="stage" hidden>
+    <div id="preview-wrap"><iframe id="preview" title="The entry as it prints"></iframe></div>
+    <div id="markup-pane">
+      <div class="markup-head"><label><span id="markup-label">Markup of</span> <select id="markup-pick" title="The record whose markup is below: the entry's own, or one drawn inside it"></select></label>
+        <span id="markup-state"></span><span class="spacer"></span>
+        <button class="small" id="markup-layout" title="Open the layout every record of this type follows">Edit the layout</button>
+        <button class="small" id="markup-revert" title="Throw away this record's own markup, so it follows its type's layout again">Revert to the layout</button></div>
+      <textarea id="markup" spellcheck="false"></textarea>
+      <div class="msg" id="markup-msg"></div>
+    </div>
+  </div>
+</main>
+<aside id="score" class="panel"><div class="panel-head" id="side-title">Score</div><div id="score-body"><div class="empty" style="padding-top:0.8rem">The score shows here.</div></div><div id="side-body"></div></aside>
 <div id="picker" hidden></div>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var view = null, current = null, saved = null, liveTimer = null, glossary = null, branch = null;
+  // The builder: which view the middle shows (record, layout or branch), the records whose markup the panel can show, and the one it shows.
+  var mode = null, parts = [], markupId = null, layoutView = null, entryTimer = null;
 
   function el(tag, props, kids) {
     var e = document.createElement(tag);
@@ -126,6 +166,7 @@ public static class RecordsPage
       ul.innerHTML = '';
       if (d.problem) ul.appendChild(el('li', {}, [el('div', { className: 'empty', textContent: d.problem })]));
       loadBranches();
+      loadLayouts();
       d.species.forEach(function (sp) {
         var li = el('li', {}, [el('b', { textContent: sp.name })]);
         sp.subspecies.forEach(function (s) {
@@ -153,7 +194,8 @@ public static class RecordsPage
   }
   // A new branch: a small form in the middle panel, so the two names can't be mixed up.
   $('new-branch').addEventListener('click', function () {
-    current = null; branch = null; view = null;
+    current = null; branch = null; view = null; layoutView = null;
+    setMode('branch');
     $('form-title').textContent = 'New glossary branch';
     status('');
     var body = $('form-body');
@@ -188,7 +230,7 @@ public static class RecordsPage
   // ---- one glossary branch: its entries, each with its name, symbol, colors and text ----
   function openBranch(type, keepScroll) {
     var y = $('form').scrollTop;
-    current = null; branch = type; addresses = null;
+    current = null; branch = type; addresses = null; layoutView = null;
     try { localStorage.setItem('records.current', 'branch:' + type); } catch (e) {}
     return Promise.all([getJson('/api/records/branch?type=' + encodeURIComponent(type)), loadBranches()]).then(function (res) {
       renderBranch(res[0]);
@@ -210,6 +252,7 @@ public static class RecordsPage
   }
 
   function renderBranch(b) {
+    setMode('branch');
     var body = $('form-body');
     body.innerHTML = '';
     view = null; saved = null;
@@ -279,13 +322,13 @@ public static class RecordsPage
 
   // ---- one subspecies: its species stub, its own stub, their features ----
   function open(id, keepScroll) {
-    var y = $('form').scrollTop;
-    current = id; branch = null; addresses = null;
+    var y = $('score').scrollTop;
+    current = id; branch = null; addresses = null; layoutView = null;
     try { localStorage.setItem('records.current', id); } catch (e) {}
     return getJson('/api/records/view?sub=' + encodeURIComponent(id)).then(function (v) {
       view = v;
       render();
-      if (keepScroll) $('form').scrollTop = y;
+      if (keepScroll) $('score').scrollTop = y;
       loadList();
     }).catch(function (e) { status(e.message); });
   }
@@ -335,7 +378,8 @@ public static class RecordsPage
       box.addEventListener('change', function () { save(box, cmsg); });
       return el('div', { className: 'field' }, [el('label', { textContent: labels[f.key] || label(f.key), title: f.note || '' }), row, cmsg]);
     } else if (f.type === 'text' || f.type === 'markup') {
-      box = el('textarea', { value: f.value || '', rows: 2 });
+      box = el('textarea', { value: f.value || '', rows: f.type === 'markup' ? 4 : 2, placeholder: f.type === 'markup' ? 'Prose for the book; type @ to link a term' : '' });
+      if (f.type === 'markup') withLinks(box, null, null);
     } else {
       box = el('input', { value: f.value || '', type: 'text', inputMode: f.type === 'int' ? 'numeric' : 'text' });
     }
@@ -360,6 +404,7 @@ public static class RecordsPage
       status(r.message);
       if (box.onSaved) box.onSaved();
       if (!current) return loadBranches();
+      drawEntry(true);
       return refreshScore().then(loadList);
     }).catch(function (e) { box.classList.add('bad'); msg.textContent = e.message; status('Not saved'); });
   }
@@ -374,10 +419,9 @@ public static class RecordsPage
     var msg = el('div', { className: 'msg' });
     [name, pts, text].forEach(function (b) { b.addEventListener('input', live); b.addEventListener('change', function () { save(b, msg); }); });
     var other = inSpecies ? view.subspecies.id : view.species.id;
-    var drawn = el('div', { style: 'display: contents' });
-    withLinks(text, drawn, name);
+    withLinks(text, null, null);
     return el('div', { className: 'feature' }, [
-      name, pts, text, drawn,
+      name, pts, text,
       el('div', { className: 'tools' }, [msg,
         el('button', { className: 'small', textContent: '\u2191', title: 'Move up', onclick: function () { act('/api/records/feature/reorder', { id: f.id, by: '-1' }); } }),
         el('button', { className: 'small', textContent: '\u2193', title: 'Move down', onclick: function () { act('/api/records/feature/reorder', { id: f.id, by: '1' }); } }),
@@ -405,9 +449,8 @@ public static class RecordsPage
       p[0].addEventListener('input', function () { draft[p[1]] = p[0].value; keepDrafts(); });
     });
     var msg = el('div', { className: 'msg', textContent: fresh ? '' : 'Not added yet.' });
-    var drawn = el('div', { style: 'display: contents' });
-    withLinks(text, drawn, name);
-    var box = el('div', { className: 'feature new' }, [name, pts, text, drawn, el('div', { className: 'tools' }, [msg,
+    withLinks(text, null, null);
+    var box = el('div', { className: 'feature new' }, [name, pts, text, el('div', { className: 'tools' }, [msg,
       el('button', { className: 'small', textContent: 'Cancel', onclick: function () {
         if ((name.value.trim() || text.value.trim()) && !confirm('Throw away this unsaved feature?')) return;
         dropDraft(draft); box.remove();
@@ -466,12 +509,17 @@ public static class RecordsPage
     box.dispatchEvent(new Event('input'));
     box.focus();
   }
+  // With a holder, the text is drawn under the box as it reads (a glossary entry); without one, the
+  // box only gets the @ picker, and the entry in the middle shows it as it prints.
   function withLinks(box, holder, nameBox) {
-    var frame = el('iframe', { className: 'drawn', title: 'The description as it reads' });
-    var hint = el('div', { className: 'hint', textContent: 'Drawn as it reads, under its name. Type @ to link a term. A term that doesn\u2019t exist shows in red; a section link still to come, like @{advice.near-stone}near stone{}, is underlined in orange.' });
-    holder.appendChild(frame); holder.appendChild(hint);
-    var timer = null;
+    var frame = null, timer = null;
+    if (holder) {
+      frame = el('iframe', { className: 'drawn', title: 'The description as it reads' });
+      holder.appendChild(frame);
+      holder.appendChild(el('div', { className: 'hint', textContent: 'Drawn as it reads, under its name. Type @ to link a term. A term that doesn\u2019t exist shows in red; a section link still to come, like @{advice.near-stone}near stone{}, is underlined in orange.' }));
+    }
     function draw() {
+      if (!frame) return;
       fetch('/api/records/preview', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Domain-Editor': '1' }, body: JSON.stringify({ text: box.value, name: nameBox ? nameBox.value : '' }) })
         .then(function (r) { return r.text(); }).then(function (html) {
           frame.onload = function () {
@@ -508,8 +556,9 @@ public static class RecordsPage
   }
 
   function render() {
-    var v = view, body = $('form-body');
-    body.innerHTML = '';
+    var v = view;
+    setMode('record');
+    var body = $('side-body');
     $('form-title').textContent = v.species.name + (v.isDefault ? '' : ': ' + v.subspecies.name);
     status(v.problem || '');
     body.appendChild(el('section', { className: 'card' }, [
@@ -534,6 +583,7 @@ public static class RecordsPage
     });
     saved = v.score;
     drawScore(v.score, false);
+    loadParts(true).then(function () { drawEntry(true); });
   }
 
   // ---- the score: saved values, or drafts as you type ----
@@ -548,6 +598,7 @@ public static class RecordsPage
   }
   function live() {
     if (!current) return;
+    drawEntry();
     clearTimeout(liveTimer);
     liveTimer = setTimeout(function () {
       var o = overlay();
@@ -579,8 +630,195 @@ public static class RecordsPage
     c.features.forEach(function (f) {
       t.appendChild(el('tr', {}, [el('td', { textContent: f.name }), el('td', { className: 'v', textContent: f.inSpecies ? 'species' : 'subspecies' }), el('td', { textContent: f.points + '' })]));
     });
-    b.appendChild(t);
+    var det = el('details', { open: scoreOpen() }, [el('summary', { textContent: 'Breakdown' }), t]);
+    det.addEventListener('toggle', function () { try { localStorage.setItem('records.scoreOpen', det.open ? '1' : '0'); } catch (e) {} });
+    b.appendChild(det);
     if (c.problems.length) b.appendChild(el('ul', { className: 'problems' }, c.problems.map(function (p) { return el('li', { className: p.severity, textContent: p.message }); })));
+  }
+
+  function scoreOpen() { try { return localStorage.getItem('records.scoreOpen') !== '0'; } catch (e) { return true; } }
+
+  // ---- the builder: the entry as it prints, and the markup it's drawn from ----
+  function setMode(m) {
+    mode = m;
+    $('stage').hidden = m === 'branch';
+    if (m !== 'branch') $('form-body').innerHTML = '';
+    $('side-body').innerHTML = '';
+    if (m !== 'record') $('score-body').innerHTML = '';
+    $('side-title').textContent = m === 'record' ? 'Fields and score' : m === 'layout' ? 'What the layout can use' : 'Score';
+    $('markup-msg').textContent = '';
+  }
+
+  // The entry drawn in the middle: the record's species (or the layout's example), with whatever is
+  // typed and not saved yet, in the fields and in the markup.
+  function drawEntry(now) {
+    clearTimeout(entryTimer);
+    entryTimer = setTimeout(function () {
+      var id = mode === 'layout' ? layoutView && layoutView.example : mode === 'record' && view ? view.species.id : null;
+      if (!id) { if (mode === 'layout') paint('<p style="font: 14px system-ui; color: #6b5d3d; padding: 1rem">There\u2019s no record of this type yet to show the layout with.</p>'); return; }
+      var mk = $('markup'), body = { id: id, values: mode === 'record' ? overlay() : null };
+      if (mode === 'layout') {
+        body.layouts = {}; body.layouts[layoutView.type] = mk.value;
+        // The example is shown with the layout, even if it has markup of its own.
+        body.markups = {}; body.markups[id] = mk.value;
+      } else if (markupId && mk.value !== mk.dataset.saved) { body.markups = {}; body.markups[markupId] = mk.value; }
+      post2('/api/records/entry', body).then(paint).catch(function () {});
+    }, now ? 0 : 250);
+  }
+  function paint(html) {
+    var f = $('preview'), y = 0;
+    try { y = f.contentWindow.scrollY || 0; } catch (e) {}
+    f.onload = function () { try { f.contentWindow.scrollTo(0, y); } catch (e) {} };
+    f.srcdoc = html;
+  }
+
+  // The records the entry draws (the species, its subspecies, their features), any of whose markup the panel shows.
+  function loadParts(keep) {
+    if (!view) return Promise.resolve();
+    return getJson('/api/records/markup?id=' + encodeURIComponent(view.species.id)).then(function (list) {
+      parts = list;
+      if (!(keep && list.some(function (p) { return p.id === markupId; }))) markupId = list.length ? list[0].id : null;
+      $('markup-label').textContent = 'Markup of';
+      var pick = $('markup-pick');
+      pick.innerHTML = '';
+      list.forEach(function (p) {
+        pick.appendChild(el('option', { value: p.id, selected: p.id === markupId, textContent: p.name + ' \u00b7 ' + p.type + (p.own ? ' (its own markup)' : '') }));
+      });
+      showMarkup();
+    });
+  }
+  function showMarkup() {
+    var p = parts.filter(function (x) { return x.id === markupId; })[0], mk = $('markup');
+    $('markup-layout').hidden = false;
+    $('markup-revert').textContent = 'Revert to the layout';
+    if (!p) { mk.value = ''; mk.dataset.saved = ''; mk.disabled = true; return; }
+    mk.disabled = false;
+    mk.value = p.text; mk.dataset.saved = p.text;
+    var state = $('markup-state');
+    state.className = p.own ? 'own' : '';
+    state.textContent = p.own ? 'Its own markup \u00b7 ' + p.file : 'Follows the ' + p.type + ' layout';
+    state.title = p.own ? 'Changes to the ' + p.type + ' layout don\u2019t reach it until it\u2019s reverted' : 'Type here to adjust it for this record alone';
+    $('markup-layout').textContent = 'Edit the ' + p.type + ' layout';
+    $('markup-revert').disabled = !p.own;
+  }
+  $('markup-pick').addEventListener('change', function () {
+    if (mode === 'layout') { layoutView.example = this.value; drawEntry(true); return; }
+    markupId = this.value; showMarkup(); drawEntry(true);
+  });
+  $('markup').addEventListener('input', function () {
+    $('markup-state').textContent = 'Not saved yet: it saves when you leave the box';
+    drawEntry();
+  });
+  $('markup').addEventListener('blur', function () {
+    var mk = $('markup');
+    if (mk.disabled || mk.value === mk.dataset.saved) return;
+    var text = mk.value;
+    if (mode === 'layout') {
+      status('Saving\u2026');
+      post('/api/records/layout', { type: layoutView.type, text: text }).then(function (r) { status(r.message); $('markup-msg').textContent = ''; openLayout(layoutView.type); })
+        .catch(function (e) { $('markup-msg').textContent = e.message; status('Not saved'); });
+      return;
+    }
+    if (mode !== 'record' || !markupId) return;
+    status('Saving\u2026');
+    post('/api/records/markup', { id: markupId, text: text }).then(function (r) { status(r.message); $('markup-msg').textContent = ''; return loadParts(true); })
+      .then(function () { drawEntry(true); })
+      .catch(function (e) { $('markup-msg').textContent = e.message; status('Not saved'); });
+  });
+  $('markup-revert').addEventListener('click', function () {
+    if (mode === 'layout') {
+      if (!confirm('Throw away the saved ' + layoutView.type + ' layout and go back to the built-in one? Records with their own markup keep it.')) return;
+      post('/api/records/layout/reset', { type: layoutView.type }).then(function (r) { status(r.message); openLayout(layoutView.type); }).catch(function (e) { status(e.message); });
+      return;
+    }
+    var p = parts.filter(function (x) { return x.id === markupId; })[0];
+    if (!p || !confirm('Throw away ' + p.name + '\u2019s own markup? It follows the ' + p.type + ' layout again, values and all.')) return;
+    post('/api/records/markup/revert', { id: p.id }).then(function (r) { status(r.message); return loadParts(true); })
+      .then(function () { drawEntry(true); loadLayouts(); }).catch(function (e) { status(e.message); });
+  });
+  $('markup-layout').addEventListener('click', function () {
+    var p = parts.filter(function (x) { return x.id === markupId; })[0];
+    if (p) openLayout(p.type);
+  });
+
+  // ---- the layouts: one per record type, shown with its first record ----
+  function loadLayouts() {
+    return getJson('/api/records/layouts').then(function (list) {
+      var ul = $('layout-list');
+      ul.innerHTML = '';
+      list.forEach(function (l) {
+        ul.appendChild(el('li', {}, [el('button', { className: mode === 'layout' && layoutView && layoutView.type === l.type ? 'on' : '',
+          title: (l.saved ? 'Saved in layouts/' + l.type + '.layout' : 'The built-in layout, until you change it') + (l.adjusted ? '; ' + l.adjusted + ' with markup of their own' : ''),
+          onclick: function () { openLayout(l.type); } },
+          [el('span', { textContent: l.label }), l.adjusted ? el('span', { className: 'badge off', textContent: l.adjusted + ' own' }) : null])]));
+      });
+    }).catch(function () {});
+  }
+
+  function openLayout(type) {
+    return getJson('/api/records/layout?type=' + encodeURIComponent(type)).then(function (L) {
+      var example = layoutView && layoutView.type === type && L.examples.some(function (x) { return x.id === layoutView.example; }) ? layoutView.example : (L.examples[0] || {}).id;
+      current = null; branch = null; view = null;
+      layoutView = { type: type, example: example };
+      try { localStorage.setItem('records.current', 'layout:' + type); } catch (e) {}
+      setMode('layout');
+      $('form-title').textContent = 'Layout: ' + L.label;
+      status('');
+      $('markup-label').textContent = 'Shown with';
+      var pick = $('markup-pick');
+      pick.innerHTML = '';
+      L.examples.forEach(function (x, i) { pick.appendChild(el('option', { value: x.id, selected: x.id === example, textContent: x.name + (i === 0 ? ' (the first)' : '') })); });
+      var mk = $('markup');
+      mk.disabled = false; mk.value = L.text; mk.dataset.saved = L.text;
+      var state = $('markup-state');
+      state.className = '';
+      state.textContent = L.saved ? 'Every ' + type + ' follows it \u00b7 ' + L.file : 'Built in: saved to ' + L.file + ' once you change it';
+      state.title = '';
+      $('markup-layout').hidden = true;
+      $('markup-revert').textContent = 'Back to the built-in layout';
+      $('markup-revert').disabled = !L.saved;
+      renderLayoutSide(L);
+      drawEntry(true);
+      loadLayouts();
+      loadList();
+    }).catch(function (e) { status(e.message); });
+  }
+
+  function insertAt(text) {
+    var t = $('markup'), a = t.selectionStart, b = t.selectionEnd;
+    t.value = t.value.slice(0, a) + text + t.value.slice(b);
+    t.selectionStart = t.selectionEnd = a + text.length;
+    t.focus();
+    t.dispatchEvent(new Event('input'));
+  }
+
+  function renderLayoutSide(L) {
+    var side = $('side-body');
+    side.innerHTML = '';
+    side.appendChild(el('div', { className: 'side-text', textContent: 'Every ' + L.type + ' is drawn from this layout, in the book and here, shown with the record picked above the box. ' +
+      'A token like ' + (L.tokens[0] ? L.tokens[0].token : '{' + L.type + '.name}') + ' puts in that record\u2019s own value; click one to add it where the cursor is. ' +
+      'A line that\u2019s only a prose field is left out of the book while the field is empty. It saves when you leave the box.' }));
+    side.appendChild(el('h3', { textContent: 'Values' }));
+    side.appendChild(el('ul', { className: 'tokens' }, L.tokens.map(function (t) {
+      return el('li', {}, [el('code', { textContent: t.token, title: t.note || '', onmousedown: function (ev) { ev.preventDefault(); insertAt(t.token); } }),
+        el('small', { textContent: t.type === 'markup' || t.type === 'text' ? 'prose' : t.type === 'ref' ? 'a link' : t.type })]);
+    })));
+    if (L.entries.length) {
+      side.appendChild(el('h3', { textContent: 'Entries under it' }));
+      side.appendChild(el('ul', { className: 'tokens' }, L.entries.map(function (x) {
+        return el('li', {}, [el('code', { textContent: x, onmousedown: function (ev) { ev.preventDefault(); insertAt('\n' + x + '\n'); } }),
+          el('small', { textContent: 'each from its own layout' })]);
+      })));
+    }
+    side.appendChild(el('h3', { textContent: 'Records with their own markup' }));
+    if (!L.adjusted.length) side.appendChild(el('div', { className: 'empty', textContent: 'None: every ' + L.type + ' follows this layout.' }));
+    else side.appendChild(el('ul', { className: 'tokens' }, L.adjusted.map(function (r) {
+      return el('li', {}, [el('span', { textContent: r.name, title: r.id + ': keeps its own markup when this layout changes' }),
+        el('button', { className: 'small', textContent: 'Revert', title: 'Throw away its own markup, so it follows this layout', onclick: function () {
+          if (!confirm('Throw away ' + r.name + '\u2019s own markup? It follows the ' + L.type + ' layout again.')) return;
+          post('/api/records/markup/revert', { id: r.id }).then(function (x) { status(x.message); openLayout(L.type); }).catch(function (e) { status(e.message); });
+        } })]);
+    })));
   }
 
   // The window calls this when the Records tab is shown, to pick up changes made elsewhere.
@@ -588,17 +826,25 @@ public static class RecordsPage
   // glossary entry's branch. Returns false when the record has no form here.
   window.recordsOpen = function (id, type) {
     if (/^subspecies\./.test(id || '')) { open(id); return true; }
+    if (/^species\./.test(id || '')) { open('subspecies.' + id.slice(8)); return true; }
     if (type && !glossary) { loadBranches().then(function () { window.recordsOpen(id, type); }); return true; }
     if (type && glossary && (glossary.branches || []).some(function (b) { return b.type === type; })) { openBranch(type); return true; }
     return false;
   };
-  window.recordsRefresh = function () { if (current && !overlay()) open(current, true); else if (branch) openBranch(branch, true); };
+  window.recordsRefresh = function () {
+    var mk = $('markup');
+    if (mk.value !== mk.dataset.saved) return;   // something typed in the markup and not saved yet stays
+    if (mode === 'layout' && layoutView) openLayout(layoutView.type);
+    else if (current && !overlay()) open(current, true);
+    else if (branch) openBranch(branch, true);
+  };
   loadList().then(function (d) {
     var first = null;
     try { first = localStorage.getItem('records.current'); } catch (e) {}
     var all = [];
     d.species.forEach(function (sp) { sp.subspecies.forEach(function (s) { all.push(s.id); }); });
     if (first && first.indexOf('branch:') === 0) { openBranch(first.slice(7)); return; }
+    if (first && first.indexOf('layout:') === 0) { openLayout(first.slice(7)); return; }
     if (all.indexOf(first) < 0) first = all[0];
     if (first) open(first);
   }).catch(function (e) { status(e.message); });

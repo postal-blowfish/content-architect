@@ -2,7 +2,7 @@
 
 Was Milestone 3 until 2026-12-22, when Matt put the content editor first
 (docs/MILESTONE-3.md). Comes after Milestone 2, the rules data milestone
-(docs/MILESTONE-2.md), and the content editor. Slices 1 and 2 were built on 2026-12-24 (see Slices
+(docs/MILESTONE-2.md), and the content editor. Slices 1 and 2 were built on 2026-12-24 and slice 3 on 2026-12-28 (see Slices
 and status); the rest is planned.
 
 ## Goal
@@ -219,11 +219,20 @@ updates its total live before saving.
      adding one threw the others away; and a glossary entry with a domain draws in that domain's
      color even without a symbol, the swatch in its form showing the domain's color unless the
      entry has a color of its own.
-3. **Rates editor:** a form for `data/valuations/core.yaml` that shows every species' total
+3. **Built 2026-12-28: the layout builder, on species** (Matt, 2026-12-28: a builder for the whole
+   entry instead of previews beside the settings, the prototype for every later record editor). One
+   layout per record type (species, subspecies, feature to start), edited in the Records tab with the
+   first record as its example; the record's fields moved to the side panel, with the score at its top;
+   the middle draws the species' whole entry as it prints, over the markup it comes from, which can be
+   adjusted for one record and reverted to the layout. Species and subspecies have a `description`
+   field (markup) for their lead-in prose and blurb, empty until written. `@@entry[...]` draws an entry
+   in the book. See Record layouts in docs/SPEC.md. Next: the background editor (Origin and History
+   record types, one editor with a switch) built the same way.
+4. **Rates editor:** a form for `data/valuations/core.yaml` that shows every species' total
    moving before the change is saved.
-4. **New species:** making a species stub and its default subspecies from the tab (the eight
+5. **New species:** making a species stub and its default subspecies from the tab (the eight
    exist, so this waits until a ninth is wanted).
-5. **Powers and classes:** once their rates are set (open questions below).
+6. **Powers and classes:** once their rates are set (open questions below).
 
 ## Open questions
 - Rates for powers and classes.
