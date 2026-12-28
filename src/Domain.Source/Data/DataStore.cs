@@ -21,6 +21,11 @@ public sealed class FieldSpec
     /// with the same slug (subspecies.stoneborn for species.stoneborn).
     /// </summary>
     public bool DefaultPerTarget { get; init; }
+    /// <summary>
+    /// refs only: the player picks one of the records listed (an Origin's two attributes), so an
+    /// entry reads them joined with "or" (Physique or Talent) rather than commas.
+    /// </summary>
+    public bool PickOne { get; init; }
     public string? Note { get; init; }
 
     internal static List<FieldSpec> ParseAll(Dictionary<string, object?>? fields, string file, string path, DiagnosticBag diags)
@@ -38,6 +43,7 @@ public sealed class FieldSpec
                 Type = type,
                 Required = IsTrue(s.Str("required")),
                 DefaultPerTarget = IsTrue(s.Str("default_per_target")),
+                PickOne = IsTrue(s.Str("pick_one")),
                 Note = s.Str("note"),
             };
             if (s.Str("to") is { } one) f.To.Add(one);
@@ -53,6 +59,8 @@ public sealed class FieldSpec
                 diags.Error(file, 0, $"Field {path}{name} is an object, so it needs fields: of its own.");
             if (f.DefaultPerTarget && type != "ref")
                 diags.Error(file, 0, $"Field {path}{name}: default_per_target only works on a ref.");
+            if (f.PickOne && type != "refs")
+                diags.Error(file, 0, $"Field {path}{name}: pick_one only works on a refs list.");
             list.Add(f);
         }
         return list;

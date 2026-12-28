@@ -148,4 +148,91 @@ public class LayoutTests
         var md = Layouts.Expand(repo, Rec(repo, "species.stoneborn"));
         Assert.True(md.IndexOf("The deep line.") < md.IndexOf("## Gravel"), md);
     }
+
+    static Layouts.Drafts OriginDrafts(Dictionary<string, string?> values, string? layout = null) => new()
+    {
+        Values = new() { ["origin.harborfolk"] = values },
+        Layouts = layout is null ? null : new() { ["origin"] = layout },
+    };
+
+    const string LanguagesBox = """
+        ## {origin.name}
+
+        ::: languages
+        **Available Languages:**
+
+        - **Skill Points:** {origin.language_points}
+        - **Main List:** {origin.language_list}
+        - **Extended List:** {origin.language_list_limit}
+        :::
+
+        Closing line.
+        """;
+
+    [Fact]
+    public void A_box_whose_values_all_drop_out_is_left_out_heading_and_all()
+    {
+        var repo = SourceRepo.Load(TestRepo.SampleRoot);
+        var rec = Rec(repo, "origin.harborfolk");
+        // With values in it, the box draws as written.
+        var kept = Layouts.Expand(repo, rec, OriginDrafts([], LanguagesBox));
+        Assert.Contains("::: languages\n**Available Languages:**", kept);
+        Assert.Contains("- **Skill Points:** 2", kept);
+        Assert.Contains("\n:::\n", kept);
+        // One value left keeps the box, with only that line.
+        var one = Layouts.Expand(repo, rec, OriginDrafts(new() { ["language_points"] = "", ["language_list"] = "" }, LanguagesBox));
+        Assert.Contains("**Available Languages:**", one);
+        Assert.DoesNotContain("Skill Points", one);
+        // Every value empty: the box goes, its heading with it, and the rest of the entry stays.
+        var none = Layouts.Expand(repo, rec, OriginDrafts(new() { ["language_points"] = "", ["language_list"] = "", ["language_list_limit"] = "" }, LanguagesBox));
+        Assert.DoesNotContain("Available Languages", none);
+        Assert.DoesNotContain(":::", none);
+        Assert.Equal("## Harborfolk\n\nClosing line.", none);
+        // The same in the Records tab, so the entry reads there as it prints.
+        Assert.DoesNotContain("Available Languages", Layouts.Expand(repo, rec, OriginDrafts(new() { ["language_points"] = "", ["language_list"] = "", ["language_list_limit"] = "" }, LanguagesBox), placeholders: true));
+    }
+
+    [Fact]
+    public void A_box_with_no_values_in_it_stays_and_an_outer_box_goes_only_when_all_inside_it_goes()
+    {
+        var repo = SourceRepo.Load(TestRepo.SampleRoot);
+        var rec = Rec(repo, "origin.harborfolk");
+        const string layout = """
+            ::: note
+            Fixed words only.
+            :::
+
+            :::: outer
+            **Contact:** {origin.contact}
+            ::: inner
+            **Points:** {origin.language_points}
+            :::
+            ::::
+            """;
+        var md = Layouts.Expand(repo, rec, OriginDrafts(new() { ["language_points"] = "" }, layout));
+        Assert.Contains("::: note\nFixed words only.\n:::", md);
+        Assert.Contains(":::: outer", md);
+        Assert.DoesNotContain("::: inner", md);
+        Assert.DoesNotContain("Points", md);
+        var gone = Layouts.Expand(repo, rec, OriginDrafts(new() { ["language_points"] = "", ["contact"] = "" }, layout));
+        Assert.DoesNotContain("outer", gone);
+        Assert.Contains("Fixed words only.", gone);
+    }
+
+    [Fact]
+    public void A_pick_one_list_reads_with_or_and_other_lists_keep_commas()
+    {
+        var repo = SourceRepo.Load(TestRepo.SampleRoot);
+        var rec = Rec(repo, "origin.harborfolk");
+        const string layout = "- **Attribute:** +1 to {origin.attributes}\n- **Main List:** {origin.language_list}";
+        string Line(string attributes) =>
+            Layouts.Expand(repo, rec, OriginDrafts(new() { ["attributes"] = attributes }, layout)).Split('\n')[0];
+        Assert.Equal("- **Attribute:** +1 to @[attr.physique]", Line("attr.physique"));
+        Assert.Equal("- **Attribute:** +1 to @[attr.physique] or @[attr.attention]", Line("attr.physique, attr.attention"));
+        Assert.Equal("- **Attribute:** +1 to @[attr.physique], @[attr.talent] or @[attr.attention]", Line("attr.physique, attr.talent, attr.attention"));
+        // A list the player gets all of keeps its commas.
+        Assert.Contains("- **Main List:** @[skill.common], @[skill.ancestral], @[skill.silandra]", Layouts.Expand(repo, rec, OriginDrafts([], layout)));
+        Assert.True(repo.Data.Schemas["origin"].Fields.Single(f => f.Name == "attributes").PickOne);
+        Assert.False(repo.Data.Schemas["origin"].Fields.Single(f => f.Name == "language_list").PickOne);
+    }
 }

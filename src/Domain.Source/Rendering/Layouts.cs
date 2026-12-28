@@ -26,6 +26,19 @@ public static partial class Layouts
     private static partial Regex Token();
     [GeneratedRegex(@"^@@(?<kind>entries|entry)\[(?<target>[^\]]+)\]\s*$")]
     private static partial Regex EntriesLine();
+    [GeneratedRegex(@"^(?<colons>:{3,})\s*[a-z][a-z0-9-]*\s*(?:\^\S+)?\s*$")]
+    private static partial Regex BoxOpen();
+    [GeneratedRegex(@"^(?<colons>:{3,})\s*$")]
+    private static partial Regex BoxClose();
+
+    /// <summary>A ::: box being drawn: where it starts in the output, and whether it held values and kept any.</summary>
+    sealed class Box(string colons, int start)
+    {
+        public string Colons { get; } = colons;
+        public int Start { get; } = start;
+        public bool HadValues { get; set; }
+        public bool KeptValues { get; set; }
+    }
 
     /// <summary>Unsaved values, by record ID and field (what the Records tab has typed but not saved).</summary>
     public sealed class Drafts
@@ -163,13 +176,39 @@ public static partial class Layouts
                      ?? Layout(repo, rec.Schema.Type).Text;
         var inner = context.Append(rec).ToList();
         var output = new List<string>();
+        // The ::: boxes open around the line being drawn. A box whose values all drop out (every
+        // field in it empty, no entries under it) is left out whole, its heading and other fixed
+        // lines with it (Matt, 2026-12-28), so an Origin with no language points shows no
+        // "Available Languages" box. A box with no values in it at all is kept as written.
+        var boxes = new Stack<Box>();
+        void Saw(bool kept)
+        {
+            if (boxes.Count == 0) return;
+            boxes.Peek().HadValues = true;
+            if (kept) boxes.Peek().KeptValues = true;
+        }
         foreach (var line in markup.Replace("\r\n", "\n").Split('\n'))
         {
+            if (BoxOpen().Match(line.Trim()) is { Success: true } open)
+            {
+                boxes.Push(new Box(open.Groups["colons"].Value, output.Count));
+                output.Add(line);
+                continue;
+            }
+            if (BoxClose().Match(line.Trim()) is { Success: true } close && boxes.Count > 0 && boxes.Peek().Colons == close.Groups["colons"].Value)
+            {
+                var box = boxes.Pop();
+                if (box.HadValues && !box.KeptValues) { output.RemoveRange(box.Start, output.Count - box.Start); Saw(false); continue; }
+                output.Add(line);
+                if (box.HadValues) Saw(true);
+                continue;
+            }
             if (EntriesLine().Match(line.Trim()) is { Success: true } m)
             {
                 var children = m.Groups["kind"].Value == "entry"
                     ? (repo.Data.TryGet(m.Groups["target"].Value.Trim(), out var one) ? [one] : [])
                     : Under(repo.Data, rec, inner, m.Groups["target"].Value.Trim());
+                var drew = false;
                 foreach (var child in children)
                 {
                     var text = Expand(repo, child, drafts, placeholders, inner, depth + 1);
@@ -177,7 +216,9 @@ public static partial class Layouts
                     output.Add("");
                     output.Add(text);
                     output.Add("");
+                    drew = true;
                 }
+                Saw(drew);
                 continue;
             }
             // A line that's only a prose field: the field's paragraphs, or nothing (or a note) when it's empty.
@@ -187,10 +228,13 @@ public static partial class Layouts
                 var v = Value(owner, spec, drafts);
                 if (string.IsNullOrWhiteSpace(v))
                 {
+                    // The Records tab's note on prose still to write keeps its box, so the note shows where the prose goes.
                     if (placeholders) output.Add($"[placeholder] {Label(spec.Name)} of {Escape(Get(owner, "name", drafts) ?? owner.Id)}: still to write, in the side panel.");
+                    Saw(placeholders);
                     continue;
                 }
                 output.Add(v);
+                Saw(true);
                 continue;
             }
             // A line whose every value is empty (a list item for a grant this record doesn't have) is
@@ -198,7 +242,11 @@ public static partial class Layouts
             var tokens = Token().Matches(line).Where(t => Find(inner, t.Groups["type"].Value) is { } o && o.Schema.Fields.Any(f => f.Name == t.Groups["field"].Value)).ToList();
             if (tokens.Count > 0 && tokens.All(t =>
                     string.IsNullOrWhiteSpace(Value(Find(inner, t.Groups["type"].Value)!, Find(inner, t.Groups["type"].Value)!.Schema.Fields.First(f => f.Name == t.Groups["field"].Value), drafts))))
+            {
+                Saw(false);
                 continue;
+            }
+            if (tokens.Count > 0) Saw(true);
             output.Add(Token().Replace(line, t =>
             {
                 if (Find(inner, t.Groups["type"].Value) is not { } owner) return t.Value;
@@ -251,7 +299,12 @@ public static partial class Layouts
             var ids = drafts?.Values?.GetValueOrDefault(rec.Id)?.GetValueOrDefault(spec.Name) is { } typed
                 ? typed.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList()
                 : rec.Fields.StrList(spec.Name);
-            return ids.Count == 0 ? null : string.Join(", ", ids.Select(id => $"@[{id}]"));
+            if (ids.Count == 0) return null;
+            var links = ids.Select(id => $"@[{id}]").ToList();
+            // A pick-one list (Matt, 2026-12-28) reads as a choice: "Physique or Talent", "A, B or C".
+            return spec.PickOne && links.Count > 1
+                ? string.Join(", ", links.Take(links.Count - 1)) + " or " + links[^1]
+                : string.Join(", ", links);
         }
         var v = Get(rec, spec.Name, drafts)?.Trim();
         if (string.IsNullOrEmpty(v)) return null;
@@ -313,7 +366,7 @@ public static partial class Layouts
 
             {origin.description}
 
-            - **Attribute:** +1 to one of {origin.attributes}
+            - **Attribute:** +1 to {origin.attributes}
             - **Languages at rank 1:** {origin.starting_languages}
             - **Also at rank 1:** {origin.languages}
             - **Language points:** {origin.language_points}, for {origin.language_list}

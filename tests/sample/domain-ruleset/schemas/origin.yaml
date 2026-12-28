@@ -54,7 +54,10 @@ fields:
   attributes:
     type: refs
     to: attr.
-    note: The two attributes the player picks between for its +1 (every Origin gives one, for 4 points).
+    pick_one: true
+    note: >
+      The two attributes the player picks between for its +1 (every Origin gives one, for 4 points).
+      The player picks one, so an entry reads them with "or" (Physique or Talent).
   contact:
     type: text
     note: Who the contact from home is, in a few words. The player describes them to the DM.

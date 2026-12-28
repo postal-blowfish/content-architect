@@ -126,7 +126,7 @@ public class BackgroundTests
         var repo = SourceRepo.Load(TestRepo.SampleRoot);
         var md = Layouts.Expand(repo, repo.Data.Records["origin.harborfolk"]);
         Assert.StartsWith("## Harborfolk\n", md);
-        Assert.Contains("- **Attribute:** +1 to one of @[attr.physique], @[attr.attention]", md);
+        Assert.Contains("- **Attribute:** +1 to @[attr.physique] or @[attr.attention]", md);
         Assert.Contains("- **Language points:** 2, for @[skill.common], @[skill.ancestral], @[skill.silandra]", md);
         Assert.Contains("**Dock Talk.** Your first social check", md);
         // Harborfolk grants no language of its own, so that line is left out; the questions close it.
