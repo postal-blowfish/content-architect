@@ -352,8 +352,22 @@ public static class AppPage
     box.addEventListener('change', function () { window.uiTheme.set(box.checked ? 'dark' : 'light'); });
   })();
 
+  // ---- where the window was (Matt, 2026-12-28): the tab, the picked item and the item in the
+  // properties, kept per project, so the editor opens on the screen it was closed on. The Records
+  // and Format tabs keep their own place the same way.
+  function screenKey() { return 'domain-source-screen.' + (project ? project.id : ''); }
+  function screen() { try { return JSON.parse(localStorage.getItem(screenKey()) || '{}') || {}; } catch (e) { return {}; } }
+  function remember(change) {
+    if (!project || restoring) return;
+    var s = screen();
+    Object.keys(change).forEach(function (k) { s[k] = change[k]; });
+    try { localStorage.setItem(screenKey(), JSON.stringify(s)); } catch (e) { }
+  }
+  var restoring = false;
+
   // ---- tabs ----
   function show(view) {
+    remember({ tab: view });
     ['write', 'format', 'records'].forEach(function (v) {
       $(v).className = 'view' + (v === view ? ' on' : '');
       $('tab-' + v).className = v === view ? 'on' : '';
@@ -474,6 +488,7 @@ public static class AppPage
     if (!found) { selected = null; renderTree(); return Promise.resolve(); }
     var same = selected && selected.id === id;
     selected = found.item;
+    if (!quiet) remember({ item: id });
     if (!quiet) { props.show(id); openPath(found.chapter); }
     else if (!editor.active()) props.refresh();
     renderTree();
@@ -493,6 +508,7 @@ public static class AppPage
     }
     function show(id) {
       current = id;
+      remember({ props: id });
       var mine = ++seq;
       return getJson('/api/props?id=' + encodeURIComponent(id)).then(function (d) { if (mine === seq) draw(d); })
         .catch(function () { if (mine === seq) showRows([['ID', id]], 'Nothing has this ID any more.'); });
@@ -2264,10 +2280,19 @@ public static class AppPage
 
   display.load();
   loadProject().then(function () {
+    // Back where it was: the picked section or sidebar (and its chapter opened in the tree), the
+    // item in the properties, and the tab. A saved item that's gone falls back to the first section.
+    var was = screen();
+    restoring = true;
     var first = project.chapters.length && project.chapters[0].sections[0];
-    if (first) select(first.id, true);
-    poll();
-  }).catch(function (e) { status(e.message); });
+    var back = was.item && item(was.item) ? was.item : null;
+    var opened = back ? select(back) : first ? select(first.id, true) : Promise.resolve();
+    var propsBack = was.props && was.props !== back && (was.props === project.id || item(was.props) || project.chapters.some(function (c) { return c.id === was.props; }));
+    return Promise.resolve(opened).then(function () {
+      if (propsBack) { props.show(was.props); renderTree(); }
+      if (was.tab === 'format' || was.tab === 'records') show(was.tab);
+    }).then(function () { restoring = false; }, function () { restoring = false; });
+  }).then(function () { poll(); }).catch(function (e) { restoring = false; status(e.message); poll(); });
 })();
 </script>
 </body>

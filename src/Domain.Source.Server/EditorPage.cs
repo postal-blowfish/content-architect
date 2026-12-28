@@ -82,6 +82,16 @@ public static class EditorPage
 (function () {
   var SECTIONS = { presets: 'Presets', roles: 'Roles', fonts: 'Fonts' };
   var info = null, glossary = null, tab = 'presets', current = { presets: null, roles: null, fonts: null };
+  // Where the tab was left (Matt, 2026-12-28: the editor opens on the screen it was closed on): its
+  // section and the preset, role or font picked in each.
+  (function () {
+    try {
+      var was = JSON.parse(localStorage.getItem('domain-source-format') || '{}') || {};
+      if (['presets', 'roles', 'fonts', 'glossary'].indexOf(was.tab) >= 0) tab = was.tab;
+      ['presets', 'roles', 'fonts'].forEach(function (s) { if (was.current && typeof was.current[s] === 'string') current[s] = was.current[s]; });
+    } catch (e) { }
+  })();
+  function keepPlace() { try { localStorage.setItem('domain-source-format', JSON.stringify({ tab: tab, current: current })); } catch (e) { } }
   var gl = { id: null, edit: null, isNew: false };
   var drafts = { presets: {}, roles: {}, fonts: {} }, timer = null, showIndex = 0, form = null;
   var HEADERS = { 'Content-Type': 'application/json', 'X-Domain-Editor': '1' };
@@ -196,6 +206,7 @@ public static class EditorPage
 
   // ---- rendering ----
   function render() {
+    keepPlace();
     var tabs = $('tabs');
     tabs.textContent = '';
     Object.keys(SECTIONS).forEach(function (s) {

@@ -61,4 +61,18 @@ public class UiSettingsTests
         }
         finally { UiSettings.Folder = before; }
     }
+
+    [Fact]
+    public void The_window_keeps_its_place_the_tab_the_picked_item_and_the_format_tab_s_pick()
+    {
+        // Matt, 2026-12-28: "when i close it and bring it back up it returns to the screen i was on".
+        Assert.Contains("'domain-source-screen.' + (project ? project.id : '')", AppPage.Html);
+        Assert.Contains("remember({ tab: view });", AppPage.Html);
+        Assert.Contains("remember({ item: id });", AppPage.Html);
+        Assert.Contains("remember({ props: id });", AppPage.Html);
+        Assert.Contains("localStorage.setItem('domain-source-format'", EditorPage.Html);
+        // Both are kept in the settings file between runs, like the rest of the window's settings.
+        Assert.True(UiSettings.IsSetting("domain-source-screen.book.domain"));
+        Assert.True(UiSettings.IsSetting("domain-source-format"));
+    }
 }
