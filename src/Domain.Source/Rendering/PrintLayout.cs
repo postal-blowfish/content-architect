@@ -107,7 +107,9 @@ public static partial class PrintLayout
         .sheet-body { position: absolute; display: flex; flex-direction: column; }
         .band { flex: none; width: 100%; column-fill: auto; overflow: hidden; }
         .band.closed { column-fill: balance; }
-        .band > :first-child, .band > :first-child > :first-child, .band > :first-child > :first-child > :first-child { margin-top: 0; }
+        /* Only a band at the page's top starts flush with the top margin: a band lower down (after a box
+           across the columns, say) keeps its first block's space above it (Matt, 2026-12-27). */
+        .band.top > :first-child, .band.top > :first-child > :first-child, .band.top > :first-child > :first-child > :first-child { margin-top: 0; }
         html.print-layout .band .chapter { margin: 0; }
         html.print-layout .band .chapter + .chapter { margin-top: 0; }
         html.print-layout .band .glossary { margin-top: 0; }
@@ -121,6 +123,9 @@ public static partial class PrintLayout
         .sheet-head.center, .sheet-foot.center { justify-content: center !important; }
         .sheet .running { letter-spacing: 0.04em; text-transform: uppercase; }
         .sheet .folio { font-variant-numeric: tabular-nums; font-weight: 600; }
+        /* A page left blank says so on screen, so what moved past it doesn't seem to have gone. */
+        .sheet.blank::after { content: "Left blank: what follows is set to start on a left or right page"; position: absolute;
+                              inset: 45% 15% auto; text-align: center; font: italic 9pt var(--role-table-font); color: #b3a57f; }
         p.body.cont { text-indent: 0; }
         /* A heading stays with what follows it, in a column as on a page. */
         .band h1, .band h2, .band h3, .band h4 { break-after: avoid; }
@@ -132,6 +137,7 @@ public static partial class PrintLayout
           html.print-layout, html.print-layout body { background: none; }
           .sheets { display: block; padding: 0; }
           .sheet { box-shadow: none; break-after: page; margin: 0; }
+          .sheet.blank::after { content: none; }
         }
         """;
 
@@ -237,7 +243,8 @@ public static partial class PrintLayout
               var room = bodyH - page.used;
               if (page.placed > 0 && room < 48) { newPage(); room = bodyH; }
               var b = document.createElement('div');
-              b.className = 'band' + (span ? ' span' : '');
+              // A band with nothing above it on the page (a page-break mark takes no room) starts at the top margin.
+              b.className = 'band' + (span ? ' span' : '') + (page.used < 1 ? ' top' : '');
               b.style.columnCount = n; b.style.columnGap = gap; b.style.height = room + 'px';
               page.body.appendChild(b);
               band = { el: b, n: n, span: span, chain: [], shells: [], items: 0 };
@@ -392,7 +399,8 @@ public static partial class PrintLayout
                 }
               }
               var span = el.classList && (el.classList.contains('span-all') || el.classList.contains('opener') || (el.tagName === 'H1' && el.classList.contains('title')));
-              var n = span || !item.chain.length ? 1 : cols(item.chain[item.chain.length - 1]);
+              // An end note carries its own section's columns (it's drawn after the chapter's sections).
+              var n = span || !item.chain.length ? 1 : el.hasAttribute && el.hasAttribute('data-columns') ? cols(el) : cols(item.chain[item.chain.length - 1]);
               if (!band || band.n !== n || band.span || span) openBand(n, span);
               put(item);
               if (!overflowing(band.el)) { placedOnPage.push(item); continue; }

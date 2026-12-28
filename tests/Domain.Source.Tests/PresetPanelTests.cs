@@ -9,6 +9,15 @@ namespace Domain.Source.Tests;
 public class PresetPanelTests
 {
     [Fact]
+    public void The_preset_tab_follows_a_newly_picked_item_but_not_the_same_item_drawn_again()
+    {
+        // Matt, 2026-12-27: with a sidebar picked, editing the endnote preset in the Preset tab flipped
+        // the tab back to the sidebar's preset, since saving redraws the picked item's properties.
+        Assert.Contains("presets.follow(d.preset, d.id)", AppPage.Html);
+        Assert.Contains("if (key === followed) return;", AppPage.Html);
+    }
+
+    [Fact]
     public void An_item_names_the_preset_it_draws_with()
     {
         var repo = SourceRepo.Load(TestRepo.SampleRoot);

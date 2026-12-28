@@ -63,6 +63,33 @@ public class PrintLayoutTests
     }
 
     [Fact]
+    public void An_end_note_keeps_the_columns_of_the_section_that_lists_it()
+    {
+        // Matt, 2026-12-27: an end note from a one-column section still came out in the chapter's two
+        // columns, since it's drawn after the chapter's sections. It carries its section's columns now.
+        var root = TestRepo.Copy();
+        Properties.Set(root, "chapter.branching", "columns", "2");
+        Properties.Set(root, "passage.branching.using-this-book", "columns", "1");
+        Properties.Set(root, "chapter.marshall", "columns", "2");
+        var html = Hardcover(root);
+        Assert.Matches("<aside class=\"box preset-endnote[^\"]*\" id=\"p.z8zl\" data-in=\"passage.branching.using-this-book\" data-columns=\"1\"", html);
+        Assert.Matches("<aside class=\"box preset-endnote[^\"]*\" id=\"p.gfg9\" data-in=\"passage.marshall.powers\" data-columns=\"2\"", html);
+        // The page script pours a block that carries columns into a band of its own columns.
+        Assert.Contains("el.hasAttribute('data-columns') ? cols(el)", html);
+    }
+
+    [Fact]
+    public void Only_a_band_at_the_top_of_a_page_loses_its_first_block_s_top_margin()
+    {
+        // An end note across the columns opens a band of its own; its margin above it stays unless
+        // it starts the page (Matt, 2026-12-27).
+        var html = Hardcover(TestRepo.SampleRoot);
+        Assert.Contains(".band.top > :first-child", html);
+        Assert.DoesNotContain(".band > :first-child", html);
+        Assert.Contains("(page.used < 1 ? ' top' : '')", html);
+    }
+
+    [Fact]
     public void A_chapter_section_or_sidebar_can_start_on_a_new_page_or_column()
     {
         var root = TestRepo.Copy();

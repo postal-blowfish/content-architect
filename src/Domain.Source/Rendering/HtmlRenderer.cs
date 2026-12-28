@@ -271,8 +271,10 @@ public sealed class HtmlRenderer
     {
         public bool DropWordDone;
         public bool First = true;           // next body paragraph follows a heading or opens the chapter
-        public List<(Container Box, string Section)> EndNotes { get; } = new();
+        public List<(Container Box, string Section, int Columns)> EndNotes { get; } = new();
         public string Section = "";
+        /// <summary>The columns of the section being drawn, so an end note keeps its section's columns in print.</summary>
+        public int Columns = 1;
     }
 
     /// <summary>How the chapter being drawn opens (wide pages and print, and small screens): set while a main chapter is drawn.</summary>
@@ -293,6 +295,7 @@ public sealed class HtmlRenderer
         foreach (var passage in chapter.Passages)
         {
             state.Section = passage.Id;
+            state.Columns = passage == opener ? 1 : PrintLayout.Columns(passage.Format) ?? chapterColumns;
             if (passage == opener)
             {
                 html.Append($"<div class=\"passage opener\" id=\"{Attr(passage.Id)}\"{StyleAttr(passage.Format)} data-columns=\"1\">\n");
@@ -311,7 +314,7 @@ public sealed class HtmlRenderer
             RenderBlocks(passage.Blocks, html, state, inContainer: false);
             html.Append("</div>\n");
         }
-        foreach (var (note, section) in state.EndNotes) RenderContainer(note, html, state, section);
+        foreach (var (note, section, columns) in state.EndNotes) RenderContainer(note, html, state, section, columns);
         html.Append("</section>\n");
         opening = (Openings.None, Openings.None);
         openingChapter = null;
@@ -518,7 +521,7 @@ public sealed class HtmlRenderer
                 case Container c:
                     var preset = theme.Presets.GetValueOrDefault(c.Name);
                     if (!inContainer && preset?.Placement == "chapter-end")
-                        state.EndNotes.Add((c, state.Section));
+                        state.EndNotes.Add((c, state.Section, state.Columns));
                     else
                         RenderContainer(c, html, state);
                     if (!inContainer && preset?.Kind == PresetKinds.Table) state.First = false;
@@ -528,7 +531,11 @@ public sealed class HtmlRenderer
     }
 
     /// <param name="from">For an end note drawn at the chapter's end: the section that lists it, so the editor can find it.</param>
-    void RenderContainer(Container c, StringBuilder html, ChapterState state, string? from = null)
+    /// <param name="columns">
+    /// For an end note: its section's columns, so on a printed page it sits in a band of those columns
+    /// (a note from a one-column section runs across the page) and not in the chapter's (Matt, 2026-12-27).
+    /// </param>
+    void RenderContainer(Container c, StringBuilder html, ChapterState state, string? from = null, int? columns = null)
     {
         var preset = theme.Presets.GetValueOrDefault(c.Name);
         bool isTable = preset?.Kind == PresetKinds.Table;
@@ -538,7 +545,7 @@ public sealed class HtmlRenderer
         var own = string.Join("; ", new[] { Formats.Css(theme, c.Format), BoxCss(preset, c.Format) }.Where(x => x.Length > 0));
         var css = isTable ? $"--cols: {Math.Max(1, c.Children.Count(b => b is Container))}" + (own.Length > 0 ? "; " + own : "") : own;
         var style = css.Length > 0 ? $" style=\"{Attr(css)}\"" : "";
-        var fromAttr = from is { Length: > 0 } ? $" data-in=\"{Attr(from)}\"" : "";
+        var fromAttr = (from is { Length: > 0 } ? $" data-in=\"{Attr(from)}\"" : "") + (columns is { } n ? $" data-columns=\"{n}\"" : "");
         html.Append($"<{tag} class=\"{cls}\"{style}{IdAttr(c.Id)}{fromAttr}{BreakAttr(c.Format)}>\n");
         RenderBlocks(c.Children, html, state, inContainer: true);
         html.Append($"</{tag}>\n");

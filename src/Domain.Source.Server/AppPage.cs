@@ -568,7 +568,7 @@ public static class AppPage
       }
       if (d.note) body.appendChild(el('div', { className: 'note', textContent: d.note }));
       if (d.fields.some(function (f) { return f.key === 'opening'; })) openingArt(d, body);
-      if (d.preset && typeof presets !== 'undefined') presets.follow(d.preset);
+      if (d.preset && typeof presets !== 'undefined') presets.follow(d.preset, d.id);
     }
     // Opening art (Matt, 2026-12-27): the publication shows the letter set and every chapter's word
     // picture; a chapter shows its own word picture and its letter. Click a slot to add or replace
@@ -1004,7 +1004,7 @@ public static class AppPage
 
   // ---- the preset panel: the picked item's preset, with a box diagram to drag or type ----
   var presets = (function () {
-    var theme = null, name = null, live = {};
+    var theme = null, name = null, live = {}, followed = null;
     var BOX = ['padding', 'border_width', 'border_color', 'border_radius', 'width', 'drop_shadow', 'inner_shadow'];
     var STEP = { px: 1, rem: 0.05, em: 0.05, pt: 0.5, '%': 1 };
 
@@ -1268,7 +1268,17 @@ public static class AppPage
     $('ptab-preset').addEventListener('click', function () { showTab('preset'); });
     $('ptab-palette').addEventListener('click', function () { showTab('palette'); });
     return {
-      follow: function (n) { if (n === name) return; name = n; if (theme) draw(); },
+      // The Preset tab follows the picked item's preset when another item is picked, or its preset
+      // changes; not when the same item is drawn again after a save, which would throw away a preset
+      // picked in the tab's own list (Matt, 2026-12-27: editing the endnote preset flipped the tab back
+      // to the sidebar's).
+      follow: function (n, id) {
+        var key = (id || '') + '\u0000' + n;
+        if (key === followed) return;
+        followed = key;
+        if (n === name) return;
+        name = n; if (theme) draw();
+      },
       refresh: function () { if (theme && !$('preset-body').hidden) return load(); theme = null; },
       current: function () { return name; },
     };
@@ -1625,15 +1635,31 @@ public static class AppPage
   }
   $('mono').addEventListener('change', applyMono);
   $('preview').addEventListener('load', function () { applyMono(); display.scheme(); inspect.attach(); });
+  // The preview is drawn again where it was. When the item being edited is in sight, it stays where
+  // it was on screen, even if the change moved it (Matt, 2026-12-27: setting a sidebar to start on a
+  // right page moved it past a blank page, so it seemed to vanish).
   function reloadPreview() {
-    var f = $('preview'), y = f.contentWindow ? f.contentWindow.scrollY : 0;
+    var f = $('preview'), w0 = f.contentWindow, y = w0 ? w0.scrollY : 0, anchor = null;
+    try {
+      var id = props.current() || (selected && selected.id), e = id && w0.document.getElementById(id);
+      if (e) {
+        var r = e.getBoundingClientRect();
+        if (r.bottom > 0 && r.top < w0.innerHeight) anchor = { id: id, top: r.top };
+      }
+    } catch (ex) { anchor = null; }
+    function place(w) {
+      var e = anchor && w.document.getElementById(anchor.id);
+      if (e) w.scrollTo(0, w.scrollY + e.getBoundingClientRect().top - anchor.top);
+      else w.scrollTo(0, y);
+    }
     f.addEventListener('load', function once() {
       f.removeEventListener('load', once);
       var w = f.contentWindow;
       w.scrollTo(0, y);
       // The hardcover preview lays its pages out once the fonts are in, after the page loads.
       if (w.document.documentElement.classList.contains('print-layout') && !w.domainPaged)
-        w.addEventListener('domain-paged', function () { w.scrollTo(0, y); inspect.attach(); });
+        w.addEventListener('domain-paged', function () { place(w); inspect.attach(); });
+      else place(w);
     });
     f.contentWindow.location.reload();
   }
