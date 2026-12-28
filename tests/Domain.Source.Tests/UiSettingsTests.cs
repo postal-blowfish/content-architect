@@ -52,8 +52,11 @@ public class UiSettingsTests
             // Left on a second screen that's gone: it's put back in the middle.
             Assert.False(new WindowMemory(2500, 80, 1500, 950, false).OnScreen(screens));
             Assert.True(new WindowMemory(2500, 80, 1500, 950, false).OnScreen([.. screens, new Rectangle(1920, 0, 2560, 1400)]));
-            // A file holding nonsense is ignored.
-            File.WriteAllText(Path.Combine(UiSettings.Folder, "window.json"), "{\"Left\":0,\"Top\":0,\"Width\":5,\"Height\":5,\"Maximized\":false}");
+            // A size that can't be right (a minimized window's) gives way to the usual one, and maximized still counts.
+            File.WriteAllText(Path.Combine(UiSettings.Folder, "window.json"), "{\"Left\":-32000,\"Top\":-32000,\"Width\":160,\"Height\":28,\"Maximized\":true}");
+            Assert.Equal(new WindowMemory(0, 0, 1440, 900, true), WindowMemory.Load());
+            // A file that isn't one is ignored.
+            File.WriteAllText(Path.Combine(UiSettings.Folder, "window.json"), "not json");
             Assert.Null(WindowMemory.Load());
         }
         finally { UiSettings.Folder = before; }

@@ -73,17 +73,35 @@ static class Program
         bool maximized = saved?.Maximized ?? false;
         if (saved is null) window.Center();
         else window.SetLocation(new System.Drawing.Point(saved.Left, saved.Top)).SetSize(saved.Width, saved.Height);
+        // Maximized as the window is made (a setting Photino takes before it starts)...
+        if (maximized) window.SetMaximized(true);
         window.RegisterWindowCreatedHandler((_, _) =>
         {
             try
             {
                 if (saved is not null && !saved.OnScreen(window.Monitors.Select(m => m.WorkArea))) window.Center();
-                if (maximized) window.SetMaximized(true);
             }
             catch (Exception) { /* the window opens where the system puts it */ }
+            // ...and again once it's on screen: on Windows, showing the window the first time can put it
+            // back to its normal size (Matt, 2026-12-28: it didn't come back maximized). Asking again
+            // when it's already maximized does nothing.
+            if (maximized)
+                _ = Task.Run(async () =>
+                {
+                    foreach (var wait in new[] { 300, 1000 })
+                    {
+                        await Task.Delay(wait);
+                        try { window.Invoke(() => { if (!window.Maximized) window.SetMaximized(true); }); }
+                        catch (Exception) { return; }
+                    }
+                });
         });
-        window.RegisterLocationChangedHandler((_, at) => { if (!window.Maximized) normal = normal with { Left = at.X, Top = at.Y }; });
-        window.RegisterSizeChangedHandler((_, size) => { if (!window.Maximized) normal = normal with { Width = size.Width, Height = size.Height }; });
+        // Only the normal place is kept: not while maximized, and not while minimized, when Windows
+        // parks the window far off screen at a tiny size (kept, that made the whole memory unreadable,
+        // maximized and all).
+        bool Normal() { try { return !window.Maximized && !window.Minimized; } catch (Exception) { return false; } }
+        window.RegisterLocationChangedHandler((_, at) => { if (Normal() && at.X > -30000 && at.Y > -30000) normal = normal with { Left = at.X, Top = at.Y }; });
+        window.RegisterSizeChangedHandler((_, size) => { if (Normal() && size.Width >= 400 && size.Height >= 300) normal = normal with { Width = size.Width, Height = size.Height }; });
         window.RegisterMaximizedHandler((_, _) => maximized = true);
         window.RegisterRestoredHandler((_, _) => maximized = false);
         window.RegisterWindowClosingHandler((_, _) =>

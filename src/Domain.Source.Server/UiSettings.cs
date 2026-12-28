@@ -102,7 +102,9 @@ public sealed record WindowMemory(int Left, int Top, int Width, int Height, bool
         {
             if (!File.Exists(FilePath)) return null;
             var w = JsonSerializer.Deserialize<WindowMemory>(File.ReadAllText(FilePath));
-            return w is { Width: >= 400 and <= 20000, Height: >= 300 and <= 20000 } ? w : null;
+            if (w is null) return null;
+            // A place that can't be right (a minimized window's) gives way to the usual size; whether it was maximized still counts.
+            return w is { Width: >= 400 and <= 20000, Height: >= 300 and <= 20000, Left: > -30000, Top: > -30000 } ? w : w with { Left = 0, Top = 0, Width = 1440, Height = 900 };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { return null; }
     }
