@@ -379,7 +379,7 @@ public static partial class RecordEditor
         var lines = new List<string> { "# Made in the editor's Records tab.", $"id: {id}" };
         foreach (var f in schema.Fields.Where(f => f.Name != "id" && f.Type is not ("object" or "list" or "refs")))
         {
-            var v = f.Name == "name" ? name : Clean(values?.GetValueOrDefault(f.Name));
+            var v = f.Name == "name" ? name : Clean(values?.GetValueOrDefault(f.Name)) ?? f.Default;
             if (v is null)
             {
                 if (f.Required) throw new RecordEditException($"A {schema.Type} needs its {f.Name.Replace('_', ' ')}.");

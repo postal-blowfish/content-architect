@@ -32,6 +32,11 @@ public sealed class FieldSpec
     /// The link keeps its own words.
     /// </summary>
     public bool Opens { get; init; }
+    /// <summary>
+    /// The value a new entry made in the editor starts with when none is given (Matt, 2026-12-30:
+    /// an action's movement cost starts at 0 and its type at a free action).
+    /// </summary>
+    public string? Default { get; init; }
     public string? Note { get; init; }
 
     internal static List<FieldSpec> ParseAll(Dictionary<string, object?>? fields, string file, string path, DiagnosticBag diags)
@@ -51,6 +56,7 @@ public sealed class FieldSpec
                 DefaultPerTarget = IsTrue(s.Str("default_per_target")),
                 PickOne = IsTrue(s.Str("pick_one")),
                 Opens = IsTrue(s.Str("opens")),
+                Default = s.Str("default"),
                 Note = s.Str("note"),
             };
             if (s.Str("to") is { } one) f.To.Add(one);
@@ -70,6 +76,8 @@ public sealed class FieldSpec
                 diags.Error(file, 0, $"Field {path}{name}: pick_one only works on a refs list.");
             if (f.Opens && type != "ref")
                 diags.Error(file, 0, $"Field {path}{name}: opens only works on a ref.");
+            if (f.Default is { } d && (type == "int" && !int.TryParse(d, out _) || type == "choice" && !f.Values.Contains(d)))
+                diags.Error(file, 0, $"Field {path}{name}: its default {d} doesn't fit a {type}.");
             list.Add(f);
         }
         return list;

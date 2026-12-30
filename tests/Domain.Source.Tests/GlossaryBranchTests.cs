@@ -26,6 +26,22 @@ public class GlossaryBranchTests
     }
 
     [Fact]
+    public void A_new_entry_starts_with_its_fields_defaults()
+    {
+        var root = TestRepo.Copy();
+        var schema = Path.Combine(TestRepo.Rules(root), "schemas", "action.yaml");
+        File.AppendAllText(schema, "  movement_cost:\n    type: int\n    default: 0\n  home:\n    type: ref\n    to: domain.\n    default: domain.body\n");
+        var id = RecordEditor.NewEntry(root, "action", "Lunge", null);
+        var text = File.ReadAllText(Path.Combine(TestRepo.Rules(root), "data", "actions", "lunge.yaml"));
+        Assert.Contains("movement_cost: 0", text);
+        Assert.Contains("home: domain.body", text);
+        RecordEditor.NewEntry(root, "action", "Leap", new Dictionary<string, string?> { ["movement_cost"] = "2" });
+        Assert.Contains("movement_cost: 2", File.ReadAllText(Path.Combine(TestRepo.Rules(root), "data", "actions", "leap.yaml")));
+        Assert.Equal("action.lunge", id);
+        CheckClean(root);
+    }
+
+    [Fact]
     public void Branch_and_entry_mistakes_are_turned_down()
     {
         var root = TestRepo.Copy();

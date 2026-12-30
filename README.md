@@ -155,6 +155,8 @@ record it can point at needs one record of this type with the same slug pointing
 with that field set opens the record it names instead: a skill's rank perk (`perk.athletics-2`,
 `rank_of: skill.athletics`) opens the skill's own entry and draws in its color, keeping its own
 words ("Athletics rank 2"), so the ranks need no glossary entries of their own.
+`default: 0` gives a field the value a new entry made in the Records tab starts with when none is
+typed (an action's `movement_cost` starts at 0, its `action_type` at `actiontype.free`).
 
 ## The editor window
 
