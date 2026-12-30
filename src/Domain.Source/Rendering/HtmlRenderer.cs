@@ -789,7 +789,6 @@ public sealed class HtmlRenderer
 
     string Ref(RefLink r, bool capitalize = false)
     {
-        string NameOf(Record rec) => r.Label ?? (capitalize ? Cap(rec.Name) : rec.Name);
         var target = index.Resolve(r.Target);
         if (target is null)
             return r.Label is null
@@ -797,27 +796,32 @@ public sealed class HtmlRenderer
                 // A section link written before its target: its words, marked as a link still to come.
                 : $"<span class=\"ref pending\" title=\"{Attr("Link to " + r.Target + ", not written yet")}\">{Enc(r.Label)}</span>";
 
-        if (target.Record is { } rec)
+        if (target.Record is { } linked)
         {
+            // A rank perk (Athletics rank 2) opens its skill's entry: the link keeps its own words, and
+            // the skill's look, glossary entry and summary stand in for the rank's (Matt, 2026-12-30).
+            var rec = repo.Data.Opened(linked);
+            string Words() => r.Label ?? (capitalize ? Cap(linked.Name) : linked.Name);
+            string Heading() => Cap(linked.Name);
             glossary.Add(rec);
             if (Mark(rec) is { } mark)
             {
                 // A record with a symbol (BODY, Physique, Messy) draws as symbol + styled word, with its summary on hover.
-                var word = NameOf(rec);
+                var word = Words();
                 var summary = rec.Get("summary");
                 var tip = summary is null ? "" :
-                    $"<span class=\"tip\" role=\"tooltip\"><b>{Enc(Cap(rec.Name))}</b> {Enc(summary)}</span>";
+                    $"<span class=\"tip\" role=\"tooltip\"><b>{Enc(Heading())}</b> {Enc(summary)}</span>";
                 return $"<a class=\"domain-ref preset-{Attr(StyleOf(rec))}\" href=\"#glossary-{Attr(rec.Id)}\" data-ref=\"{Attr(rec.Id)}\"" +
                        $" style=\"--domain-color: {Attr(ColorOf(rec) ?? "inherit")}\">" +
                        $"{mark}{Word(rec, word)}{tip}</a>";
             }
-            var plainTip = rec.Get("summary") is { } sum ? $" title=\"{Attr(Cap(rec.Name) + ": " + sum)}\"" : "";
+            var plainTip = rec.Get("summary") is { } sum ? $" title=\"{Attr(Heading() + ": " + sum)}\"" : "";
             // A glossary entry that belongs to a domain (a damage type, a skill) draws in its domain's
             // color even before it has a symbol, the same as one with a symbol; its own color, if any,
             // wins. Other records that name a domain (a power) stay plain links.
             if (rec.Schema.Fields.Any(f => f.Type == "symbol") && ColorOf(rec) is { } wordColor)
-                return $"<a class=\"ref domain-word\" href=\"#glossary-{Attr(rec.Id)}\" data-ref=\"{Attr(rec.Id)}\"{plainTip} style=\"color: {Attr(wordColor)}\">{Enc(NameOf(rec))}</a>";
-            return $"<a class=\"ref\" href=\"#glossary-{Attr(rec.Id)}\" data-ref=\"{Attr(rec.Id)}\"{plainTip}>{Enc(NameOf(rec))}</a>";
+                return $"<a class=\"ref domain-word\" href=\"#glossary-{Attr(rec.Id)}\" data-ref=\"{Attr(rec.Id)}\"{plainTip} style=\"color: {Attr(wordColor)}\">{Enc(Words())}</a>";
+            return $"<a class=\"ref\" href=\"#glossary-{Attr(rec.Id)}\" data-ref=\"{Attr(rec.Id)}\"{plainTip}>{Enc(Words())}</a>";
         }
         var (href, text) = target switch
         {

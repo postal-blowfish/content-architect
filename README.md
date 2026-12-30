@@ -151,7 +151,10 @@ A schema's `label:` is the heading over its entries in the glossary ("Outcomes")
 
 `required: true` makes a field required. A `ref` with `default_per_target: true` means every
 record it can point at needs one record of this type with the same slug pointing back
-(every species has a default subspecies).
+(every species has a default subspecies). A `ref` with `opens: true` means a link to a record
+with that field set opens the record it names instead: a skill's rank perk (`perk.athletics-2`,
+`rank_of: skill.athletics`) opens the skill's own entry and draws in its color, keeping its own
+words ("Athletics rank 2"), so the ranks need no glossary entries of their own.
 
 ## The editor window
 

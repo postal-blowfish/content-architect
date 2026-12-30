@@ -26,6 +26,12 @@ public sealed class FieldSpec
     /// entry reads them joined with "or" (Physique or Talent) rather than commas.
     /// </summary>
     public bool PickOne { get; init; }
+    /// <summary>
+    /// ref only: a link to a record with this field set opens the record it names instead (Matt,
+    /// 2026-12-30: a skill's rank perk opens the skill's own entry, so the ranks need no entries).
+    /// The link keeps its own words.
+    /// </summary>
+    public bool Opens { get; init; }
     public string? Note { get; init; }
 
     internal static List<FieldSpec> ParseAll(Dictionary<string, object?>? fields, string file, string path, DiagnosticBag diags)
@@ -44,6 +50,7 @@ public sealed class FieldSpec
                 Required = IsTrue(s.Str("required")),
                 DefaultPerTarget = IsTrue(s.Str("default_per_target")),
                 PickOne = IsTrue(s.Str("pick_one")),
+                Opens = IsTrue(s.Str("opens")),
                 Note = s.Str("note"),
             };
             if (s.Str("to") is { } one) f.To.Add(one);
@@ -61,6 +68,8 @@ public sealed class FieldSpec
                 diags.Error(file, 0, $"Field {path}{name}: default_per_target only works on a ref.");
             if (f.PickOne && type != "refs")
                 diags.Error(file, 0, $"Field {path}{name}: pick_one only works on a refs list.");
+            if (f.Opens && type != "ref")
+                diags.Error(file, 0, $"Field {path}{name}: opens only works on a ref.");
             list.Add(f);
         }
         return list;
@@ -105,6 +114,17 @@ public sealed class DataStore
     public Dictionary<string, string> Aliases { get; private set; } = new();
 
     public bool TryGet(string id, out Record record) => Records.TryGetValue(id, out record!);
+
+    /// <summary>
+    /// The record a link to <paramref name="rec"/> opens: the one its opens field names (a rank
+    /// perk's skill), or the record itself.
+    /// </summary>
+    public Record Opened(Record rec)
+    {
+        foreach (var f in rec.Schema.Fields.Where(f => f.Opens))
+            if (rec.Get(f.Name) is { Length: > 0 } id && Records.TryGetValue(id, out var target)) return target;
+        return rec;
+    }
 
     /// <summary>Every record of one type, in ID order.</summary>
     public IEnumerable<Record> OfType(string type) =>
