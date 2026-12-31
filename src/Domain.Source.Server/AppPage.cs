@@ -748,11 +748,27 @@ public static class AppPage
       return c.part === 'covers' && (c.id === id || c.sections.some(function (s) { return s.id === id; }));
     });
   }
-  function scrollPreview(id) {
-    function go() {
-      var doc = $('preview').contentDocument, e = doc && doc.getElementById(id);
-      if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // The preview follows what's being written (Matt, 2026-12-31: "when I click into a markup, I want
+  // the preview to move to the relevant part of the document"): picking a section or clicking into a
+  // block brings it into sight in the preview, unless it's in sight already. Only the preview scrolls
+  // (not the window round it), it waits for a hardcover preview to finish laying out its pages, and a
+  // redraw after a save keeps the followed block in sight rather than going back to where it was.
+  var following = null, followedAt = 0;
+  function bringIntoSight(id, smooth) {
+    var f = $('preview'), w = f.contentWindow, doc = f.contentDocument, e = doc && doc.getElementById(id);
+    if (!e) return;
+    if (doc.documentElement.classList.contains('print-layout') && !w.domainPaged) {
+      w.addEventListener('domain-paged', function once() { w.removeEventListener('domain-paged', once); bringIntoSight(id, smooth); });
+      return;
     }
+    var r = e.getBoundingClientRect(), h = w.innerHeight;
+    if (r.top >= 0 && r.top < h * 0.85 && (r.bottom <= h || r.top < h * 0.3)) return;
+    var top = Math.max(0, w.scrollY + r.top - Math.min(60, h * 0.1));
+    if (smooth) w.scrollTo({ top: top, behavior: 'smooth' }); else w.scrollTo(0, top);
+  }
+  function scrollPreview(id) {
+    following = id; followedAt = Date.now();
+    function go() { bringIntoSight(id, true); }
     if (typeof display === 'undefined') return go();
     display.view(onCovers(id) ? 'covers' : 'book', go);
   }
@@ -1825,17 +1841,24 @@ public static class AppPage
   // right page moved it past a blank page, so it seemed to vanish).
   function reloadPreview() {
     var f = $('preview'), w0 = f.contentWindow, y = w0 ? w0.scrollY : 0, anchor = null;
+    // Only while it's being written in, or just picked: a preview scrolled away by hand stays where it was put.
+    var follow = following && (editor.active() || Date.now() - followedAt < 15000) ? following : null;
     try {
-      var id = props.current() || (selected && selected.id), e = id && w0.document.getElementById(id);
-      if (e) {
+      // The block followed last (the one being written in) first, then the item in the properties panel.
+      [follow, props.current(), selected && selected.id].some(function (id) {
+        var e = id && w0.document.getElementById(id);
+        if (!e) return false;
         var r = e.getBoundingClientRect();
-        if (r.bottom > 0 && r.top < w0.innerHeight) anchor = { id: id, top: r.top };
-      }
+        if (r.bottom > 0 && r.top < w0.innerHeight) { anchor = { id: id, top: r.top }; return true; }
+        return false;
+      });
     } catch (ex) { anchor = null; }
     function place(w) {
       var e = anchor && w.document.getElementById(anchor.id);
-      if (e) w.scrollTo(0, w.scrollY + e.getBoundingClientRect().top - anchor.top);
-      else w.scrollTo(0, y);
+      if (e) { w.scrollTo(0, w.scrollY + e.getBoundingClientRect().top - anchor.top); return; }
+      w.scrollTo(0, y);
+      // Out of sight when the redraw began (still scrolling to it, say): it's brought into sight.
+      if (follow) bringIntoSight(follow, false);
     }
     f.addEventListener('load', function once() {
       f.removeEventListener('load', once);

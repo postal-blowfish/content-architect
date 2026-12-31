@@ -249,7 +249,7 @@ powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
 <p>The window opens where you left it, at its size, and maximized if it was; a place no longer on any screen is centered instead. It opens on the screen you closed it on, too: the same tab, the same section or sidebar picked, the Format tab on the preset you had open, and the Records tab on the same record. The panels' sizes, the preview's view and context, the tree's folds, the dark window and the Records tab's choices are kept too. The tree starts folded for a project it hasn't seen; after that it keeps the folds you leave, and picking a section opens its own chapter. These live in your settings folder (DomainSource, beside the list of recent projects), so they carry over from one run to the next.</p>
 
 <h2 id="preview">The preview</h2>
-<p>The right panel is the page as a reader sees it. It redraws by itself a moment after any file changes.</p>
+<p>The right panel is the page as a reader sees it. It redraws by itself a moment after any file changes. It follows what you're writing: pick a section, or click into a paragraph in the text panel (formatted or markup), and the preview brings it into sight unless it's in sight already; after a save it keeps that paragraph where it was on screen.</p>
 <h3>Boxes</h3>
 <p><b class="ui">Boxes</b> outlines every chapter (blue), section (green) and block (red), each with a small label. Hover one to see its preset and its own format. Click one to pick it: the tree, the text and the properties all go to it. Drag to make a section (see <a href="#arranging">Chapters and sections</a>).</p>
 <h3>Contexts</h3>
