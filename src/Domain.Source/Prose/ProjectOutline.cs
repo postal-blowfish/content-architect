@@ -1,7 +1,8 @@
 namespace Domain.Source.Prose;
 
 /// <summary>One section or sidebar in the outline: what the editor's project tree shows.</summary>
-public sealed record OutlineItem(string Kind, string Id, string Name, string File, string? Headline, string? Preset, int Blocks);
+/// <param name="Group">A section's group in the project tree (Matt, 2026-12-31), or null.</param>
+public sealed record OutlineItem(string Kind, string Id, string Name, string File, string? Headline, string? Preset, int Blocks, string? Group = null);
 
 /// <summary>One chapter in the outline, with its sections in reading order and its sidebars.</summary>
 /// <param name="Part">covers, front, chapters or back (<see cref="Parts"/>).</param>
@@ -26,7 +27,7 @@ public static class ProjectOutline
         repo.Book.All.Select(c => new OutlineChapter(
             c.Id, c.Title, c.Number, c.File, c.ParagraphsFile,
             c.Passages.Select(p => new OutlineItem(p.IsSection ? "section" : "passage", p.Id, p.Name.Length > 0 ? p.Name : FirstHeading(p) ?? p.Id,
-                                                   p.SectionFile ?? p.File, p.Headline, null, p.Blocks.Count)).ToList(),
+                                                   p.SectionFile ?? p.File, p.Headline, null, p.Blocks.Count, Projects.SectionGroups.Of(p))).ToList(),
             c.Sidebars.Select(s => new OutlineItem("sidebar", s.Id, s.Name, s.File, null, s.Preset, s.BlockIds.Count)).ToList(),
             c.Loose?.Blocks.Count ?? 0, c.Part, c.Kind, c.HasText)).ToList());
 

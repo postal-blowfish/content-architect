@@ -787,6 +787,21 @@ public sealed partial class FormatServer(string startRoot, int port)
             case "section-to-chapter":
                 Domain.Source.Projects.Organizer.MoveSectionToChapter(root, Get("id"), Get("chapter"));
                 return ("Moved the section to another chapter", [Get("id")]);
+            case "group-sections":
+            {
+                var ids = Get("ids").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+                Domain.Source.Projects.SectionGroups.Set(root, ids, Opt("name"));
+                return (Opt("name") is { } gn ? $"Grouped {ids.Count} section{(ids.Count == 1 ? "" : "s")} as {gn.Trim()}" : $"Took {ids.Count} section{(ids.Count == 1 ? "" : "s")} out of their group", ids);
+            }
+            case "rename-group":
+                Domain.Source.Projects.SectionGroups.Rename(root, Get("chapter"), Get("from"), Get("to"));
+                return ($"Renamed the group {Get("from")} to {Get("to").Trim()}", []);
+            case "duplicate-sections":
+            {
+                var ids = Get("ids").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+                var made = Domain.Source.Projects.SectionGroups.Duplicate(root, ids);
+                return ($"Copied {made.Count} section{(made.Count == 1 ? "" : "s")}", made);
+            }
             case "merge-section":
                 Domain.Source.Projects.Organizer.MergeIntoPrevious(root, Get("id"));
                 return ("Joined the section to the one before it", []);

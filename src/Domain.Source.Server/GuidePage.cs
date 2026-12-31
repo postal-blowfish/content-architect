@@ -168,6 +168,8 @@ powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
 
 <h2 id="arranging">Chapters and sections</h2>
 <p>A chapter is a folder of text; its sections are runs of that text in reading order. Sidebars and end notes are boxes a section places.</p>
+<h3>Groups, and copying sections</h3>
+<p>Hold Ctrl and click sections in the tree to pick several, or Shift+click to pick a run of them (in one chapter). Right-click one of them for <b class="ui">Group these sections</b> (a fold in the tree with a name of its own) or <b class="ui">Copy these sections</b>. A single section's right-click menu has <b class="ui">Copy this section</b> and <b class="ui">Put it in a group</b>; a group's has <b class="ui">Copy the group</b>, <b class="ui">Rename the group</b> and <b class="ui">Ungroup</b>. A copy goes right after what it was copied from, named with <i>copy</i> on the end: every block in it is new (its sidebars too), with the same text, format and art, so change the name and the record it shows in each copy. A group copied whole makes a new group. Groups only fold the tree: the book is drawn the same with or without them.</p>
 <h3>From the Arrange menu</h3>
 <p>The <b class="ui">Arrange</b> menu works on whatever is picked in the tree:</p>
 <ul>

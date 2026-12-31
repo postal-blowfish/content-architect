@@ -71,6 +71,12 @@ public static class AppPage
   #tree .count { color: #8c7b58; font-size: 0.8rem; }
   #tree li button.on .count { color: #f0d9c8; }
   #tree .group { font-size: 0.78rem; color: #7a6a48; margin: 0.3rem 0 0 0.2rem; }
+  /* Groups of sections (Matt, 2026-12-31), and sections picked together with Ctrl or Shift. */
+  #tree details.sec-group { margin: 0.05rem 0 0.1rem; }
+  #tree details.sec-group > summary { font-weight: 500; font-style: italic; color: #6b5d3d; }
+  #tree details.sec-group > summary .count { font-style: normal; }
+  #tree li button.picked { background: #e6d2a3; box-shadow: inset 3px 0 0 #7a2e1c; }
+  #tree li button.on.picked { background: #7a2e1c; }
   #tree .warn { color: #b0442c; font-size: 0.82rem; padding: 0.1rem 0.35rem; }
   .props-box { background: #f6f0e1; }
   #props-body { overflow: auto; padding: 0.6rem 0.8rem 0.9rem; }
@@ -445,12 +451,55 @@ public static class AppPage
     });
     return found;
   }
+  // Sections picked together (Matt, 2026-12-31: "select more than one item at a time and copy
+  // the group"): Ctrl+click adds or takes away one, Shift+click picks the run from the last one,
+  // all in one chapter. A plain click picks just the one, as before.
+  var picked = [], pickedFrom = null;
+  function pickSection(s, ev) {
+    var c = project.chapters.filter(function (x) { return x.sections.some(function (y) { return y.id === s.id; }); })[0];
+    var ids = c ? c.sections.map(function (x) { return x.id; }) : [];
+    if (picked.length && !picked.every(function (id) { return ids.indexOf(id) >= 0; })) picked = [];
+    if (!picked.length && selected && ids.indexOf(selected.id) >= 0) picked = [selected.id];
+    if (ev.shiftKey && (pickedFrom || picked.length)) {
+      var a = ids.indexOf(pickedFrom || picked[picked.length - 1]), b = ids.indexOf(s.id);
+      picked = ids.slice(Math.min(a, b), Math.max(a, b) + 1);
+    } else {
+      var at = picked.indexOf(s.id);
+      if (at >= 0) picked.splice(at, 1); else picked.push(s.id);
+      pickedFrom = s.id;
+    }
+    picked = ids.filter(function (id) { return picked.indexOf(id) >= 0; });
+    status(picked.length > 1 ? picked.length + ' sections picked: right-click one to group or copy them' : '');
+    renderTree();
+  }
   function entry(s) {
     var label = s.name + (s.kind === 'sidebar' ? ' (' + s.preset + ')' : '');
-    var b = el('button', { className: selected && selected.id === s.id ? 'on' : '', title: s.id + ' (right-click to arrange)',
-      onclick: function () { select(s.id); } }, [label + ' ', el('span', { className: 'count', textContent: s.blocks + '' })]);
+    var b = el('button', { className: (selected && selected.id === s.id ? 'on' : '') + (picked.length > 1 && picked.indexOf(s.id) >= 0 ? ' picked' : ''),
+      title: s.id + (s.kind === 'section' ? ' (right-click to arrange; Ctrl or Shift+click to pick several)' : ' (right-click to arrange)'),
+      onclick: function (ev) {
+        if (s.kind === 'section' && (ev.ctrlKey || ev.metaKey || ev.shiftKey)) { ev.preventDefault(); pickSection(s, ev); return; }
+        picked = []; pickedFrom = s.id; select(s.id);
+      } }, [label + ' ', el('span', { className: 'count', textContent: s.blocks + '' })]);
     b.dataset.kind = s.kind; b.dataset.id = s.id;
     return el('li', {}, [b]);
+  }
+  /** A chapter's sections, each run that shares a group in a fold of its own named for it. */
+  function sectionList(c) {
+    var ul = el('ul'), i = 0;
+    while (i < c.sections.length) {
+      var s = c.sections[i], g = s.group;
+      if (!g) { ul.appendChild(entry(s)); i++; continue; }
+      var run = [];
+      while (i < c.sections.length && c.sections[i].group === g) run.push(c.sections[i++]);
+      var d = foldable('group:' + c.id + ':' + g, { className: 'sec-group' });
+      if (run.some(function (x) { return selected && x.id === selected.id; })) d.open = true;
+      var head = el('summary', { title: 'Group ' + g + ' (right-click to copy, rename or ungroup it)' }, [g + ' ', el('span', { className: 'count', textContent: run.length + '' })]);
+      head.dataset.kind = 'group'; head.dataset.chapter = c.id; head.dataset.group = g;
+      d.appendChild(head);
+      d.appendChild(el('ul', {}, run.map(entry)));
+      ul.appendChild(el('li', {}, [d]));
+    }
+    return ul;
   }
   // Which branches of the tree are open (Matt, 2026-12-26: everything starts folded, so the tree
   // opens on its headings, and a fold stays as he left it). Kept per project across reloads;
@@ -517,7 +566,7 @@ public static class AppPage
       name.dataset.kind = 'chapter'; name.dataset.id = c.id;
       var d = foldable('chapter:' + c.id, {});
       d.appendChild(el('summary', {}, [name]));
-      d.appendChild(el('ul', {}, c.sections.map(entry)));
+      d.appendChild(sectionList(c));
       if (c.sidebars.length) {
         d.appendChild(el('div', { className: 'group', textContent: 'Sidebars and notes' }));
         d.appendChild(el('ul', {}, c.sidebars.map(entry)));
@@ -831,7 +880,9 @@ public static class AppPage
       // The page's stylesheet sets the theme's fonts, sizes and palette on :root, which matches
       // nothing inside this panel's shadow root; set them on the panel itself (:host) instead, or
       // every preset that draws from them (backgrounds, borders, headline fonts) comes out plain.
-      return pageCss.replace(/:root\b/g, ':host') + `
+      // A redraw can start before a stylesheet asked for again has arrived (files changed while a
+      // section opened): it draws with none rather than failing, and the load after it has one.
+      return (pageCss || '').replace(/:root\b/g, ':host') + `
         :host { display: block; }
         .doc { min-height: 100%; padding: 1.2rem 1.6rem 5rem; }
         .doc.page { max-width: none; margin: 0; box-shadow: none; }
@@ -871,9 +922,11 @@ public static class AppPage
       }
       return load();
     }
+    function sheet() { return pageCss ? Promise.resolve() : fetch('/page.css').then(function (r) { return r.text(); }).then(function (t) { pageCss = t; }); }
     function load() {
-      var css$ = pageCss ? Promise.resolve() : fetch('/page.css').then(function (r) { return r.text(); }).then(function (t) { pageCss = t; });
-      return css$.then(function () { return getJson('/api/blocks?owner=' + encodeURIComponent(owner)); }).then(function (d) { data = d; draw(); });
+      // The stylesheet is asked for again if it was let go while the blocks were on their way.
+      return sheet().then(function () { return getJson('/api/blocks?owner=' + encodeURIComponent(owner)); })
+        .then(function (d) { data = d; return sheet(); }).then(function () { draw(); });
     }
 
     function draw() {
@@ -2303,6 +2356,28 @@ public static class AppPage
     function move(kind, id, delta) {
       return arrange({ action: kind === 'chapter' ? 'move-chapter' : 'move-section', id: id, delta: String(delta) }).catch(function (e) { status(e.message); });
     }
+    // ---- groups of sections, and copies of several at once (Matt, 2026-12-31) ----
+    function askGroup(ids) {
+      var c = chapterOf(ids[0]), first = c && c.sections.filter(function (x) { return x.id === ids[0]; })[0];
+      dialog({ title: 'Group ' + (ids.length === 1 ? 'this section' : 'these ' + ids.length + ' sections'),
+        intro: 'A group is a fold in the project tree, so a run of sections can be opened, closed and copied together. The book is drawn just as before.',
+        fields: [{ key: 'name', label: 'Group name', value: first ? first.name : '', placeholder: 'Drakeborn' }], ok: 'Group them',
+        onOk: function (v) { return groupSections(ids, v.name); } });
+    }
+    function groupSections(ids, name) {
+      picked = [];
+      return arrange({ action: 'group-sections', ids: ids.join(','), name: name || '' }).catch(function (e) { status(e.message); });
+    }
+    function renameGroup(c, from) {
+      dialog({ title: 'Rename the group', fields: [{ key: 'name', label: 'Name', value: from }], ok: 'Rename',
+        onOk: function (v) { return arrange({ action: 'rename-group', chapter: c.id, from: from, to: v.name }); } });
+    }
+    function copySections(ids) {
+      picked = [];
+      return arrange({ action: 'duplicate-sections', ids: ids.join(',') }, function (res) {
+        if (res.ids && res.ids.length) select(res.ids[0]);
+      }).catch(function (e) { status(e.message); });
+    }
 
     // ---- Import ----
     function importFrom() {
@@ -2555,10 +2630,17 @@ public static class AppPage
 
     // The project tree's right-click menu.
     $('tree').addEventListener('contextmenu', function (ev) {
-      var b = ev.target.closest('button[data-kind]');
+      var b = ev.target.closest('button[data-kind], summary[data-kind]');
       if (!b) return;
       ev.preventDefault();
       var kind = b.dataset.kind, id = b.dataset.id, list = [];
+      if (kind === 'group') {
+        var gc = project.chapters.filter(function (x) { return x.id === b.dataset.chapter; })[0], gname = b.dataset.group;
+        var gids = gc.sections.filter(function (x) { return x.group === gname; }).map(function (x) { return x.id; });
+        list = [['Copy the group', function () { copySections(gids); }],
+                ['Rename the group\u2026', function () { renameGroup(gc, gname); }],
+                ['Ungroup', function () { groupSections(gids, ''); }]];
+      }
       if (kind === 'publication') list = [['Rename\u2026', function () { rename('publication', id, project.title); }], ['New chapter\u2026', function () { newChapter(null); }]];
       if (kind === 'chapter') {
         var c = project.chapters.filter(function (x) { return x.id === id; })[0];
@@ -2569,9 +2651,15 @@ public static class AppPage
                 ['Move ' + where + ' up', function () { move('chapter', c.id, -1); }], ['Move ' + where + ' down', function () { move('chapter', c.id, 1); }], '-',
                 ['Delete if empty\u2026', function () { deleteChapter(c); }]];
       }
-      if (kind === 'section') {
+      if (kind === 'section' && picked.length > 1 && picked.indexOf(id) >= 0) {
+        var many = picked.slice();
+        list = [['Group these ' + many.length + ' sections\u2026', function () { askGroup(many); }],
+                ['Copy these ' + many.length + ' sections', function () { copySections(many); }],
+                ['Take them out of their group', function () { groupSections(many, ''); }]];
+      } else if (kind === 'section') {
         var c2 = chapterOf(id), s = c2.sections.filter(function (x) { return x.id === id; })[0];
-        list = [['Rename\u2026', function () { rename('section', s.id, s.name); }], ['New section after this\u2026', function () { newSection(c2, s); }],
+        list = [['Copy this section', function () { copySections([s.id]); }],
+                [s.group ? 'Take it out of ' + s.group : 'Put it in a group\u2026', function () { if (s.group) groupSections([s.id], ''); else askGroup([s.id]); }], '-',['Rename\u2026', function () { rename('section', s.id, s.name); }], ['New section after this\u2026', function () { newSection(c2, s); }],
                 ['New sidebar here\u2026', function () { newSidebar(s); }], '-',
                 ['Move up', function () { move('section', s.id, -1); }], ['Move down', function () { move('section', s.id, 1); }],
                 ['Move to another chapter\u2026', function () { moveToChapter(s); }], ['Join to the section before\u2026', function () { merge(s); }]];

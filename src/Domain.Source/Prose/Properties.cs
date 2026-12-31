@@ -148,6 +148,7 @@ public static partial class Properties
             case "section":
                 Text("name", "Name", t.Section!.Name, false);
                 Text("headline", "Headline", t.Section.Headline, true);
+                Text("group", "Group", Projects.SectionGroups.Of(t.Section), true);
                 info.Add(new("Blocks", t.Section.Blocks.Count.ToString()));
                 info.Add(new("Chapter", t.Chapter!.DisplayTitle));
                 break;
@@ -342,6 +343,9 @@ public static partial class Properties
             case ("section" or "sidebar", "name"):
                 YamlLines.SetTop(path!, "name", Need("The name"));
                 return $"Renamed {t.Name} to {value}";
+            case ("section", "group"):
+                YamlLines.SetTop(path!, "group", value is { Length: > 0 } ? value : null);
+                return value is { Length: > 0 } ? $"{t.Name} is in the group {value}" : $"{t.Name} is in no group";
             case ("section", "headline"):
                 YamlLines.SetTop(path!, "headline", value is { Length: > 0 } ? value : null);
                 return value is { Length: > 0 } ? $"{t.Name}: headline set" : $"{t.Name}: headline taken off";

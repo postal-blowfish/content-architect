@@ -234,7 +234,7 @@ public static partial class BlockEditor
     /// when given, and any other block without one gets a new one. Returns the text and the
     /// top-level IDs in order.
     /// </summary>
-    static (string Text, List<string> Ids) WithIds(string markup, HashSet<string> used, string? firstId)
+    internal static (string Text, List<string> Ids) WithIds(string markup, HashSet<string> used, string? firstId)
     {
         var lines = markup.Replace("\r\n", "\n").Trim('\n').Split('\n').Select(l => l.TrimEnd()).ToArray();
         // The writer's own ^ids on top-level blocks give way to the editor's.
@@ -267,7 +267,7 @@ public static partial class BlockEditor
 
     [GeneratedRegex(@"\s\^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+(?=\s*$)", RegexOptions.Multiline)]
     private static partial Regex AnyTrailingId();
-    static string StripAllIds(string markup) => AnyTrailingId().Replace(markup, "");
+    internal static string StripAllIds(string markup) => AnyTrailingId().Replace(markup, "");
 
     /// <summary>Puts text into the chapter's paragraphs.txt after a block (or before it), with blank lines round it.</summary>
     static void InsertText(SourceRepo repo, Chapter chapter, Block? anchor, bool before, string text)
