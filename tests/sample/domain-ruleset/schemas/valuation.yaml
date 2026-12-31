@@ -80,10 +80,10 @@ fields:
       attribute:
         type: object
         required: true
-        note: The +1 focus. A set attribute, or a disposition (the player picks one of its attributes).
+        note: The +1 focus. A set attribute, or a nature (the player picks one of its attributes).
         fields:
           attribute: { type: int, required: true }
-          disposition: { type: int, required: true }
+          nature: { type: int, required: true }
       movement:
         type: object
         required: true

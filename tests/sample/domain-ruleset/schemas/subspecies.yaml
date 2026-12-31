@@ -32,11 +32,11 @@ fields:
       inline markup, links and all.
   attribute:
     type: ref
-    to: [attr., disposition.]
+    to: [attr., nature.]
     required: true
     note: >
-      The +1 attribute focus. A disposition (Grit or Alacrity) means the player picks one
-      of that disposition's attributes. Resilience and restoration focus are worked out
+      The +1 attribute focus. A nature (Grit or Alacrity) means the player picks one
+      of that nature's attributes. Resilience and restoration focus are worked out
       from it (the attribute's domain's life and energy pools), so they aren't stored.
   stamina:
     type: int

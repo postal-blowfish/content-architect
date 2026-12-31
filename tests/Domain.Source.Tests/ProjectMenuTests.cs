@@ -92,7 +92,7 @@ public class ProjectMenuTests
 
         var lines = Importer.Import(TestRepo.SampleRoot, root, new ImportChoice(["sidebar"], ["outcomes/messy.svg"], ["domain", "attribute"], true, false));
         Assert.Contains("Kept this project's preset sidebar.", lines);
-        Assert.Contains("Some of them refer to Dispositions, Pools, which this project doesn't have yet; import those too.", lines);
+        Assert.Contains("Some of them refer to Natures, Pools, which this project doesn't have yet; import those too.", lines);
         var repo = SourceRepo.Load(root);
         Assert.Equal(3, repo.Data.OfType("domain").Count());
         Assert.True(File.Exists(Path.Combine(TestRepo.Rules(root), "symbols", "body.svg")));
@@ -100,7 +100,7 @@ public class ProjectMenuTests
         Assert.True(repo.Data.Records.ContainsKey("outcome.messy"));
         Assert.Equal("domain.body", repo.Data.Aliases["body"]);
 
-        Importer.Import(TestRepo.SampleRoot, root, new ImportChoice(null, null, ["disposition", "pool"], false, false));
+        Importer.Import(TestRepo.SampleRoot, root, new ImportChoice(null, null, ["nature", "pool"], false, false));
         var after = Checker.Check(SourceRepo.Load(root)).Diagnostics;
         Assert.False(after.HasErrors, string.Join("\n", after.Where(x => x.Severity == Severity.Error)));
         Assert.Throws<ProjectException>(() => Importer.Scan(root, root));

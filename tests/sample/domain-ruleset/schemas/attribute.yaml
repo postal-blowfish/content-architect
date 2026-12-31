@@ -1,5 +1,5 @@
 # Schema for attribute records: the six attributes, two per domain, each at a
-# domain and disposition crossing (Physique is Body and Grit).
+# domain and nature crossing (Physique is Body and Grit).
 type: attribute
 prefix: attr.
 folder: data/attributes
@@ -25,9 +25,9 @@ fields:
     type: ref
     to: domain.
     required: true
-  disposition:
+  nature:
     type: ref
-    to: disposition.
+    to: nature.
     required: true
   summary:
     type: text

@@ -3,7 +3,7 @@ namespace Domain.Source.Data;
 /// <summary>
 /// A subspecies' derived, unscored foci (Matt, 2026-12-22): take the domain of its attribute
 /// focus; resilience focus is that domain's life pool, restoration focus its energy pool.
-/// A disposition focus (Grit, Alacrity) leaves the attribute to the player, so every domain
+/// A nature focus (Grit, Alacrity) leaves the attribute to the player, so every domain
 /// one of its attributes sits in is a possible answer.
 /// </summary>
 public sealed record Foci(
@@ -12,7 +12,7 @@ public sealed record Foci(
     IReadOnlyList<string> Resilience,
     IReadOnlyList<string> Restoration)
 {
-    /// <summary>True when the attribute focus is a disposition, so the player picks.</summary>
+    /// <summary>True when the attribute focus is a nature, so the player picks.</summary>
     public bool PlayerPicks => Attributes.Count > 1;
     /// <summary>True when every domain involved names both its pools.</summary>
     public bool Complete => Domains.Count > 0 && Resilience.Count == Domains.Count && Restoration.Count == Domains.Count;
@@ -24,7 +24,7 @@ public sealed record Foci(
         if (focus is not null && data.TryGet(focus, out var target))
         {
             if (target.Schema.Type == "attribute") attrs.Add(target);
-            else attrs.AddRange(data.OfType("attribute").Where(a => a.Get("disposition") == target.Id));
+            else attrs.AddRange(data.OfType("attribute").Where(a => a.Get("nature") == target.Id));
         }
 
         var domains = attrs.Select(a => a.Get("domain")).OfType<string>().Distinct().ToList();

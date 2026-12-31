@@ -33,7 +33,7 @@ public sealed class Valuation
     public required Dictionary<string, int> VisionType { get; init; }
     public required Dictionary<string, int> Movement { get; init; }
     public required int AttributeRate { get; init; }
-    public required int DispositionRate { get; init; }
+    public required int NatureRate { get; init; }
     /// <summary>The Origin rates (Matt, 2026-12-27), when the valuation has them.</summary>
     public OriginRates? Origin { get; init; }
     /// <summary>The History rates (Matt, 2026-12-27), when the valuation has them.</summary>
@@ -87,7 +87,7 @@ public sealed class Valuation
                 VisionType = Ints(Sub(s, "vision_type")),
                 Movement = Ints(Sub(s, "movement")),
                 AttributeRate = Int(Sub(s, "attribute"), "attribute"),
-                DispositionRate = Int(Sub(s, "attribute"), "disposition"),
+                NatureRate = Int(Sub(s, "attribute"), "nature"),
                 Origin = origin,
                 History = history,
                 BackgroundProblem = backgroundProblem,
@@ -219,9 +219,9 @@ public static class Scorer
         if (focus is not null && data.TryGet(focus, out var target))
         {
             attrName = "+1 " + target.Name;
-            attrPoints = target.Schema.Type == "disposition" ? rates.DispositionRate : rates.AttributeRate;
+            attrPoints = target.Schema.Type == "nature" ? rates.NatureRate : rates.AttributeRate;
         }
-        card.Lines.Add(new("Attribute", attrName, attrPoints, "set attribute or disposition", sub.Id, "attribute"));
+        card.Lines.Add(new("Attribute", attrName, attrPoints, "set attribute or nature", sub.Id, "attribute"));
 
         var move = Get(sub, "movement") ?? "";
         card.Lines.Add(new("Movement", move, rates.Movement.GetValueOrDefault(move), "by mode", sub.Id, "movement"));

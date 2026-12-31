@@ -13,7 +13,7 @@ species:
   vision_range: { points: 1, per: 3, above: 9 }
   vision_type: { normal: 0, darkvision: 3, scent: 3, ultravision: 6, thermal: 6 }
   pools: { points: 1, per: 3, above: 36, minimum_each: 12 }
-  attribute: { attribute: 1, disposition: 2 }
+  attribute: { attribute: 1, nature: 2 }
   movement:
     walk: 0
     swim: 2

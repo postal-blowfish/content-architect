@@ -20,7 +20,7 @@ public class FociTests
     }
 
     [Fact]
-    public void A_disposition_focus_leaves_the_pick_to_the_player()
+    public void A_nature_focus_leaves_the_pick_to_the_player()
     {
         var data = SourceRepo.Load(TestRepo.SampleRoot).Data;
         var foci = Foci.Of(data, data.Records["subspecies.orsalin"]);

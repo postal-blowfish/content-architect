@@ -111,8 +111,8 @@ public class RecordEditorTests
         var vision = form.Fields.Single(f => f.Key == "vision_type");
         Assert.Contains("darkvision", vision.Values);
         var attr = form.Fields.Single(f => f.Key == "attribute");
-        Assert.Equal("disposition.grit", attr.Value);
+        Assert.Equal("nature.grit", attr.Value);
         Assert.Contains(attr.Options, o => o.Id == "attr.physique");
-        Assert.Contains(attr.Options, o => o.Id == "disposition.grit" && o.Name.Contains("player picks"));
+        Assert.Contains(attr.Options, o => o.Id == "nature.grit" && o.Name.Contains("player picks"));
     }
 }

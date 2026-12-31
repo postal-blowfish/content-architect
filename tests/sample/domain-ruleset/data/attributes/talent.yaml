@@ -1,7 +1,7 @@
-# Domain and disposition from Matt's attribute grid (Dec 2026). Short roll name confirmed by Matt, 2026-12-23.
+# Domain and nature from Matt's attribute grid (Dec 2026). Short roll name confirmed by Matt, 2026-12-23.
 id: attr.talent
 name: Talent
 short: TAL
 symbol: attributes/talent.svg
 domain: domain.body
-disposition: disposition.alacrity
+nature: nature.alacrity

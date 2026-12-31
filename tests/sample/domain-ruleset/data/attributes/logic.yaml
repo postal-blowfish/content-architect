@@ -1,7 +1,7 @@
-# Domain and disposition from Matt's attribute grid (Dec 2026). Short roll name confirmed by Matt, 2026-12-23.
+# Domain and nature from Matt's attribute grid (Dec 2026). Short roll name confirmed by Matt, 2026-12-23.
 id: attr.logic
 name: Logic
 short: LOG
 symbol: attributes/logic.svg
 domain: domain.mind
-disposition: disposition.grit
+nature: nature.grit

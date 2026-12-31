@@ -66,7 +66,7 @@ public static partial class RecordEditor
                 f.Type is "ref" or "refs"
                     ? data.Records.Values.Where(r => f.To.Any(p => r.Id.StartsWith(p)))
                         .OrderBy(r => r.Schema.Type == "attribute" ? 0 : 1).ThenBy(r => r.Get("category") == "language" ? 1 : 0).ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
-                        .Select(r => new FormOption(r.Id, r.Name + (r.Schema.Type == "disposition" ? " (player picks)" : ""), r.Get("category"))).ToList()
+                        .Select(r => new FormOption(r.Id, r.Name + (r.Schema.Type == "nature" ? " (player picks)" : ""), r.Get("category"))).ToList()
                     : []))
             .ToList();
         return new RecordForm(rec.Id, rec.Schema.Type, rec.Schema.Label, rec.Name, rec.File, fields);

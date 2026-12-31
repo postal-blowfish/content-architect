@@ -1,7 +1,7 @@
-# Domain and disposition from Matt's attribute grid (Dec 2026). Short roll name confirmed by Matt, 2026-12-23.
+# Domain and nature from Matt's attribute grid (Dec 2026). Short roll name confirmed by Matt, 2026-12-23.
 id: attr.cunning
 name: Cunning
 short: CUN
 symbol: attributes/cunning.svg
 domain: domain.ego
-disposition: disposition.alacrity
+nature: nature.alacrity

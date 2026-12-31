@@ -337,7 +337,7 @@ powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
   <tr><td>Symbols</td><td>The pictures, with their glossary entries</td></tr>
   <tr><td>Aliases</td><td>Short names like <code>@[body]</code></td></tr>
 </table>
-<p>What this project already has by the same name stays, unless you tick <b class="ui">Replace</b>. Nothing is taken out of the other project. When imported records refer to a type you didn't bring (attributes name their dispositions, say), the result says which to import too.</p>
+<p>What this project already has by the same name stays, unless you tick <b class="ui">Replace</b>. Nothing is taken out of the other project. When imported records refer to a type you didn't bring (attributes name their natures, say), the result says which to import too.</p>
 
 <h2 id="build">Checking and building</h2>
 <ul>

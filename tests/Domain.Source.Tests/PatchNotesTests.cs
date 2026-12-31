@@ -25,7 +25,7 @@ public class PatchNotesTests
         Edit(root, "text/ch03-marshall/paragraphs.txt", "A sample creature", "A test creature");
         File.Delete(Path.Combine(TestRepo.Rules(root), "data/powers/psion-two.yaml"));
         Edit(root, "data/classes/psion.yaml", ", power.psion-two]", "]");
-        File.WriteAllText(Path.Combine(TestRepo.Rules(root), "data/dispositions/test.yaml"), "id: disposition.test\nname: Test\nsummary: Test.\n");
+        File.WriteAllText(Path.Combine(TestRepo.Rules(root), "data/natures/test.yaml"), "id: nature.test\nname: Test\nsummary: Test.\n");
 
         var notes = PatchNotes.Compare(before, SourceRepo.Load(root));
         var text = notes.Format("Domain Rules 0.8 (2026-12-19)");
@@ -33,7 +33,7 @@ public class PatchNotesTests
         Assert.Contains("- Uppercut (power.uppercut) tags: melee, strike -> melee, strike, stun\n", text);
         Assert.Contains("- Ash Wolf (creature.ash-wolf) pools.stamina: 18 -> 20\n", text);
         Assert.Contains("- Psion (class.psion) powers: power.psion-one, power.psion-two -> power.psion-one\n", text);
-        Assert.Contains("Added\n- Test (disposition.test)\n", text);
+        Assert.Contains("Added\n- Test (nature.test)\n", text);
         Assert.Contains("Removed\n- Psion Power Two (power.psion-two)\n", text);
         Assert.Contains("Text\n- The Marshall: 1 paragraph edited\n", text);
         Assert.StartsWith("Domain Rules 0.8 (2026-12-19)\n\nChanged\n", text);

@@ -13,12 +13,12 @@ Built, with the "done when" checks below passing as tests:
   (with `values:`), `object` (with its own `fields:`), `roll` and `markup`. A ref can
   be marked `default_per_target`, which is how the check knows every species needs
   a default subspecies. Species size, vision type and movement are choices.
-- **Attributes, dispositions, pools:** six `attr.` records from Matt's attribute
+- **Attributes, natures, pools:** six `attr.` records from Matt's attribute
   grid (Body: Physique, Talent; Mind: Logic, Attention; Ego: Empathy, Cunning), two
-  `disposition.` records (Grit: Physique, Logic, Empathy; Alacrity: the other three),
+  `nature.` records (Grit: Physique, Logic, Empathy; Alacrity: the other three; called dispositions until 2026-12-31),
   and `pool.` records for the life pools (Vitality, Clarity, Sanity) and the
   energy pools (Stamina, Mana, Faith). A subspecies' attribute points at
-  an attribute or a disposition.
+  an attribute or a nature.
 - **Derived foci:** the tool follows attribute focus → domain → `life_pool` and
   `energy_pool`. Matt set the pools on 2026-12-23: life is Vitality (Body),
   Clarity (Mind) and Sanity (Ego); energy is Stamina, Mana and Faith, in the same

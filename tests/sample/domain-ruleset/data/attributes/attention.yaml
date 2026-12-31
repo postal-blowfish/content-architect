@@ -1,7 +1,7 @@
-# Domain and disposition from Matt's attribute grid (Dec 2026). Short roll name confirmed by Matt, 2026-12-23.
+# Domain and nature from Matt's attribute grid (Dec 2026). Short roll name confirmed by Matt, 2026-12-23.
 id: attr.attention
 name: Attention
 short: ATT
 symbol: attributes/attention.svg
 domain: domain.mind
-disposition: disposition.alacrity
+nature: nature.alacrity
