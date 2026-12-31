@@ -2277,8 +2277,9 @@ public static class AppPage
       back.appendChild(box);
       back.hidden = false;
       document.addEventListener('keydown', onKey, true);
+      // A field that opens with text in it (a rename, say) opens with that text selected, so typing replaces it (Matt, 2026-12-31).
       var first = box.querySelector('input, select');
-      if (first) first.focus();
+      if (first) { first.focus(); if (first.tagName === 'INPUT' && first.value) first.select(); }
       return { close: close, body: body, values: values, error: function (t) { err.textContent = t; } };
     }
     function message(title, lines, problems) {
@@ -2391,10 +2392,15 @@ public static class AppPage
       dialog({ title: 'Rename the group', fields: [{ key: 'name', label: 'Name', value: from }], ok: 'Rename',
         onOk: function (v) { return arrange({ action: 'rename-group', chapter: c.id, from: from, to: v.name }); } });
     }
-    function copySections(ids) {
+    function copySections(ids, renameAfter) {
       picked = [];
       return arrange({ action: 'duplicate-sections', ids: ids.join(',') }, function (res) {
-        if (res.ids && res.ids.length) select(res.ids[0]);
+        if (!res.ids || !res.ids.length) return;
+        select(res.ids[0]);
+        // A copied group is nearly always renamed next, so its rename opens straight away (Matt, 2026-12-31).
+        if (!renameAfter) return;
+        var c = chapterOf(res.ids[0]), made = c && c.sections.filter(function (x) { return x.id === res.ids[0]; })[0];
+        if (made && made.group) renameGroup(c, made.group);
       }).catch(function (e) { status(e.message); });
     }
 
@@ -2656,7 +2662,7 @@ public static class AppPage
       if (kind === 'group') {
         var gc = project.chapters.filter(function (x) { return x.id === b.dataset.chapter; })[0], gname = b.dataset.group;
         var gids = gc.sections.filter(function (x) { return x.group === gname; }).map(function (x) { return x.id; });
-        list = [['Copy the group', function () { copySections(gids); }],
+        list = [['Copy the group', function () { copySections(gids, true); }],
                 ['Rename the group\u2026', function () { renameGroup(gc, gname); }],
                 ['Ungroup', function () { groupSections(gids, ''); }]];
       }
