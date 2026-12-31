@@ -242,6 +242,17 @@ public static class AppPage
   .art-row img { width: 3rem; height: 2.4rem; object-fit: contain; border: 1px solid #d8cba8; border-radius: 4px; background: #fff; flex: none; }
   .art-row .what { flex: 1; min-width: 0; }
   .art-row button { font: inherit; font-size: 0.75rem; padding: 0.1rem 0.5rem; border-radius: 4px; border: 1px solid #a8925c; background: #f1e9d4; cursor: pointer; }
+  /* An art box's picture and how it sits in the box, in the properties panel. */
+  .art-file { display: flex; gap: 0.5rem; align-items: center; margin: 0.3rem 0; font-size: 0.8rem; }
+  .art-file code { overflow-wrap: anywhere; }
+  .art-thumb { width: 4.2rem; height: 3.2rem; flex: none; border: 1px solid #d8cba8; border-radius: 4px; background: #fff; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+  .art-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .art-thumb.missing { background: repeating-linear-gradient(135deg, #efe6cf 0 8px, #e8dec3 8px 16px); font-size: 0.62rem; color: #7a6a48; text-align: center; padding: 0.15rem; }
+  .art-buttons { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.3rem 0 0.5rem; }
+  .art-buttons button, .art-buttons select { font: inherit; font-size: 0.75rem; padding: 0.15rem 0.5rem; border-radius: 4px; border: 1px solid #a8925c; background: #f1e9d4; cursor: pointer; max-width: 100%; }
+  .art-slide { display: flex; gap: 0.35rem; align-items: center; min-width: 0; }
+  .art-slide input[type=range] { flex: 1; min-width: 3rem; }
+  .art-slide .art-num { width: 3.6rem; flex: none; }
   /* Find, and find and replace: a panel that stays open while results are opened. */
   #find { position: fixed; z-index: 45; top: 3.2rem; right: 1rem; width: min(30rem, 90vw); max-height: calc(100vh - 5rem); display: flex; flex-direction: column;
           background: #fcf9f1; color: #221c12; border: 1px solid #a8925c; border-radius: 8px; box-shadow: 0 8px 26px rgba(0,0,0,.35); font: 13px/1.35 system-ui, sans-serif; }
@@ -582,9 +593,80 @@ public static class AppPage
         print.forEach(function (f) { body.appendChild(row(f, d)); });
         body.appendChild(el('div', { className: 'note', textContent: 'The Hardcover page preview draws real pages with these. Lengths like 0.75in, 18mm or 54pt. Columns are set under Format, for the book, a chapter or a section.' }));
       }
+      if (d.fields.some(function (f) { return f.group === 'art'; })) artPanel(d, body);
+      else artDrag.follow(null);
       if (d.note) body.appendChild(el('div', { className: 'note', textContent: d.note }));
       if (d.fields.some(function (f) { return f.key === 'opening'; })) openingArt(d, body);
       if (d.preset && typeof presets !== 'undefined') presets.follow(d.preset, d.id);
+    }
+    // Art (Matt, 2026-12-31): a box's picture, cropped at its edge, with its text drawn over it. The
+    // picture is a file in the book's art/ folder; until it's there a placeholder stands in. Zoom and
+    // the focus move the picture in its box (the sliders, or dragging it in the preview); past the
+    // margins runs it to the paper's edge on a printed page.
+    function artPanel(d, body) {
+      var F = {};
+      d.fields.filter(function (f) { return f.group === 'art'; }).forEach(function (f) { F[f.key] = f; });
+      var pic = F.art && F.art.value ? F.art.value : null;
+      body.appendChild(el('h3', { textContent: 'Art', title: 'A picture filling this box, cut off at its edge, with the box\u2019s text over it' }));
+      var holder = el('div', { className: 'art-panel' });
+      body.appendChild(holder);
+      function upload() {
+        var input = el('input', { type: 'file', accept: '.png,.jpg,.jpeg,.webp,.svg' });
+        input.addEventListener('change', function () {
+          var file = input.files && input.files[0];
+          if (!file) return;
+          status('Adding ' + file.name + '\u2026');
+          var reader = new FileReader();
+          reader.onload = function () {
+            var data = String(reader.result).split(',')[1] || '';
+            fetch('/api/art/upload', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Domain-Editor': '1' }, body: JSON.stringify({ id: d.id, name: file.name, data: data }) })
+              .then(function (r) { return r.ok ? r.json() : r.text().then(function (t) { throw new Error(t); }); })
+              .then(function (r) { status(r.message); show(d.id); }, function (e) { status(e.message); });
+          };
+          reader.readAsDataURL(file);
+        });
+        input.click();
+      }
+      getJson('/api/art?id=' + encodeURIComponent(d.id)).then(function (a) {
+        if (!pic) {
+          holder.appendChild(el('div', { className: 'note', textContent: 'Make this box an art box: a picture fills it, cut off at its edge, and its text is drawn over the picture. Until the picture is in the book, a placeholder shows where it goes.' }));
+          holder.appendChild(el('div', { className: 'art-buttons' }, [
+            el('button', { textContent: 'Make it an art box', title: 'Shows a placeholder for ' + a.suggested + ' until you add the picture', onclick: function () { set(d, F.art, a.suggested); } }),
+            el('button', { textContent: 'Add a picture\u2026', onclick: upload })]));
+        } else {
+          var thumb = el('div', { className: 'art-thumb' + (a.exists ? '' : ' missing') });
+          if (a.exists) thumb.appendChild(el('img', { src: '/api/art/file?path=' + encodeURIComponent(pic) + '&t=' + Date.now(), alt: '' }));
+          else thumb.appendChild(el('span', { textContent: 'Not in the book yet' }));
+          holder.appendChild(el('div', { className: 'art-file' }, [thumb, el('div', {}, [el('code', { textContent: pic }),
+            el('div', { className: 'from', textContent: a.exists ? 'in the book' : 'a placeholder shows until this file is in the book' })])]));
+          var choose = el('select', { title: 'Show another picture that\u2019s in the book\u2019s art folder' });
+          choose.appendChild(el('option', { value: '', textContent: a.pictures.length ? 'Pick one in the book\u2026' : 'No pictures in art/ yet' }));
+          a.pictures.forEach(function (p) { choose.appendChild(el('option', { value: p, textContent: p })); });
+          choose.addEventListener('change', function () { if (choose.value) set(d, F.art, choose.value); });
+          holder.appendChild(el('div', { className: 'art-buttons' }, [
+            el('button', { textContent: a.exists ? 'Replace\u2026' : 'Add the picture\u2026', onclick: upload }), choose,
+            el('button', { textContent: 'Not an art box', title: 'Takes the picture setting off this box (the file stays in the book)', onclick: function () { set(d, F.art, ''); } })]));
+          slider(F.art_zoom, 10, 400, 'Zoom');
+          slider(F.art_x, 0, 100, 'Focus across');
+          slider(F.art_y, 0, 100, 'Focus down');
+          if (F.bleed) holder.appendChild(row(F.bleed, d));
+          holder.appendChild(el('div', { className: 'note', textContent: 'Drag the picture in the preview to move it in its box, and hold Ctrl while scrolling over it to zoom. The box\u2019s text is drawn over the picture: set Height and Vertical align under Format, and the text\u2019s font, size, color and Align as for any box. Past the margins shows on the Hardcover page.' }));
+        }
+        artDrag.follow(pic ? d.id : null);
+      }).catch(function (e) { holder.appendChild(el('div', { className: 'note', textContent: e.message })); });
+      function slider(f, min, max, label) {
+        if (!f) return;
+        var now = parseFloat(f.value || f.inherited || '0');
+        var range = el('input', { type: 'range', min: min, max: max, step: 1, value: now });
+        var box = el('input', { type: 'text', value: f.value || '', placeholder: f.inherited || '', className: 'art-num' });
+        range.addEventListener('input', function () { box.value = range.value + '%'; artDrag.live(d.id, f.key, range.value + '%'); });
+        range.addEventListener('change', function () { set(d, f, range.value + '%'); });
+        box.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') box.blur(); });
+        box.addEventListener('change', function () { var v = box.value.trim(); set(d, f, v && !/%$/.test(v) ? v + '%' : v); });
+        var r = el('div', { className: 'prop' + (f.value ? ' own' : '') }, [el('label', { textContent: label }), el('span', { className: 'art-slide' }, [range, box]),
+          f.value ? el('button', { className: 'reset', textContent: '\u00d7', title: 'Back to ' + f.inherited, onclick: function () { set(d, f, ''); } }) : el('span')]);
+        holder.appendChild(r);
+      }
     }
     // Opening art (Matt, 2026-12-27): the publication shows the letter set and every chapter's word
     // picture; a chapter shows its own word picture and its letter. Click a slot to add or replace
@@ -648,7 +730,8 @@ public static class AppPage
       return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Domain-Editor': '1' }, body: JSON.stringify(body) })
         .then(function (r) { return r.ok ? r.json() : r.text().then(function (t) { throw new Error(t); }); });
     }
-    return { show: show, refresh: function () { if (current) return show(current); }, current: function () { return current; }, forget: function () { current = null; } };
+    return { show: show, refresh: function () { if (current) return show(current); }, current: function () { return current; }, forget: function () { current = null; },
+             set: function (id, key, value) { return post({ id: id, key: key, value: value }); } };
   })();
   function showRows(rows, note) {
     var dl = el('dl');
@@ -1464,6 +1547,87 @@ public static class AppPage
     return { load: load, fit: fit, scheme: scheme, url: url, view: view, current: function () { return layout.view === 'covers' ? 'covers' : 'book'; } };
   })();
 
+  // ---- art boxes in the preview: drag the picture of the box being edited, Ctrl+scroll to zoom ----
+  var artDrag = (function () {
+    var id = null, drag = null, hooked = null;
+    function doc() { try { return $('preview').contentDocument; } catch (e) { return null; } }
+    function box() { var d = doc(); return id && d ? d.getElementById(id) : null; }
+    function num(v, dflt) { var n = parseFloat(v); return isNaN(n) ? dflt : n; }
+    function vars(e) {
+      var cs = e.ownerDocument.defaultView.getComputedStyle(e);
+      return { x: num(cs.getPropertyValue('--art-x'), 50), y: num(cs.getPropertyValue('--art-y'), 50), zoom: num(cs.getPropertyValue('--art-zoom'), 1) * 100 };
+    }
+    /** Shows a setting on the preview's box at once, before it's saved. */
+    function live(boxId, key, value) {
+      var d = doc(), e = d && d.getElementById(boxId);
+      if (!e) return;
+      if (key === 'art_x') e.style.setProperty('--art-x', value);
+      if (key === 'art_y') e.style.setProperty('--art-y', value);
+      if (key === 'art_zoom') e.style.setProperty('--art-zoom', String(num(value, 100) / 100));
+    }
+    function mark() {
+      var d = doc();
+      if (!d || !d.body) return;
+      Array.prototype.forEach.call(d.querySelectorAll('.art-editing'), function (x) { x.classList.remove('art-editing'); });
+      var e = box();
+      if (e) e.classList.add('art-editing');
+      if (!d.getElementById('art-drag-css')) {
+        var st = d.createElement('style'); st.id = 'art-drag-css';
+        st.textContent = '.art-editing { cursor: grab; outline: 2px dashed rgba(176, 68, 44, .7); outline-offset: -2px; } .art-editing.art-dragging { cursor: grabbing; }';
+        d.head.appendChild(st);
+      }
+    }
+    function hook() {
+      var d = doc();
+      if (!d || hooked === d) return;
+      hooked = d;
+      d.addEventListener('pointerdown', function (ev) {
+        var e = box();
+        if (!e || ev.button !== 0 || (typeof inspect !== 'undefined' && inspect.on()) || !e.contains(ev.target)) return;
+        var v = vars(e), r = e.getBoundingClientRect();
+        drag = { e: e, x0: ev.clientX, y0: ev.clientY, ax: v.x, ay: v.y, w: Math.max(1, r.width), h: Math.max(1, r.height), moved: false };
+        e.classList.add('art-dragging');
+        ev.preventDefault();
+      }, true);
+      d.addEventListener('pointermove', function (ev) {
+        if (!drag) return;
+        var dx = ev.clientX - drag.x0, dy = ev.clientY - drag.y0;
+        if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 3) return;
+        drag.moved = true;
+        // Dragging the picture right shows more of its left: the focus moves the other way.
+        drag.nx = Math.max(0, Math.min(100, Math.round(drag.ax - dx / drag.w * 100)));
+        drag.ny = Math.max(0, Math.min(100, Math.round(drag.ay - dy / drag.h * 100)));
+        drag.e.style.setProperty('--art-x', drag.nx + '%');
+        drag.e.style.setProperty('--art-y', drag.ny + '%');
+      }, true);
+      d.addEventListener('pointerup', function () {
+        if (!drag) return;
+        var g = drag; drag = null;
+        g.e.classList.remove('art-dragging');
+        if (!g.moved) return;
+        var at = id;
+        props.set(at, 'art_x', g.nx + '%').then(function () { return props.set(at, 'art_y', g.ny + '%'); })
+          .then(function (r) { status('Moved the picture: focus ' + g.nx + '% across, ' + g.ny + '% down'); props.refresh(); }, function (e) { status(e.message); });
+      }, true);
+      var zoomTimer = null;
+      d.addEventListener('wheel', function (ev) {
+        var e = box();
+        if (!e || !ev.ctrlKey || !e.contains(ev.target)) return;
+        ev.preventDefault();
+        var z = Math.max(10, Math.min(1000, Math.round(vars(e).zoom + (ev.deltaY < 0 ? 5 : -5))));
+        e.style.setProperty('--art-zoom', String(z / 100));
+        status('Zoom ' + z + '%');
+        clearTimeout(zoomTimer);
+        var at = id;
+        zoomTimer = setTimeout(function () { props.set(at, 'art_zoom', z + '%').then(function (r) { status(r.message); props.refresh(); }, function (e2) { status(e2.message); }); }, 500);
+      }, { capture: true, passive: false });
+    }
+    /** Makes the box with this ID the one whose picture drags (null: none). */
+    function follow(boxId) { id = boxId; hook(); mark(); }
+    function attach() { hooked = null; hook(); mark(); }
+    return { follow: follow, attach: attach, live: live };
+  })();
+
   // ---- the inspector: boxes round everything in the preview, pick by click, a section by drag ----
   var inspect = (function () {
     var on = false, drag = null, picked = [];
@@ -1655,7 +1819,7 @@ public static class AppPage
     });
   }
   $('mono').addEventListener('change', applyMono);
-  $('preview').addEventListener('load', function () { applyMono(); display.scheme(); inspect.attach(); });
+  $('preview').addEventListener('load', function () { applyMono(); display.scheme(); inspect.attach(); artDrag.attach(); });
   // The preview is drawn again where it was. When the item being edited is in sight, it stays where
   // it was on screen, even if the change moved it (Matt, 2026-12-27: setting a sidebar to start on a
   // right page moved it past a blank page, so it seemed to vanish).
@@ -1679,7 +1843,7 @@ public static class AppPage
       w.scrollTo(0, y);
       // The hardcover preview lays its pages out once the fonts are in, after the page loads.
       if (w.document.documentElement.classList.contains('print-layout') && !w.domainPaged)
-        w.addEventListener('domain-paged', function () { place(w); inspect.attach(); });
+        w.addEventListener('domain-paged', function () { place(w); inspect.attach(); artDrag.attach(); });
       else place(w);
     });
     f.contentWindow.location.reload();

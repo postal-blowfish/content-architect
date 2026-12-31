@@ -198,7 +198,12 @@ public static partial class Properties
             var (levels, own) = Chain(repo, t);
             bool pageBox = t.Kind == "section" && t.Chapter is { } pc && PageKinds.LaidOut.Contains(pc.Kind);
             bool opens = t.Kind == "publication" || t.Kind == "chapter" && t.Chapter is { IsMain: true };
-            foreach (var prop in Formats.All.Where(p => (!p.PageBox || pageBox) && (!p.Opening || opens) && (p.On is null || owns && p.OfferedOn(t.Kind == "passage" ? "section" : t.Kind))))
+            // Art goes on a box: a section, a sidebar, or a laid-out page as a whole (Matt, 2026-12-31).
+            bool artHere = t.Kind is "section" or "sidebar" || t.Kind == "chapter" && PageKinds.LaidOut.Contains(t.Chapter!.Kind);
+            // An art box anywhere takes a height and keeps its text to its top, middle or bottom, as a page box does.
+            bool artBox = t.Kind is "section" or "sidebar" && Rendering.Art.Of(levels[0].Values) is not null;
+            foreach (var prop in Formats.All.Where(p => (!p.PageBox || pageBox || artBox) && (!p.Opening || opens) && (!p.Art || artHere) &&
+                                                        (p.On is null || owns && p.OfferedOn(t.Kind == "passage" ? "section" : t.Kind))))
             {
                 // Box properties stay on the box they're set on: only the item and its preset count.
                 var reach = prop.PassesDown ? levels : levels.Take(own).ToList();
@@ -211,7 +216,8 @@ public static partial class Properties
                 }
                 var (value, from) = Resolve(repo, prop, rest);
                 fields.Add(new(prop.Key, prop.Label, prop.Type, prop.Type == "role" ? theme.Roles.Keys.ToArray() : prop.Choices,
-                               mine, value, from, owns, owns && mine is not null, "format"));
+                               mine, value ?? Rendering.Art.Default(prop.Key), value is null && Rendering.Art.Default(prop.Key) is not null ? "the art box's default" : from,
+                               owns, owns && mine is not null, prop.Art ? "art" : "format"));
             }
             if (!owns) note = "A block takes its formatting from its preset and the section it's in; change it there.";
         }
@@ -252,10 +258,10 @@ public static partial class Properties
 
     static string? PageNote(string kind) => kind switch
     {
-        PageKinds.Page => "One printed page. Each section is a box on it: pick one to set its Height (auto, fill, or a share like 67%) and its Vertical align.",
+        PageKinds.Page => "One printed page. Each section is a box on it: pick one to set its Height (auto, fill, or a share like 67%) and its Vertical align. Art under Art fills the page behind its boxes.",
         PageKinds.Cover => "The front cover, drawn in the cover preset. Each section is a box on it, with a Height and Vertical align like the title page's.",
         PageKinds.Spine => "The spine, drawn lying flat and standing on a shelf in the preview. Each section is a box along it, with a Height (a share of its length) and Vertical align (top is its top end on a shelf), like the cover's; the spine preset sets its colors, font and thickness.",
-        PageKinds.Art => "A full page of art. A box saying where the art goes stands in until there's art to place.",
+        PageKinds.Art => "A page like any other, with full-page art: set its picture under Art, and write sections on it as boxes over the art, each with a Height and Vertical align. A placeholder stands in until the picture is there.",
         PageKinds.Contents => "Built from the chapters and their sections every time the page is drawn, with a place for each page number. The numbers come with the print renderer (docs/LATER.md).",
         PageKinds.Glossary => "Built from every glossary entry the text links to, grouped by kind. Entries are edited in the Records tab.",
         PageKinds.Index => "A placeholder for now. The index is planned for later (docs/LATER.md).",

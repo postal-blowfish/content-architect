@@ -164,7 +164,9 @@ public sealed class Chapter
     /// <summary>A page drawn from the project rather than written: the contents, glossary and index.</summary>
     public bool IsGenerated => PageKinds.Generated.Contains(Kind);
     /// <summary>Whether it has text of its own to write in: every kind but the drawn ones and the art page.</summary>
-    public bool HasText => !IsGenerated && Kind != PageKinds.Art;
+    public bool HasText => !IsGenerated;
+    /// <summary>A laid-out page with no boxes yet (an art page, say): nothing to migrate, and its first new section starts its sections.</summary>
+    public bool AwaitsBoxes => !UsesSections && Passages.Count == 0 && !Fields.ContainsKey("passages") && PageKinds.LaidOut.Contains(Kind);
 }
 
 /// <summary>
@@ -200,7 +202,10 @@ public static class PageKinds
 {
     public const string Chapter = "chapter";
     public const string Page = "page";
-    /// <summary>A full page of art (the inside cover); a box saying where it goes until there's art.</summary>
+    /// <summary>
+    /// A page of full-page art (the inside cover): a laid-out page like any other (Matt, 2026-12-31),
+    /// its picture set under Art and its sections boxes over it. Kept so older books still load.
+    /// </summary>
     public const string Art = "art";
     /// <summary>The table of contents, built from the chapters and their sections.</summary>
     public const string Contents = "contents";
@@ -219,7 +224,7 @@ public static class PageKinds
     /// Kinds drawn as one page whose sections are boxes with a height and a vertical alignment. On
     /// the spine the boxes run along it, so a height is a share of its length and top is its top end.
     /// </summary>
-    public static readonly string[] LaidOut = [Page, Cover, Spine];
+    public static readonly string[] LaidOut = [Page, Art, Cover, Spine];
 }
 
 public sealed class Book

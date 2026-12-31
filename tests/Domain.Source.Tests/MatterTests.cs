@@ -53,7 +53,8 @@ public class MatterTests
         Assert.Contains("id=\"glossary-domain.body\"", Section(html, "chapter.glossary"));
         // The appendix reads like a chapter but opens with no drop word.
         Assert.DoesNotContain("dropword", Section(html, "chapter.appendix-a"));
-        Assert.Contains("Insert art", Section(html, "chapter.inside-cover"));
+        // The art page is a page like any other now (Matt, 2026-12-31): laid out, with no picture set yet.
+        Assert.Contains("matter-page kind-art", html);
         Assert.Contains("matter-placeholder", Section(html, "chapter.index"));
     }
 
@@ -202,7 +203,9 @@ public class MatterTests
         Assert.True(pub.IndexOf("covers:") < pub.IndexOf("front:") && pub.IndexOf("front:") < pub.IndexOf("chapters:") && pub.IndexOf("chapters:") < pub.IndexOf("back:"), pub);
         var d = Checker.Check(repo).Diagnostics;
         Assert.False(d.HasErrors, string.Join("\n", d));
-        Assert.Equal(0, d.Count(x => x.Severity == Severity.Warning));
+        // The one warning is the inside cover's art, which waits for its picture (Matt, 2026-12-31).
+        Assert.Equal(["format: the art box's picture art/inside-cover.png isn't in the book yet, so it draws a placeholder. Add it under Art in the editor's properties panel."],
+                     d.Where(x => x.Severity == Severity.Warning).Select(x => x.Message));
         Assert.Empty(MatterMaker.AddStandard(root));
     }
 }

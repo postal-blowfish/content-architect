@@ -112,7 +112,7 @@ public static class BookLoader
             lines = File.ReadAllText(paraPath).Replace("\r\n", "\n").Split('\n');
             blocks = PassageParser.ParseBody(lines, paraRel, diags);
         }
-        else
+        else if (listed.Count > 0)
         {
             diags.Error(chapter.File, 0, $"The chapter lists sections, so it needs {paraRel} for their text.");
         }

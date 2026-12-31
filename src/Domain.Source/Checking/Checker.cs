@@ -329,6 +329,9 @@ public static partial class Checker
                 if (Formats.Find(key) is null) { d.Warn(file, 0, $"format: {key} isn't a format property, so it does nothing."); continue; }
                 if (Formats.Problem(repo.Theme, key, value) is { } problem) d.Error(file, 0, $"format: {problem}");
             }
+            // An art box whose picture isn't in the book yet draws a placeholder (Matt, 2026-12-31: a placeholder until there's art).
+            if (Rendering.Art.Of(format) is { } art && !File.Exists(Path.Combine(repo.Root, art)))
+                d.Warn(file, 0, $"format: the art box's picture {art} isn't in the book yet, so it draws a placeholder. Add it under Art in the editor's properties panel.");
         }
         foreach (var (message, error) in Rendering.Display.Problems(repo.Theme))
             if (error) d.Error("theme.yaml", 0, message); else d.Warn("theme.yaml", 0, message);

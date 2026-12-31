@@ -30,6 +30,12 @@ public sealed class HtmlOptions
     /// out of line with the page lines. A built book leaves them out, since they aren't pages of it.
     /// </summary>
     public bool Covers { get; init; }
+    /// <summary>
+    /// Where the page finds an art box's picture: the address before the picture's path in the book
+    /// (the editor's preview asks its own server, so a big picture isn't written into every redraw).
+    /// Null writes each picture into the page itself, so a built page needs nothing beside it.
+    /// </summary>
+    public string? ArtBase { get; init; }
 }
 
 /// <summary>Renders the prose tree as one screen HTML page, drawing references from the data records.</summary>
@@ -57,6 +63,7 @@ public sealed class HtmlRenderer
 
     public string Page(HtmlOptions options)
     {
+        artBase = options.ArtBase;
         var body = new StringBuilder();
         var book = repo.Book;
         if (options.Covers)
@@ -246,9 +253,10 @@ public sealed class HtmlRenderer
         </style>
         <style>
         {PageAssets.BaseCss}
+        {Art.Css}
         </style>
         <style id="scheme-css">
-        {Display.SchemesCss(theme, ThemeCss.Generate(theme, options.FontBase) + PageAssets.BaseCss + printCss)}
+        {Display.SchemesCss(theme, ThemeCss.Generate(theme, options.FontBase) + PageAssets.BaseCss + Art.Css + printCss)}
         </style>{(options.Context is null ? "" : $"\n<style id=\"context-css\">\n{Display.ContextCss(theme, options.Context)}</style>")}{(print is null ? "" : $"\n<style id=\"print-css\">\n{printCss}</style>")}
         </head>
         <body{(options.Mono ? " class=\"mono\"" : "")}>
@@ -275,6 +283,8 @@ public sealed class HtmlRenderer
         public string Section = "";
         /// <summary>The columns of the section being drawn, so an end note keeps its section's columns in print.</summary>
         public int Columns = 1;
+        /// <summary>Drawing an art box's text: a box in it (an end note, say) stays over the art, where it was put.</summary>
+        public bool InArt;
     }
 
     /// <summary>How the chapter being drawn opens (wide pages and print, and small screens): set while a main chapter is drawn.</summary>
@@ -296,22 +306,25 @@ public sealed class HtmlRenderer
         {
             state.Section = passage.Id;
             state.Columns = passage == opener ? 1 : PrintLayout.Columns(passage.Format) ?? chapterColumns;
+            var art = ArtOf(passage.Format, flowing: true);
             if (passage == opener)
             {
-                html.Append($"<div class=\"passage opener\" id=\"{Attr(passage.Id)}\"{StyleAttr(passage.Format)} data-columns=\"1\">\n");
+                html.Append($"<div class=\"passage opener{art?.Class}\" id=\"{Attr(passage.Id)}\"{StyleWith(passage.Format, art)}{art?.Attrs}{BreakAttr(passage.Format)} data-columns=\"1\">\n{art?.Layer}");
                 if (passage.Headline is { } oh) html.Append($"<h2 class=\"headline\">{Inlines(InlineParser.Parse(oh))}</h2>\n");
                 // The chapter's opening word is in the text below it, not in the opener.
-                RenderBlocks(passage.Blocks, html, new ChapterState { DropWordDone = true, Section = passage.Id }, inContainer: false);
+                RenderBlocks(passage.Blocks, html, new ChapterState { DropWordDone = true, Section = passage.Id, InArt = art is not null }, inContainer: false);
                 html.Append("</div>\n");
                 continue;
             }
-            html.Append($"<div class=\"passage\" id=\"{Attr(passage.Id)}\"{StyleAttr(passage.Format)}{BreakAttr(passage.Format)} data-columns=\"{PrintLayout.Columns(passage.Format) ?? chapterColumns}\">\n");
+            html.Append($"<div class=\"passage{art?.Class}\" id=\"{Attr(passage.Id)}\"{StyleWith(passage.Format, art)}{art?.Attrs}{BreakAttr(passage.Format)} data-columns=\"{PrintLayout.Columns(passage.Format) ?? chapterColumns}\">\n{art?.Layer}");
             if (passage.Headline is { } headline)
             {
                 html.Append($"<h2 class=\"headline\">{Inlines(InlineParser.Parse(headline))}</h2>\n");
                 state.First = true;
             }
+            state.InArt = art is not null;
             RenderBlocks(passage.Blocks, html, state, inContainer: false);
+            state.InArt = false;
             html.Append("</div>\n");
         }
         foreach (var (note, section, columns) in state.EndNotes) RenderContainer(note, html, state, section, columns);
@@ -334,27 +347,28 @@ public sealed class HtmlRenderer
             case PageKinds.Chapter:
                 RenderChapter(chapter, html, " matter kind-chapter");
                 break;
-            case PageKinds.Page or PageKinds.Cover:
+            case PageKinds.Page or PageKinds.Cover or PageKinds.Art:
             {
+                // An art page is a page like any other (Matt, 2026-12-31): its art, like any laid-out
+                // page's, fills the page behind its boxes, and its sections are the boxes over it.
                 var box = chapter.Kind == PageKinds.Cover ? " box preset-cover" : "";
-                html.Append($"<section class=\"chapter matter matter-page kind-{kind}{box}\" id=\"{id}\"{style}{BreakAttr(chapter.Format)}>\n");
+                var pageArt = ArtOf(chapter.Format, flowing: false);
+                html.Append($"<section class=\"chapter matter matter-page kind-{kind}{box}{pageArt?.Class}\" id=\"{id}\"{StyleWith(chapter.Format, pageArt)}{pageArt?.Attrs}{BreakAttr(chapter.Format)}>\n{pageArt?.Layer}");
                 var state = new ChapterState { DropWordDone = true };
                 foreach (var region in chapter.Passages)
                 {
                     state.Section = region.Id;
-                    var css = string.Join("; ", new[] { RegionCss(region.Format), Formats.Css(theme, region.Format) }.Where(x => x.Length > 0));
-                    html.Append($"<div class=\"passage region\" id=\"{Attr(region.Id)}\" style=\"{Attr(css)}\">\n");
+                    var art = ArtOf(region.Format, flowing: false);
+                    var css = string.Join("; ", new[] { RegionCss(region.Format), Formats.Css(theme, region.Format), art?.Style ?? "" }.Where(x => x.Length > 0));
+                    html.Append($"<div class=\"passage region{art?.Class}\" id=\"{Attr(region.Id)}\" style=\"{Attr(css)}\"{art?.Attrs}>\n{art?.Layer}");
                     if (region.Headline is { } headline) html.Append($"<h2 class=\"headline\">{Inlines(InlineParser.Parse(headline))}</h2>\n");
+                    state.InArt = art is not null;
                     RenderBlocks(region.Blocks, html, state, inContainer: false);
                     html.Append("</div>\n");
                 }
                 html.Append("</section>\n");
                 break;
             }
-            case PageKinds.Art:
-                html.Append($"<section class=\"chapter matter matter-page kind-art\" id=\"{id}\"{style}{BreakAttr(chapter.Format)}>\n" +
-                            $"<div class=\"art-placeholder\"><span>Insert art</span><small>{Enc(chapter.Title)}: a full page</small></div>\n</section>\n");
-                break;
             case PageKinds.Spine:
                 RenderSpine(chapter, html);
                 break;
@@ -520,7 +534,7 @@ public sealed class HtmlRenderer
 
                 case Container c:
                     var preset = theme.Presets.GetValueOrDefault(c.Name);
-                    if (!inContainer && preset?.Placement == "chapter-end")
+                    if (!inContainer && !state.InArt && preset?.Placement == "chapter-end")
                         state.EndNotes.Add((c, state.Section, state.Columns));
                     else
                         RenderContainer(c, html, state);
@@ -542,11 +556,13 @@ public sealed class HtmlRenderer
         var placement = preset?.Placement ?? "inline";
         var tag = isTable ? "div" : "aside";
         var cls = $"box preset-{Attr(c.Name)}" + (isTable ? " grid" : $" placement-{Attr(placement)}") + (Spans(preset, c.Format) ? " span-all" : "");
-        var own = string.Join("; ", new[] { Formats.Css(theme, c.Format), BoxCss(preset, c.Format) }.Where(x => x.Length > 0));
+        var art = isTable ? null : ArtOf(c.Format, flowing: true);
+        if (art is not null) cls += art.Class;
+        var own = string.Join("; ", new[] { Formats.Css(theme, c.Format), BoxCss(preset, c.Format), art?.Style ?? "" }.Where(x => x.Length > 0));
         var css = isTable ? $"--cols: {Math.Max(1, c.Children.Count(b => b is Container))}" + (own.Length > 0 ? "; " + own : "") : own;
         var style = css.Length > 0 ? $" style=\"{Attr(css)}\"" : "";
         var fromAttr = (from is { Length: > 0 } ? $" data-in=\"{Attr(from)}\"" : "") + (columns is { } n ? $" data-columns=\"{n}\"" : "");
-        html.Append($"<{tag} class=\"{cls}\"{style}{IdAttr(c.Id)}{fromAttr}{BreakAttr(c.Format)}>\n");
+        html.Append($"<{tag} class=\"{cls}\"{style}{IdAttr(c.Id)}{fromAttr}{BreakAttr(c.Format)}{art?.Attrs}>\n{art?.Layer}");
         RenderBlocks(c.Children, html, state, inContainer: true);
         html.Append($"</{tag}>\n");
     }
@@ -616,6 +632,34 @@ public sealed class HtmlRenderer
     Chapter? openingChapter;
 
     readonly Dictionary<string, string> artUris = new();
+
+    /// <summary>Where the page finds an art box's picture (<see cref="HtmlOptions.ArtBase"/>), set while a page is drawn.</summary>
+    string? artBase;
+
+    (double W, double H)? bodySize;
+
+    /// <summary>What an art box adds to its element, or null when the box has no picture set.</summary>
+    Art.Box? ArtOf(IReadOnlyDictionary<string, string> format, bool flowing)
+    {
+        if (Art.Of(format) is not { } file) return null;
+        bodySize ??= PrintLayout.BodySize(theme);
+        return Art.Describe(format, ArtSrc(file), flowing, bodySize.Value);
+    }
+
+    /// <summary>The page's address for a picture in the book, or null when the file isn't there yet.</summary>
+    string? ArtSrc(string rel)
+    {
+        var full = Path.GetFullPath(Path.Combine(repo.Root, rel));
+        if (!full.StartsWith(Path.GetFullPath(repo.Root), StringComparison.Ordinal) || !File.Exists(full)) return null;
+        return artBase is { } b ? $"{b}{Uri.EscapeDataString(rel)}&t={File.GetLastWriteTimeUtc(full).Ticks}" : ArtUri(rel);
+    }
+
+    /// <summary>A style attribute for formatting overrides and an art box's own settings, or nothing when there are none.</summary>
+    string StyleWith(IReadOnlyDictionary<string, string> format, Art.Box? art)
+    {
+        var css = string.Join("; ", new[] { Formats.Css(theme, format), art?.Style ?? "" }.Where(x => x.Length > 0));
+        return css.Length > 0 ? $" style=\"{Attr(css)}\"" : "";
+    }
 
     /// <summary>
     /// A picture of the book's, as a data address in the page, so the preview, the built page and its
@@ -919,7 +963,7 @@ public sealed class HtmlRenderer
     public static string PageCss(SourceRepo repo, HtmlOptions? options = null)
     {
         options ??= new HtmlOptions();
-        return ThemeCss.Generate(options.Theme ?? repo.Theme, options.FontBase) + "\n" + PageAssets.BaseCss;
+        return ThemeCss.Generate(options.Theme ?? repo.Theme, options.FontBase) + "\n" + PageAssets.BaseCss + "\n" + Art.Css;
     }
 
     /// <summary>

@@ -316,7 +316,7 @@ namespace Domain.Source.Cli
         static int Summary(DiagnosticBag diags, SourceRepo repo)
         {
             var passages = repo.Passages.Count();
-            var kind = repo.Book.All.Where(c => c.HasText).All(c => c.UsesSections) ? "sections" : "passages";
+            var kind = repo.Book.All.Where(c => c.HasText && !c.AwaitsBoxes).All(c => c.UsesSections) ? "sections" : "passages";
             Console.WriteLine($"{repo.Data.Records.Count} records, {repo.Book.Chapters.Count} chapters, {repo.Book.All.Count(c => !c.IsMain)} cover, front and back pages, {passages} {kind}: " +
                               $"{diags.ErrorCount} error(s), {diags.WarningCount} warning(s).");
             return diags.HasErrors ? 1 : 0;

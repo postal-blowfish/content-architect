@@ -69,6 +69,29 @@ public static partial class PrintLayout
         return IsLength(value) ? null : $"{setting.Label} is a length like 0.75in, 18mm or 54pt.";
     }
 
+    /// <summary>A length in CSS pixels (96 to the inch), or null when it isn't one.</summary>
+    public static double? Pixels(string value)
+    {
+        var m = Regex.Match(value.Trim(), @"^(\d+(?:\.\d+)?)(in|mm|cm|pt|pc|px|rem|em)?$");
+        if (!m.Success) return null;
+        var n = double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
+        return n * (m.Groups[2].Value switch { "in" => 96, "mm" => 96 / 25.4, "cm" => 96 / 2.54, "pt" => 96 / 72.0, "pc" => 16, "rem" or "em" => 16, _ => 1 });
+    }
+
+    /// <summary>
+    /// The printed page's text area (inside its margins), in CSS pixels: the hardcover page's, or a
+    /// letter page with the default margins when there's no printed page yet. An art box's height is
+    /// a share of it.
+    /// </summary>
+    public static (double W, double H) BodySize(Theme theme)
+    {
+        var c = Display.PrintContext(theme);
+        double width = c?.Width ?? 816, height = c?.Height ?? 1056;
+        string Get(string key) => c?.Print(key) ?? Defaults[key];
+        double M(string key) => Pixels(Get(key)) ?? Pixels(Defaults[key])!.Value;
+        return (Math.Max(1, width - M("margin_inside") - M("margin_outside")), Math.Max(1, height - M("margin_top") - M("margin_bottom")));
+    }
+
     /// <summary>The settings the page's script lays the pages out with, as JSON.</summary>
     public static string SettingsJson(SourceRepo repo, Display.ContextInfo context)
     {
@@ -171,6 +194,8 @@ public static partial class PrintLayout
             var M = { top: px(S.margin_top), bottom: px(S.margin_bottom), inside: px(S.margin_inside), outside: px(S.margin_outside) };
             var gap = S.column_gap;
             var bodyW = W - M.inside - M.outside, bodyH = H - M.top - M.bottom;
+            // An art box's height is a share of the page's text area.
+            main.style.setProperty('--page-body-h', bodyH + 'px');
             // Lay the text out at the page's width first, so chapter titles fit the page and not the window.
             main.style.width = bodyW + 'px';
             if (window.domainFitTitles) window.domainFitTitles();
@@ -180,7 +205,8 @@ public static partial class PrintLayout
             var items = [];
             var DESCEND = function (el) {
               // A chapter's opener goes whole, across the page; other sections are poured block by block.
-              return (el.classList.contains('passage') && !el.classList.contains('opener')) || (el.tagName === 'DIV' && el.classList.contains('entry')) || (el.tagName === 'DIV' && el.classList.contains('glossary')) || el.tagName === 'DL' && el.closest('.glossary');
+              // So does an art box (Matt, 2026-12-31): its picture and the text over it stay together.
+              return (el.classList.contains('passage') && !el.classList.contains('opener') && !el.classList.contains('artbox')) || (el.tagName === 'DIV' && el.classList.contains('entry')) || (el.tagName === 'DIV' && el.classList.contains('glossary')) || el.tagName === 'DL' && el.closest('.glossary');
             };
             function cols(el) {
               var c = el.closest('[data-columns]');
@@ -488,6 +514,26 @@ public static partial class PrintLayout
               var t = document.getElementById(a.getAttribute('href').slice(1)), sheet = t && t.closest('.sheet');
               var slot = a.querySelector('.contents-page');
               if (sheet && slot) { slot.textContent = sheet.getAttribute('data-page'); slot.title = 'Page ' + sheet.getAttribute('data-page'); slot.style.opacity = '1'; }
+            });
+
+            // ---- art that runs past the margins: its picture reaches the paper's edge on the sides it says ----
+            document.querySelectorAll('.sheet [data-bleed]').forEach(function (box) {
+              var sheet = box.closest('.sheet'), layer = null;
+              Array.prototype.forEach.call(box.children, function (c) { if (c.classList.contains('art-layer')) layer = c; });
+              if (!sheet || !layer) return;
+              var b = box.getBoundingClientRect(), s = sheet.getBoundingClientRect(), how = box.getAttribute('data-bleed');
+              var top = b.top + box.clientTop, left = b.left + box.clientLeft;
+              var inW = box.clientWidth, inH = box.clientHeight;
+              var sides = { top: how === 'all' || how.indexOf('top') === 0, bottom: how === 'all' || how.indexOf('bottom') === 0,
+                            left: how === 'all' || how.indexOf('sides') >= 0, right: how === 'all' || how.indexOf('sides') >= 0 };
+              if (how.indexOf('outside') >= 0) sides[sheet.classList.contains('right') ? 'right' : 'left'] = true;
+              if (sides.top) layer.style.top = (s.top - top) + 'px';
+              if (sides.left) layer.style.left = (s.left - left) + 'px';
+              if (sides.bottom) layer.style.bottom = (top + inH - s.bottom) + 'px';
+              if (sides.right) layer.style.right = (left + inW - s.right) + 'px';
+              layer.style.borderRadius = '0';
+              var band = box.closest('.band');
+              if (band) band.classList.add('bleeds');
             });
 
             main.classList.remove('paging');

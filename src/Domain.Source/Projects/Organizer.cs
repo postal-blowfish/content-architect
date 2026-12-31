@@ -64,7 +64,8 @@ public static class Organizer
         var repo = SourceRepo.Load(root);
         var chapter = ChapterOf(repo, chapterId);
         if (!chapter.HasText) throw new ProjectException($"{chapter.Title} is drawn from the project, so it has no sections to add.");
-        if (!chapter.UsesSections) throw new ProjectException($"{chapter.DisplayTitle} is in the old passage layout; run domainsrc migrate first.");
+        // A laid-out page with nothing on it yet (an art page, say) takes its first box here, which starts its sections.
+        if (!chapter.UsesSections && !chapter.AwaitsBoxes) throw new ProjectException($"{chapter.DisplayTitle} is in the old passage layout; run domainsrc migrate first.");
         var cslug = chapter.Id.Split('.').Last();
         var stem = ProjectMaker.Slug(name);
         var dir = Path.Combine(root, "text", chapter.Folder, "sections");
@@ -78,7 +79,7 @@ public static class Organizer
         // The header's text goes after the last block of the section it follows, so the file stays in reading order.
         var anchor = afterSectionId is null ? chapter.Passages.LastOrDefault() : SectionOf(repo, afterSectionId).Section;
         var last = anchor?.Blocks.Where(b => b.IdLine >= 0).LastOrDefault();
-        var paraPath = Path.Combine(root, chapter.ParagraphsFile!);
+        var paraPath = Path.Combine(root, chapter.ParagraphsFile ?? Path.Combine("text", chapter.Folder, BookLoader.ParagraphsFile));
         var lines = File.Exists(paraPath) ? File.ReadAllText(paraPath).Replace("\r\n", "\n").TrimEnd('\n').Split('\n').ToList() : new List<string>();
         int at = last is null ? lines.Count : last.EndLine + 1;
         lines.InsertRange(at, ["", $"<!-- Section: {name.Trim()} -->", $"## {name.Trim()} ^{header}"]);

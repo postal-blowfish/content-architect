@@ -16,7 +16,8 @@ public static class MatterMaker
     /// <summary>A box on a laid-out page: its section file's stem and name, its height and alignment, and its blocks' markup.</summary>
     sealed record Box(string Stem, string Name, string Height, string VerticalAlign, string[] Blocks);
 
-    sealed record Standard(string Part, string Folder, string Id, string Title, string Kind, Box[] Boxes, string Note);
+    /// <param name="Format">The page's own format: settings, such as the inside cover's art.</param>
+    sealed record Standard(string Part, string Folder, string Id, string Title, string Kind, Box[] Boxes, string Note, (string Key, string Value)[]? Format = null);
 
     static readonly Standard[] Pages =
     [
@@ -33,8 +34,13 @@ public static class MatterMaker
             new("title", "Title", "auto", "middle", ["[spine-title] {product.core-codex.name}"]),
             new("code", "Code", "fill", "bottom", ["[spine-code] {product.core-codex.code}"]),
         ], "The spine: each section is a box along it (top to bottom on a shelf), with a height and a vertical align like the cover's."),
-        new(Parts.Front, "front-inside-cover", "chapter.inside-cover", "Inside cover", PageKinds.Art, [],
-            "The inside cover: a full page of art."),
+        // A page like any other (Matt, 2026-12-31), with full-page art: a placeholder until the
+        // picture is in the book, and a box over it to write in.
+        new(Parts.Front, "front-inside-cover", "chapter.inside-cover", "Inside cover", PageKinds.Page,
+        [
+            new("over-the-art", "Over the art", "fill", "bottom", []),
+        ], "The inside cover: a page with full-page art (set under Art in its properties), and a box over the art to write in.",
+            [("art", "art/inside-cover.png"), ("bleed", "all")]),
         new(Parts.Front, "front-title-page", "chapter.title-page", "Title page", PageKinds.Page,
         [
             new("title", "Title", "67%", "middle", ["[title] {product.core-codex.name}"]),
@@ -159,6 +165,7 @@ public static class MatterMaker
         var yaml = new StringBuilder($"# {page.Note}\nid: {page.Id}\ntitle: {SectionFiles.Scalar(page.Title)}\nkind: {page.Kind}\n");
         if (page.Boxes.Length > 0) yaml.Append("sections:\n").Append(string.Concat(page.Boxes.Select(b => $"  - {b.Stem}\n")));
         Write(Path.Combine(dir, "chapter.yaml"), yaml.ToString());
+        foreach (var (key, value) in page.Format ?? []) YamlLines.SetNested(Path.Combine(dir, "chapter.yaml"), "format", key, value);
         if (page.Boxes.Length == 0) return;
 
         var slug = page.Id.Split('.').Last();

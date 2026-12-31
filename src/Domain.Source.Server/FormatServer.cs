@@ -258,6 +258,34 @@ public sealed partial class FormatServer(string startRoot, int port)
                 case ("POST", "/api/arrange"):
                     EditBlocks(res, () => Arrange(Read<Dictionary<string, string?>>(req)));
                     break;
+                case ("GET", "/api/art"):
+                    try { SendJson(res, Domain.Source.Projects.ArtBoxes.Describe(Repo(), req.QueryString["id"] ?? "")); }
+                    catch (Domain.Source.Projects.ArtBoxException ex) { Fail(res, 404, ex.Message); }
+                    break;
+                case ("GET", "/api/art/file"):
+                {
+                    // A picture of the book's, for the preview's art boxes: only a picture, and only inside the book.
+                    var rel = (req.QueryString["path"] ?? "").Replace('\\', '/');
+                    var full = Path.GetFullPath(Path.Combine(root, rel));
+                    if (!Formats.IsArtPath(rel) || !full.StartsWith(Path.GetFullPath(root), StringComparison.Ordinal) || !File.Exists(full)) { Fail(res, 404, "No such picture."); break; }
+                    var ext = Path.GetExtension(full).ToLowerInvariant();
+                    res.ContentType = ext switch { ".svg" => "image/svg+xml", ".png" => "image/png", ".webp" => "image/webp", _ => "image/jpeg" };
+                    res.AddHeader("Cache-Control", "max-age=3600");
+                    res.OutputStream.Write(File.ReadAllBytes(full));
+                    res.Close();
+                    break;
+                }
+                case ("POST", "/api/art/upload"):
+                    Write(res, () =>
+                    {
+                        var b = Read<Dictionary<string, string?>>(req);
+                        byte[] bytes;
+                        try { bytes = Convert.FromBase64String(b.GetValueOrDefault("data") ?? ""); }
+                        catch (FormatException) { throw new Domain.Source.Projects.ArtBoxException("The picture didn't arrive whole; try adding it again."); }
+                        var rel = Domain.Source.Projects.ArtBoxes.Upload(root, b.GetValueOrDefault("id") ?? "", b.GetValueOrDefault("name") ?? "", bytes);
+                        return $"Added {rel}";
+                    });
+                    break;
                 case ("GET", "/api/opening-art"):
                     SendJson(res, Domain.Source.Projects.OpeningArtEditor.Slots(Repo()));
                     break;
@@ -462,7 +490,7 @@ public sealed partial class FormatServer(string startRoot, int port)
                 case ("GET", "/preview"):
                 {
                     var o = Options();
-                    Send(res, HtmlRenderer.RenderPage(Repo(), new HtmlOptions { FontBase = o.FontBase, Theme = o.Theme, Scheme = o.Scheme, Context = req.QueryString["context"], Covers = req.QueryString["view"] == "covers" }), "text/html");
+                    Send(res, HtmlRenderer.RenderPage(Repo(), new HtmlOptions { FontBase = o.FontBase, Theme = o.Theme, Scheme = o.Scheme, Context = req.QueryString["context"], Covers = req.QueryString["view"] == "covers", ArtBase = "/api/art/file?path=" }), "text/html");
                     break;
                 }
                 case ("GET", "/api/display"):

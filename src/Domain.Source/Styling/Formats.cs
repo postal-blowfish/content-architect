@@ -11,7 +11,12 @@ namespace Domain.Source.Styling;
 /// <param name="PageBox">Only for a box on a laid-out page (a section of the title page, the cover or the spine): offered there and nowhere else.</param>
 /// <param name="Opening">How a chapter opens: offered on the publication and its chapters only.</param>
 /// <param name="On">The kinds of item it's offered on (publication, chapter, section, sidebar); null for all of them.</param>
-public sealed record FormatProp(string Key, string Label, string Type, bool PassesDown, string[]? Choices = null, bool PageBox = false, bool Opening = false, string[]? On = null)
+/// <param name="Art">
+/// An art box's (Matt, 2026-12-31): its picture and how the picture sits in it. Offered on sections,
+/// sidebars and laid-out pages (the inside cover, the title page, the front cover), and shown in the
+/// properties panel's Art group.
+/// </param>
+public sealed record FormatProp(string Key, string Label, string Type, bool PassesDown, string[]? Choices = null, bool PageBox = false, bool Opening = false, string[]? On = null, bool Art = false)
 {
     public bool OfferedOn(string kind) => On is null || On.Contains(kind);
 }
@@ -85,6 +90,12 @@ public static class Openings
 
 public static class Formats
 {
+    /// <summary>
+    /// Which edges of an art box run past the page's margins to the paper's edge in print: none, every
+    /// edge, one, or the outside edge (away from the spine, so it swaps sides on left and right pages).
+    /// </summary>
+    public static readonly string[] Bleeds = ["none", "all", "top", "bottom", "sides", "top-and-sides", "bottom-and-sides", "outside", "top-and-outside", "bottom-and-outside"];
+
     public static readonly FormatProp[] All =
     [
         new("role", "Font role", "role", true),
@@ -118,10 +129,41 @@ public static class Formats
         // how much of the page's height it takes, and where its text sits in it.
         new("height", "Height", "text", false, PageBox: true),
         new("vertical_align", "Vertical align", "choice", false, ["top", "middle", "bottom"], PageBox: true),
+        // An art box (Matt, 2026-12-31: "define a bounding box, up to the entire page, even beyond
+        // margins; bring in an image, scale and drag it, always cropped at the boundary of the box";
+        // the box's own text is drawn over it). The picture is a file in the book's art/ folder; until
+        // it's there, a placeholder saying which file it waits for stands in. Zoom 100% just covers
+        // the box; the focus is the point of the picture kept in view (50% 50% is its middle); bleed
+        // runs the art past the page's margins to the paper's edge on a printed page.
+        new("art", "Picture", "art", false, On: ["chapter", "section", "sidebar"], Art: true),
+        new("art_zoom", "Zoom", "text", false, On: ["chapter", "section", "sidebar"], Art: true),
+        new("art_x", "Focus across", "text", false, On: ["chapter", "section", "sidebar"], Art: true),
+        new("art_y", "Focus down", "text", false, On: ["chapter", "section", "sidebar"], Art: true),
+        new("bleed", "Past the margins", "choice", false, Bleeds, On: ["chapter", "section", "sidebar"], Art: true),
         // How a chapter opens, and how it opens on a phone or in the helper app.
         new("opening", "Chapter opening", "choice", true, Openings.All, Opening: true),
         new("opening_small", "Opening on small screens", "choice", true, Openings.All, Opening: true),
     ];
+
+    /// <summary>The kinds of picture an art box can show.</summary>
+    public static readonly string[] ArtExtensions = [".png", ".jpg", ".jpeg", ".webp", ".svg"];
+
+    /// <summary>
+    /// An art box's picture: a path in the book like art/species/opener.png, inside the book, with a
+    /// picture's extension. It needn't be there yet (the box shows a placeholder until it is).
+    /// </summary>
+    public static bool IsArtPath(string value)
+    {
+        var v = value.Trim().Replace('\\', '/');
+        if (v.Length == 0 || v.StartsWith('/') || v.Contains(':') || v.Split('/').Any(part => part is "" or "." or ".."))
+            return false;
+        return ArtExtensions.Contains(Path.GetExtension(v).ToLowerInvariant());
+    }
+
+    /// <summary>A share like 120% or 37.5% (zoom from 10% to 1000%, a focus from 0% to 100%).</summary>
+    public static double? Percent(string? value, double min, double max) =>
+        value is { } v && v.Trim().EndsWith('%') && double.TryParse(v.Trim()[..^1], System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture, out var pct) && pct >= min && pct <= max ? pct : null;
 
     /// <summary>
     /// A page box's height: auto (as tall as its text), fill (an even share of what the other boxes
@@ -176,6 +218,12 @@ public static class Formats
             return $"There's no font role {value} (the roles are {string.Join(", ", theme.Roles.Keys)}).";
         if (key == "height" && !IsBoxHeight(value.Trim()))
             return "Height is auto (as tall as its text), fill (a share of what's left), or a share of the page like 67%.";
+        if (key == "art" && !IsArtPath(value))
+            return $"The picture is a file in the book, like art/species/opener.png (one of {string.Join(", ", ArtExtensions)}).";
+        if (key == "art_zoom" && Percent(value, 10, 1000) is null)
+            return "Zoom is a share like 120%: 100% just covers the box, more crops closer, less leaves room round the picture (10% to 1000%).";
+        if (key is "art_x" or "art_y" && Percent(value, 0, 100) is null)
+            return $"{prop.Label} is a share from 0% to 100%: 0% keeps the picture's {(key == "art_x" ? "left" : "top")} edge in view, 50% its middle.";
         if (key is "width" or "print_width" && !IsBoxWidth(value.Trim()))
             return $"{prop.Label} is a length or a share of the column, like 88%, 20rem or fit-content.";
         if (prop.Type == "number" && !(int.TryParse(value, out var n) && n is >= 1 and <= 6))

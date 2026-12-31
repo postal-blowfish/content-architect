@@ -106,7 +106,7 @@ public static class OpeningArtEditor
     }
 
     /// <summary>Why an SVG can't be an opening picture (a script, an outside link, not an SVG), or null.</summary>
-    static string? SvgProblem(byte[] bytes)
+    internal static string? SvgProblem(byte[] bytes)
     {
         XDocument doc;
         try

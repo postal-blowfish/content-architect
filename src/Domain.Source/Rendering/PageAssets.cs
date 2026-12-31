@@ -116,10 +116,6 @@ public static class PageAssets
         .matter-page > .region { display: flex; flex-direction: column; min-height: 0; }
         .matter-page > .region > :first-child { margin-top: 0; }
         .matter-page > .region > :last-child { margin-bottom: 0; }
-        .kind-art { padding: 0; }
-        .art-placeholder { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4rem;
-                           border: 2px dashed #bfa877; border-radius: 4px; color: #7a6a48; font-family: var(--role-table-font); }
-        .art-placeholder span { font-size: 1.6rem; letter-spacing: 0.08em; text-transform: uppercase; }
         .matter-placeholder { padding: 1rem 1.2rem; border: 1px dashed #bfa877; border-radius: 4px; color: #7a6a48; font-family: var(--role-table-font); }
         ol.contents, ol.contents-sections { list-style: none; margin: 0; padding: 0; }
         ol.contents-sections { padding-left: 1.6em; margin: 0.15rem 0 0.6rem; }
