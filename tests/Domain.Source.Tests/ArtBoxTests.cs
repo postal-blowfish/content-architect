@@ -122,6 +122,9 @@ public class ArtBoxTests
     {
         Assert.Contains("!el.classList.contains('artbox')", PrintLayout.Script);
         Assert.Contains("[data-bleed]", PrintLayout.Script);
+        // Pages are laid out only once the preview has a size: a hidden tab's preview waits (Matt, 2026-12-31).
+        Assert.Contains("whenSized(start)", PrintLayout.Script);
+        Assert.Contains("align-items: safe center", PrintLayout.Css);
         var body = PrintLayout.BodySize(SourceRepo.Load(TestRepo.SampleRoot).Theme);
         Assert.True(body.W > 0 && body.H > body.W);
     }

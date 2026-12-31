@@ -426,6 +426,7 @@ public static class AppPage
     // The Format tab's preview draws the book as saved when the tab opened; draw it again each time
     // the tab comes back, so what changed in the Write tab (the book's details too) shows there.
     if (view === 'format') { if (!$('format-frame').src) $('format-frame').src = '/format'; else refreshFormat(); }
+    if (view === 'write' && typeof restorePreviewScroll === 'function') restorePreviewScroll();
     if (view === 'records') {
       var rf = $('records-frame');
       if (!rf.src) rf.src = '/records';
@@ -1953,12 +1954,30 @@ public static class AppPage
     });
   }
   $('mono').addEventListener('change', applyMono);
-  $('preview').addEventListener('load', function () { applyMono(); display.scheme(); inspect.attach(); artDrag.attach(); });
+  $('preview').addEventListener('load', function () { applyMono(); display.scheme(); inspect.attach(); artDrag.attach(); watchPreviewScroll(); });
+  // Where the preview was last scrolled to while it showed (Matt, 2026-12-31: coming back to the Write
+  // tab put the preview at the top). A hidden tab's preview has no height, so it can't keep its place
+  // by itself, and a redraw while it's hidden would start at the top.
+  var previewY = 0;
+  function previewShows() { var w = $('preview').contentWindow; return !!(w && w.innerHeight > 0 && $('write').classList.contains('on')); }
+  function watchPreviewScroll() {
+    var w = $('preview').contentWindow;
+    if (!w) return;
+    w.addEventListener('scroll', function () { if (previewShows()) previewY = w.scrollY; });
+  }
+  function restorePreviewScroll() {
+    var w = $('preview').contentWindow;
+    if (!w) return;
+    function go() { if (Math.abs(w.scrollY - previewY) > 2) w.scrollTo(0, previewY); }
+    if (w.document.documentElement.classList.contains('print-layout') && !w.domainPaged)
+      w.addEventListener('domain-paged', function once() { w.removeEventListener('domain-paged', once); go(); });
+    else requestAnimationFrame(go);
+  }
   // The preview is drawn again where it was. When the item being edited is in sight, it stays where
   // it was on screen, even if the change moved it (Matt, 2026-12-27: setting a sidebar to start on a
   // right page moved it past a blank page, so it seemed to vanish).
   function reloadPreview() {
-    var f = $('preview'), w0 = f.contentWindow, y = w0 ? w0.scrollY : 0, anchor = null;
+    var f = $('preview'), w0 = f.contentWindow, y = w0 && previewShows() ? w0.scrollY : previewY, anchor = null;
     // Only while it's being written in, or just picked: a preview scrolled away by hand stays where it was put.
     var follow = following && (editor.active() || Date.now() - followedAt < 15000) ? following : null;
     try {

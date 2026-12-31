@@ -125,7 +125,7 @@ public static partial class PrintLayout
         html.print-layout, html.print-layout body { background: #e9e1cc; }
         html.print-layout .page { max-width: none; width: auto; margin: 0; padding: 0; background: transparent; box-shadow: none; }
         html.print-layout .page.paging { visibility: hidden; }
-        .sheets { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 18px 0 40px; }
+        .sheets { display: flex; flex-direction: column; align-items: safe center; gap: 18px; padding: 18px 0 40px; }
         .sheet { position: relative; flex: none; background: #fcf9f1; box-shadow: 0 1px 5px rgba(60, 45, 20, .3); overflow: hidden; }
         .sheet-body { position: absolute; display: flex; flex-direction: column; }
         .band { flex: none; width: 100%; column-fill: auto; overflow: hidden; }
@@ -546,8 +546,19 @@ public static partial class PrintLayout
             try { run(); }
             catch (e) { main.classList.remove('paging'); main.style.width = ''; if (window.console) console.error('Laying out the pages failed: ' + e.message); }
           }
+          // A preview drawn while its tab is hidden has no size to measure with: everything would seem
+          // to fit, with no margins (Matt, 2026-12-31: text off the side of the page, a section missing
+          // until the view was switched). The pages are laid out once the page has a size.
+          function sized() { return document.documentElement.clientWidth > 0 && document.documentElement.clientHeight > 0; }
+          function whenSized(fn) {
+            if (sized()) return fn();
+            var done = false, go = function () { if (done || !sized()) return; done = true; if (ro) ro.disconnect(); clearInterval(timer); requestAnimationFrame(fn); };
+            var ro = window.ResizeObserver ? new ResizeObserver(go) : null;
+            if (ro) ro.observe(document.documentElement);
+            var timer = setInterval(go, 300);
+          }
           var ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
-          ready.then(function () { requestAnimationFrame(start); });
+          ready.then(function () { requestAnimationFrame(function () { whenSized(start); }); });
         })();
         """;
 }
