@@ -136,7 +136,7 @@ powershell -ExecutionPolicy Bypass -File tools\install-editor-shortcut.ps1</pre>
 <h3>Right-click in the text</h3>
 <ul>
   <li><b>With text selected:</b> cut, copy, paste, bold, italic, or turn it into a link or symbol.</li>
-  <li><b>With nothing selected:</b> act on the whole block. <b class="ui">Cut</b> or <b class="ui">Copy</b> it, then right-click another block and <b class="ui">Paste after this</b>. A cut block moves (it fades until you paste); a copied one is pasted with new IDs. <b class="ui">Duplicate</b> and <b class="ui">Delete</b> are there too.</li>
+  <li><b>With nothing selected:</b> act on the whole block. <b class="ui">Add before this</b> and <b class="ui">Add after this</b> open a new block there to type in: a paragraph, or any markup (a heading, a box, an entry). <b class="ui">Cut</b> or <b class="ui">Copy</b> it, then right-click another block and <b class="ui">Paste after this</b>. A cut block moves (it fades until you paste); a copied one is pasted with new IDs. <b class="ui">Duplicate</b> and <b class="ui">Delete</b> are there too.</li>
 </ul>
 
 <h2 id="markup">Markup at a glance</h2>

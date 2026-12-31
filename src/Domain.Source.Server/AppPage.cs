@@ -917,6 +917,17 @@ public static class AppPage
       return e;
     }
     function find(id) { return root && root.querySelector('.blk[data-id="' + CSS.escape(id) + '"]'); }
+    /** The block just before this one in the same section or sidebar, or null when it's the first. */
+    function before(id) {
+      var prev = null;
+      (function walk(list) {
+        list.forEach(function (b, i) {
+          if (b.id === id) prev = i > 0 ? list[i - 1].id : null;
+          if (b.children) walk(b.children);
+        });
+      })(data.blocks);
+      return prev;
+    }
     function info(id) {
       var hit = null;
       (function walk(list) { list.forEach(function (b) { if (b.id === id) hit = b; if (b.children) walk(b.children); }); })(data.blocks);
@@ -932,13 +943,14 @@ public static class AppPage
         edit(e, b.markup, b);
       });
     }
-    function startNew(afterId, ownerId) {
+    /** Starts a new block after one (or, with beforeId and no afterId, first in its owner, before that one). */
+    function startNew(afterId, ownerId, beforeId) {
       return (act ? commit() : Promise.resolve()).then(function () {
         var o = ownerId || (afterId && info(afterId) ? info(afterId).owner : owner);
         act = { id: null, owner: o, after: afterId, original: '', isNew: true };
         var e = el('div', { className: 'blk' });
-        var anchor = afterId ? find(afterId) : null;
-        if (anchor) anchor.after(e); else root.querySelector('.doc').insertBefore(e, root.querySelector('.doc .add'));
+        var anchor = afterId ? find(afterId) : null, ahead = !afterId && beforeId ? find(beforeId) : null;
+        if (anchor) anchor.after(e); else if (ahead) ahead.before(e); else root.querySelector('.doc').insertBefore(e, root.querySelector('.doc .add'));
         edit(e, '', null);
       });
     }
@@ -1075,6 +1087,10 @@ public static class AppPage
         items = [
           ['Cut ' + what, function () { clip = { mode: 'cut', id: id, kind: b.kind }; toClipboard(b); draw(); status('Cut ' + id + '. Right-click where it should go and pick Paste after.'); }],
           ['Copy ' + what, function () { clip = { mode: 'copy', id: id, kind: b.kind }; toClipboard(b); status('Copied ' + id + '.'); }],
+          // Something new next to it (Matt, 2026-12-31): a paragraph, or whatever markup is typed (a heading, a box, an entry).
+          ['Add before this', function () { run(function () { return startNew(before(id), b.owner, id); }); }],
+          ['Add after this', function () { run(function () { return startNew(id, b.owner); }); }],
+          null,
           ['Paste after this', clip ? function () { run(function () { return paste(b); }); } : null],
           ['Duplicate', b.kind === 'sidebar' ? null : function () { run(function () { return post('/api/block/duplicate', { id: id }).then(load); }); }],
           null,
@@ -1092,7 +1108,7 @@ public static class AppPage
           onclick: function () { closeMenu(); if (it[1]) it[1](); } }));
       });
       m.style.left = Math.min(ev.clientX, window.innerWidth - 200) + 'px';
-      m.style.top = Math.min(ev.clientY, window.innerHeight - 220) + 'px';
+      m.style.top = Math.min(ev.clientY, window.innerHeight - 290) + 'px';
       m.hidden = false;
     }
     function closeMenu() { $('menu').hidden = true; }
