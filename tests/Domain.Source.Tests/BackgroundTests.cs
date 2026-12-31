@@ -26,7 +26,7 @@ public class BackgroundTests
         Assert.Equal(10, harbor.Total);
         Assert.Equal(1, harbor.Lines.Single(l => l.Label == "Exclusive on the list").Points);
         Assert.Equal(1, harbor.Lines.Single(l => l.Label == "Open beyond the list").Points);
-        Assert.Equal(2, harbor.Lines.Single(l => l.Label == "Language points").Points);
+        Assert.Equal(2, harbor.Lines.Single(l => l.Label == "Language picks").Points);
         Assert.Equal(("Physique or Attention", 4), (harbor.Lines.Single(l => l.Label == "Attribute (+1)").Value, harbor.Lines.Single(l => l.Label == "Attribute (+1)").Points));
         Assert.Equal(2, harbor.FeaturePoints);
 
@@ -127,10 +127,10 @@ public class BackgroundTests
         var md = Layouts.Expand(repo, repo.Data.Records["origin.harborfolk"]);
         Assert.StartsWith("## Harborfolk\n", md);
         Assert.Contains("- **Attribute:** +1 to @[attr.physique] or @[attr.attention]", md);
-        Assert.Contains("- **Language points:** 2, for @[skill.common], @[skill.ancestral], @[skill.silandra]", md);
+        Assert.Contains("- **Language picks:** 2, from @[skill.common], @[skill.ancestral], @[skill.silandra]", md);
         Assert.Contains("**Dock Talk.** Your first social check", md);
         // Harborfolk grants no language of its own, so that line is left out; the questions close it.
-        Assert.DoesNotContain("Also at rank 1", md);
+        Assert.DoesNotContain("**Also:**", md);
         Assert.True(md.IndexOf("### Questions for your DM") > md.IndexOf("**Dock Talk.**"));
         Assert.EndsWith("- Who is your contact from home, and what are they to you?", md);
 

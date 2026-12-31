@@ -183,9 +183,9 @@ public static class RecordsPage
   function label(key) { return key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' '); }
   var labels = { skill_points: 'Skill points', feature_points: 'Feature budget', vision_range: 'Vision range', vision_type: 'Vision type',
     skills: 'Skill list (count)', attribute: 'Attribute (+1)', stamina: 'Stamina', mana: 'Mana', faith: 'Faith',
-    attributes: 'Attribute (+1 to one of)', languages: 'Also at rank 1', language_points: 'Language points', language_list: 'Language list',
+    attributes: 'Attribute (+1 to one of)', languages: 'Also speaks', language_points: 'Language picks', language_list: 'Language list',
     language_list_open: 'Open beyond the list', language_list_limit: 'Beyond the list (as the book says it)', contact_kind: 'Contact is',
-    starting_languages: 'Languages at rank 1', skill_list: 'Skill list', weapon_or_armor: 'Brutal weapon or heavy armor', questions: 'Questions for your DM' };
+    starting_languages: 'Languages spoken', skill_list: 'Skill list', weapon_or_armor: 'Brutal weapon or heavy armor', questions: 'Questions for your DM' };
   var choiceNames = { flight_limited_half: 'limited flight, half speed', flight_limited: 'limited flight, full speed', walk: 'walk (half-speed swim and climb)' };
 
   // ---- the record-type selector: species, Origins, Histories ----

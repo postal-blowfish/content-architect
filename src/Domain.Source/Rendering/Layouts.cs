@@ -367,9 +367,9 @@ public static partial class Layouts
             {origin.description}
 
             - **Attribute:** +1 to {origin.attributes}
-            - **Languages at rank 1:** {origin.starting_languages}
-            - **Also at rank 1:** {origin.languages}
-            - **Language points:** {origin.language_points}, for {origin.language_list}
+            - **Languages:** {origin.starting_languages}
+            - **Also:** {origin.languages}
+            - **Language picks:** {origin.language_points}, from {origin.language_list}
             - **Beyond the list:** {origin.language_list_limit}
             - **Contact:** {origin.contact}
 

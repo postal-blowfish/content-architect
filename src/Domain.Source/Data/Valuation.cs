@@ -349,9 +349,9 @@ public static class BackgroundScorer
             var start = Get("starting_languages") ?? "";
             card.Lines.Add(new("Starting languages", start, By(r.StartingLanguages, "starting_languages", "Starting languages"), "Common and Ancestral free; a primal Origin gets a point back", rec.Id, "starting_languages"));
             var granted = List("languages");
-            card.Lines.Add(new("Languages granted", granted.Count == 0 ? "none" : Names(granted), granted.Count * r.GrantedLanguage, $"{r.GrantedLanguage} each, at rank 1", rec.Id, "languages"));
-            var points = Num("language_points", "Language points") ?? 0;
-            card.Lines.Add(new("Language points", points.ToString(), points * r.LanguagePoint, $"{r.LanguagePoint} each", rec.Id, "language_points"));
+            card.Lines.Add(new("Languages granted", granted.Count == 0 ? "none" : Names(granted), granted.Count * r.GrantedLanguage, $"{r.GrantedLanguage} each", rec.Id, "languages"));
+            var points = Num("language_points", "Language picks") ?? 0;
+            card.Lines.Add(new("Language picks", points.ToString(), points * r.LanguagePoint, $"{r.LanguagePoint} each", rec.Id, "language_points"));
             var list = List("language_list");
             var exclusive = list.Where(Exclusive).ToList();
             card.Lines.Add(new("Exclusive on the list", exclusive.Count == 0 ? "none" : Names(exclusive), exclusive.Count * r.ExclusiveLanguage, $"{r.ExclusiveLanguage} each", rec.Id, "language_list"));
