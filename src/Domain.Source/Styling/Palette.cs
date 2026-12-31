@@ -27,7 +27,7 @@ public static partial class Palette
     public static readonly IReadOnlyDictionary<string, string> ColorKeys = new Dictionary<string, string>
     {
         ["background"] = "surface", ["color"] = "text", ["border_color"] = "line",
-        ["drop_shadow"] = "line", ["inner_shadow"] = "line",
+        ["drop_shadow"] = "line", ["inner_shadow"] = "line", ["text_shadow"] = "line", ["text_outline"] = "line",
     };
 
     public static IEnumerable<PaletteEntry> Entries(Theme theme) => theme.Palette.Select(kv =>

@@ -242,6 +242,11 @@ public static class AppPage
   .art-row img { width: 3rem; height: 2.4rem; object-fit: contain; border: 1px solid #d8cba8; border-radius: 4px; background: #fff; flex: none; }
   .art-row .what { flex: 1; min-width: 0; }
   .art-row button { font: inherit; font-size: 0.75rem; padding: 0.1rem 0.5rem; border-radius: 4px; border: 1px solid #a8925c; background: #f1e9d4; cursor: pointer; }
+  /* A shadow or outline on the letters, in its parts. */
+  .fx { display: flex; gap: 0.2rem; align-items: center; min-width: 0; flex-wrap: wrap; }
+  .fx input { width: 2.7rem; min-width: 0; }
+  .fx input.fx-color { width: 6.2rem; }
+  .fx .cp-wrap, .fx .cp-swatch { flex: none; }
   /* An art box's picture and how it sits in the box, in the properties panel. */
   .art-file { display: flex; gap: 0.5rem; align-items: center; margin: 0.3rem 0; font-size: 0.8rem; }
   .art-file code { overflow-wrap: anywhere; }
@@ -353,6 +358,35 @@ public static class AppPage
     return e;
   }
   function status(t) { $('status').textContent = t || ''; }
+  // A shadow or an outline on the letters (Matt, 2026-12-31), in its parts: across, down, blur and
+  // color for a shadow; width and color for an outline. Blur starts at 0, since he likes them sharp.
+  // Empty parts take the start value (or what's inherited, shown greyed); commit gets the whole value.
+  function effectInput(type, value, inherited, commit, live) {
+    var keys = type === 'outline' ? ['w', 'color'] : ['x', 'y', 'blur', 'color'];
+    var start = type === 'outline' ? { w: '1px', color: '#000000' } : { x: '2px', y: '2px', blur: '0px', color: '#000000b3' };
+    var tips = { x: 'Across (negative goes left)', y: 'Down (negative goes up)', blur: 'Blur: 0 keeps the edge sharp', w: 'Width of the outline round the letters',
+                 color: 'Color: a palette color, or one with an opacity' };
+    function split(v) {
+      v = (v || '').trim();
+      if (!v || v === 'none') return {};
+      var m = type === 'outline' ? /^(\S+)\s+(.+)$/.exec(v) : /^(-?[\d.]+[a-z]*)\s+(-?[\d.]+[a-z]*)(?:\s+([\d.]+[a-z]*))?\s+(.+)$/.exec(v);
+      if (!m) return {};
+      return type === 'outline' ? { w: m[1], color: m[2] } : { x: m[1], y: m[2], blur: m[3] || '0px', color: m[4] };
+    }
+    var own = split(value), from = split(inherited), inputs = {};
+    function whole() { return keys.map(function (k) { return (inputs[k].value.trim() || from[k] || start[k]); }).join(' '); }
+    var box = el('span', { className: 'fx fx-' + type });
+    keys.forEach(function (k) {
+      var i = el('input', { value: own[k] || '', placeholder: from[k] || start[k], title: tips[k], className: 'fx-' + k });
+      i.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') i.blur(); });
+      i.addEventListener('change', function () { commit(whole()); });
+      if (k === 'color') i.addEventListener('input', function () { if (live) live(whole()); });
+      inputs[k] = i;
+      box.appendChild(i);
+      if (k === 'color' && window.ColorPick) window.ColorPick.enhance(i, { alpha: true });
+    });
+    return box;
+  }
   function getJson(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error(r.statusText); return r.json(); }); }
 
   // ---- the window's own theme (dark unless switched to light; every tab follows) ----
@@ -531,6 +565,8 @@ public static class AppPage
     function control(f, d) {
       var own = f.value != null && f.value !== '';
       if (!f.editable) return el('span', { className: 'ro', textContent: inherited(f) });
+      if (f.type === 'shadow' || f.type === 'outline')
+        return effectInput(f.type, own ? f.value : '', f.inherited, function (v) { set(d, f, v); });
       var input;
       if (f.choices) {
         input = el('select');
@@ -1177,6 +1213,11 @@ public static class AppPage
       if (live.width) css.push('width: ' + live.width);
       var colorProp = { color: 'color', background: 'background', border_color: 'border-color' }[live.key];
       if (colorProp && live.value) css.push(colorProp + ': ' + cssValue(live.value));
+      if (live.key === 'text_shadow' && live.value) css.push('text-shadow: ' + cssValue(live.value));
+      if (live.key === 'text_outline' && live.value) {
+        var ow = live.value.split(/\s+/);
+        css.push('-webkit-text-stroke: calc(' + ow[0] + ' * 2) ' + cssValue(ow.slice(1).join(' ')) + '; paint-order: stroke fill');
+      }
       if (live.drop_shadow || live.inner_shadow) {
         var p = preset(), drop = live.drop_shadow || (p && p.props.drop_shadow), inner = live.inner_shadow || (p && p.props.inner_shadow);
         var list = [];
@@ -1324,6 +1365,14 @@ public static class AppPage
       var input;
       var options = spec.type === 'role' ? theme.roles.map(function (x) { return x.name; })
                   : spec.type === 'font' ? theme.fonts.map(function (x) { return x.name; }) : spec.options;
+      if (spec.type === 'shadow' || spec.type === 'outline') {
+        r.appendChild(effectInput(spec.type, v, '', function (nv) { var c = {}; c[spec.key] = nv; live = {}; save(c); },
+          function (nv) { live = { key: spec.key, value: nv }; showLive(); }));
+        r.appendChild(el('button', { className: 'reset', textContent: '\u00d7', title: 'Take this property off the preset',
+          onclick: function () { var c = {}; c[spec.key] = null; save(c); } }));
+        r.appendChild(el('div', { className: 'from', textContent: spec.help }));
+        return r;
+      }
       if (options) {
         input = el('select');
         options.forEach(function (o) { input.appendChild(el('option', { value: o, textContent: o })); });

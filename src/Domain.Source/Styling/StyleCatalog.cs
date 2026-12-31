@@ -43,6 +43,9 @@ public static class StyleCatalog
         new("padding", "length", "Space inside the border (one value, or top/bottom then left/right).", "0.8rem 1rem", Kinds: Boxes),
         new("drop_shadow", "shadow", "A shadow under the box: across, down, blur, color (2px 2px 0px #0000001f). Blur 0 keeps it sharp.", "2px 2px 0px #0000001f", Kinds: Boxes),
         new("inner_shadow", "shadow", "A shadow inside the edge, for an embossed look: across, down, blur, color.", "1px 1px 0px #00000026", Kinds: Boxes),
+        // On the letters themselves (Matt, 2026-12-31), for text that sits over art.
+        new("text_shadow", "shadow", "A shadow behind the letters, for text over art: across, down, blur, color (2px 2px 0px #000000b3). Blur 0 keeps it sharp.", "2px 2px 0px #000000b3"),
+        new("text_outline", "outline", "An outline round the letters, for text over art: its width, then its color (1px #000000). It's drawn behind the letters, so they keep their shape.", "1px #000000"),
     ];
 
     public static readonly PropertySpec[] Role =

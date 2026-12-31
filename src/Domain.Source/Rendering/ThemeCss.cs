@@ -119,6 +119,7 @@ public static class ThemeCss
         if (p.Get("border_width") is { } bw)
             decl.Add($"border: {Safe(bw)} solid {Safe(Palette.Css(theme, p.Get("border_color") ?? "currentColor"))}");
         if (Shadows(theme, p.Get("drop_shadow"), p.Get("inner_shadow")) is { } shadow) decl.Add($"box-shadow: {shadow}");
+        decl.AddRange(TextEffects(theme, p.Get("text_shadow"), p.Get("text_outline")));
 
         // A box's margin, with the side it keeps to (Matt, 2026-12-27): its margin property, or the
         // kind's usual one, with the other side's margin set to auto.
@@ -178,6 +179,31 @@ public static class ThemeCss
         if (drop is { Length: > 0 } d && d.Trim() != "none") parts.Add(Safe(Palette.Css(theme, d)));
         if (inner is { Length: > 0 } i && i.Trim() != "none") parts.Add("inset " + Safe(Palette.Css(theme, i)));
         return parts.Count == 0 ? null : string.Join(", ", parts);
+    }
+
+    /// <summary>
+    /// A shadow and an outline on the letters themselves (Matt, 2026-12-31: "outlines or shadows on
+    /// the text itself", for text over art). The shadow is "across down blur color"; the outline is
+    /// "width color", drawn behind the letters (so they keep their shape), at twice its width so the
+    /// width given is what shows round them. A palette color may stand for either color; none takes
+    /// one away from text that would inherit it. Both pass down to the text inside, as color does.
+    /// </summary>
+    public static List<string> TextEffects(Theme theme, string? shadow, string? outline)
+    {
+        var decl = new List<string>();
+        if (shadow is { Length: > 0 } s && Formats.IsTextShadow(s.Trim()))
+            decl.Add($"text-shadow: {(s.Trim() == "none" ? "none" : Safe(Palette.Css(theme, s.Trim())))}");
+        if (outline is { Length: > 0 } o && Formats.IsTextOutline(o.Trim()))
+        {
+            if (o.Trim() == "none") decl.Add("-webkit-text-stroke: 0 transparent");
+            else
+            {
+                var parts = o.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+                decl.Add($"-webkit-text-stroke: calc({parts[0]} * 2) {Safe(Palette.Css(theme, parts[1].Trim()))}");
+                decl.Add("paint-order: stroke fill");
+            }
+        }
+        return decl;
     }
 
     /// <summary>

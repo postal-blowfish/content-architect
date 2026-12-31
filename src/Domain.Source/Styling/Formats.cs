@@ -117,6 +117,9 @@ public static class Formats
         new("break_before", "Starts on", "choice", false, ["auto", "column", "page", "left", "right"], On: ["chapter", "section", "sidebar"]),
         new("drop_shadow", "Drop shadow", "text", false),
         new("inner_shadow", "Inner shadow", "text", false),
+        // On the letters (Matt, 2026-12-31), for text over art: they pass down to the text inside.
+        new("text_shadow", "Text shadow", "shadow", true),
+        new("text_outline", "Text outline", "outline", true),
         // A box in the text (Matt, 2026-12-27: a sidebar "85-90% the width, with some empty space to
         // its left"): how wide it is, which side of its column it keeps to, the space round it, and
         // whether it runs across the columns of a printed page.
@@ -200,6 +203,14 @@ public static class Formats
         return string.Join(' ', four);
     }
 
+    /// <summary>A text shadow: "across down blur color" (the blur may be left out), or none.</summary>
+    public static bool IsTextShadow(string value) =>
+        value == "none" || System.Text.RegularExpressions.Regex.IsMatch(value, @"^-?\d+(?:\.\d+)?(?:px|pt|em|rem)?\s+-?\d+(?:\.\d+)?(?:px|pt|em|rem)?(?:\s+\d+(?:\.\d+)?(?:px|pt|em|rem)?)?\s+[#a-zA-Z][#\w-]*(?:\([^()]*\)|\s+\d{1,3}%)?$");
+
+    /// <summary>A text outline: "width color", or none.</summary>
+    public static bool IsTextOutline(string value) =>
+        value == "none" || System.Text.RegularExpressions.Regex.IsMatch(value, @"^\d+(?:\.\d+)?(?:px|pt|em|rem)\s+[#a-zA-Z][#\w-]*(?:\([^()]*\)|\s+\d{1,3}%)?$");
+
     public static FormatProp? Find(string key) => All.FirstOrDefault(p => p.Key == key);
 
     /// <summary>The <c>format:</c> map of a file's fields, as strings.</summary>
@@ -218,6 +229,10 @@ public static class Formats
             return $"There's no font role {value} (the roles are {string.Join(", ", theme.Roles.Keys)}).";
         if (key == "height" && !IsBoxHeight(value.Trim()))
             return "Height is auto (as tall as its text), fill (a share of what's left), or a share of the page like 67%.";
+        if (key == "text_shadow" && !IsTextShadow(value.Trim()))
+            return "Text shadow is how far across, how far down, the blur, then a color, like 2px 2px 0px #000000b3 (or none).";
+        if (key == "text_outline" && !IsTextOutline(value.Trim()))
+            return "Text outline is a width, then a color, like 1px #000000 (or none).";
         if (key == "art" && !IsArtPath(value))
             return $"The picture is a file in the book, like art/species/opener.png (one of {string.Join(", ", ArtExtensions)}).";
         if (key == "art_zoom" && Percent(value, 10, 1000) is null)
@@ -258,6 +273,7 @@ public static class Formats
         if (Ok("border_width") is { } bw) decl.Add($"border: {bw} solid {Palette.Css(theme, Ok("border_color") ?? "currentColor")}");
         else if (Ok("border_color") is { } bc) decl.Add($"border-color: {Palette.Css(theme, bc)}");
         if (Rendering.ThemeCss.Shadows(theme, Ok("drop_shadow"), Ok("inner_shadow")) is { } shadow) decl.Add($"box-shadow: {shadow}");
+        decl.AddRange(Rendering.ThemeCss.TextEffects(theme, Ok("text_shadow"), Ok("text_outline")));
         // Columns, where a box starts, its width, side and margin, and whether it runs across the
         // columns are drawn by the renderer and the print layout, not as a style of their own.
         return string.Join("; ", decl);

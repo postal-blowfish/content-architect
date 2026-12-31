@@ -419,6 +419,8 @@ public static partial class Checker
             foreach (var (k, v) in p.Props)
                 if (!Theme.IsSafeValue(v))
                     d.Error("theme.yaml", 0, $"Preset {p.Name}.{k} holds a character CSS can't take (; {{ }} < > or a quote).");
+                else if (k is "text_shadow" or "text_outline" && Formats.Problem(theme, k, v) is { } effect)
+                    d.Error("theme.yaml", 0, $"Preset {p.Name}: {effect}");
         }
         foreach (var needed in new[] { "dropword", "domain" })
             if (!theme.Presets.ContainsKey(needed))
