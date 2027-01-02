@@ -113,7 +113,9 @@ public static class PageAssets
         /* Front and back matter (Matt, 2026-12-26). A laid-out page keeps the printed page's shape,
            its sections boxes stacked down it, each with its height and its text placed up or down. */
         .matter-page { display: flex; flex-direction: column; aspect-ratio: var(--page-aspect, 8.5 / 11); width: 100%; }
-        .matter-page > .region { display: flex; flex-direction: column; min-height: 0; }
+        /* A box never shrinks below its text (Matt, 2027-01-02: on a phone the title page's system box
+           spilled over the byline and copyright); when the boxes' text won't fit, the page grows instead. */
+        .matter-page > .region { display: flex; flex-direction: column; min-height: min-content; }
         .matter-page > .region > :first-child { margin-top: 0; }
         .matter-page > .region > :last-child { margin-bottom: 0; }
         .matter-placeholder { padding: 1rem 1.2rem; border: 1px dashed #bfa877; border-radius: 4px; color: #7a6a48; font-family: var(--role-table-font); }
