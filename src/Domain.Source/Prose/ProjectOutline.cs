@@ -7,10 +7,11 @@ public sealed record OutlineItem(string Kind, string Id, string Name, string Fil
 /// <summary>One chapter in the outline, with its sections in reading order and its sidebars.</summary>
 /// <param name="Part">covers, front, chapters or back (<see cref="Parts"/>).</param>
 /// <param name="Kind">What it draws (<see cref="PageKinds"/>).</param>
-/// <param name="HasText">Whether it has sections to write in; the contents, glossary, index and art page don't.</param>
+/// <param name="HasText">Whether it has sections to write in; the contents, glossary, index and a book part don't.</param>
+/// <param name="BookPart">The ID of the book part a main chapter is in, or null (Matt, 2027-01-01).</param>
 public sealed record OutlineChapter(string Id, string Title, int? Number, string File, string? ParagraphsFile,
                                     List<OutlineItem> Sections, List<OutlineItem> Sidebars, int Unplaced,
-                                    string Part = Parts.Main, string Kind = PageKinds.Chapter, bool HasText = true);
+                                    string Part = Parts.Main, string Kind = PageKinds.Chapter, bool HasText = true, string? BookPart = null);
 
 /// <summary>
 /// The publication as a tree (publication, chapters, sections and sidebars), and the markup of any
@@ -29,7 +30,7 @@ public static class ProjectOutline
             c.Passages.Select(p => new OutlineItem(p.IsSection ? "section" : "passage", p.Id, p.Name.Length > 0 ? p.Name : FirstHeading(p) ?? p.Id,
                                                    p.SectionFile ?? p.File, p.Headline, null, p.Blocks.Count, Projects.SectionGroups.Of(p))).ToList(),
             c.Sidebars.Select(s => new OutlineItem("sidebar", s.Id, s.Name, s.File, null, s.Preset, s.BlockIds.Count)).ToList(),
-            c.Loose?.Blocks.Count ?? 0, c.Part, c.Kind, c.HasText)).ToList());
+            c.Loose?.Blocks.Count ?? 0, c.Part, c.Kind, c.HasText, c.BookPart?.Id)).ToList());
 
     /// <summary>
     /// The markup of a section, passage or sidebar, block by block exactly as written, with each

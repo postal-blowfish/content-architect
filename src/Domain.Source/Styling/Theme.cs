@@ -89,6 +89,7 @@ public sealed partial class Theme
         ["dropcap"] = "The renderer draws a chapter's first letter with it, when the chapter opens with a drop cap.",
         ["domain"] = "The renderer draws references to records with a symbol or glyph (BODY, MIND, EGO) with it.",
         ["cell"] = "Tables hold ::: cell blocks, so the name is part of the table markup.",
+        ["contents-part"] = "The renderer draws each book part's line of the table of contents with it.",
         ["contents-chapter"] = "The renderer draws each chapter's line of the table of contents with it.",
         ["contents-section"] = "The renderer draws each section's line of the table of contents with it.",
         ["cover"] = "The renderer draws the front cover in it: its colors, font and padding.",

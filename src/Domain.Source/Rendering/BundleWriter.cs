@@ -50,8 +50,10 @@ public static class BundleWriter
                 ["passages"] = passages,
             };
             // Front and back matter and the covers say where they belong and what they draw.
-            if (!ch.IsMain) chapter["part"] = ch.Part;
+            if (ch.Part != Parts.Main) chapter["part"] = ch.Part;
             if (ch.Kind != PageKinds.Chapter) chapter["kind"] = ch.Kind;
+            // A chapter in a book part names it (Matt, 2027-01-01); the part itself is in the list with kind part.
+            if (ch.BookPart is { } bp) chapter["book_part"] = bp.Id;
             chapters.Add(chapter);
         }
 

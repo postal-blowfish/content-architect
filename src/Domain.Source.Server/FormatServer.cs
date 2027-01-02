@@ -762,6 +762,9 @@ public sealed partial class FormatServer(string startRoot, int port)
             case "new-chapter":
                 var ch = Domain.Source.Projects.Organizer.NewChapter(root, Get("title"), Opt("after"));
                 return ($"Added the chapter {Get("title").Trim()}", [ch]);
+            case "new-part":
+                var bp = Domain.Source.Projects.Organizer.NewPart(root, Get("title"), Opt("after"));
+                return ($"Added the part {Get("title").Trim()}", [bp]);
             case "new-section":
                 var sec = Domain.Source.Projects.Organizer.NewSection(root, Get("chapter"), Get("name"), Opt("after"));
                 return ($"Added the section {Get("name").Trim()}", [sec]);

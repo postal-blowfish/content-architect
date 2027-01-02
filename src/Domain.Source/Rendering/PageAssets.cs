@@ -120,6 +120,8 @@ public static class PageAssets
         ol.contents, ol.contents-sections { list-style: none; margin: 0; padding: 0; }
         ol.contents-sections { padding-left: 1.6em; margin: 0.15rem 0 0.6rem; }
         .contents-entry { margin: 0.4rem 0; }
+        .contents-entry.contents-part { margin: 1.1rem 0 0.5rem; }
+        .contents-entry.contents-part:first-child { margin-top: 0.4rem; }
         .contents-row { display: flex; align-items: baseline; gap: 0.4em; color: inherit; text-decoration: none; margin: 0 !important; }
         .contents-leader { flex: 1 1 auto; border-bottom: 1px dotted currentColor; opacity: 0.45; transform: translateY(-0.25em); min-width: 1.5em; }
         .contents-page { min-width: 2em; text-align: right; opacity: 0.35; font-variant-numeric: tabular-nums; }

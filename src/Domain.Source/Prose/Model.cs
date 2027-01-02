@@ -138,7 +138,7 @@ public sealed class Chapter
     public required string Folder { get; init; }
     public required string File { get; init; }
     public List<Passage> Passages { get; } = new();
-    public string DisplayTitle => Number is null ? Title : $"{Number}: {Title}";
+    public string DisplayTitle => IsPart ? (Number is null ? Title : $"Part {Number}: {Title}") : Number is null ? Title : $"{Number}: {Title}";
 
     /// <summary>For a chapter in sections: its paragraphs.txt, repo-relative. Null for passage files.</summary>
     public string? ParagraphsFile { get; init; }
@@ -160,11 +160,20 @@ public sealed class Chapter
     public string Kind { get; init; } = PageKinds.Chapter;
     /// <summary>chapter.yaml's other fields (art:, note:), for kinds that read them.</summary>
     public Dictionary<string, object?> Fields { get; init; } = new();
-    public bool IsMain => Part == Parts.Main;
+    /// <summary>A main chapter: one in the chapters: list that isn't a book part's heading.</summary>
+    public bool IsMain => Part == Parts.Main && !IsPart;
+    /// <summary>
+    /// A book part's heading (Matt, 2027-01-01: "mostly an organizational tool"): a folder in the
+    /// chapters: list with kind: part. The chapters after it are in it, up to the next part; the
+    /// chapters before the first part (an introduction) are in none.
+    /// </summary>
+    public bool IsPart => Kind == PageKinds.Part;
+    /// <summary>The book part this chapter is in, or null (one before the first part, or not a main chapter).</summary>
+    public Chapter? BookPart { get; set; }
     /// <summary>A page drawn from the project rather than written: the contents, glossary and index.</summary>
     public bool IsGenerated => PageKinds.Generated.Contains(Kind);
-    /// <summary>Whether it has text of its own to write in: every kind but the drawn ones and the art page.</summary>
-    public bool HasText => !IsGenerated;
+    /// <summary>Whether it has text of its own to write in: every kind but the drawn ones and a book part.</summary>
+    public bool HasText => !IsGenerated && !IsPart;
     /// <summary>A laid-out page with no boxes yet (an art page, say): nothing to migrate, and its first new section starts its sections.</summary>
     public bool AwaitsBoxes => !UsesSections && Passages.Count == 0 && !Fields.ContainsKey("passages") && PageKinds.LaidOut.Contains(Kind);
 }
@@ -217,8 +226,15 @@ public static class PageKinds
     public const string Cover = "cover";
     /// <summary>The spine, lying flat and standing on a shelf: each section is a box along it, laid out like a page's.</summary>
     public const string Spine = "spine";
+    /// <summary>
+    /// A book part (Matt, 2027-01-01): a heading over the chapters that follow it in the chapters:
+    /// list, up to the next part. It has a title and a number (Part 1) and no text of its own; the
+    /// contents show it above its chapters and the project tree folds its chapters under it. The
+    /// page that announces a part is an ordinary page the book's author lays out.
+    /// </summary>
+    public const string Part = "part";
 
-    public static readonly string[] All = [Chapter, Page, Art, Contents, Glossary, Index, Cover, Spine];
+    public static readonly string[] All = [Chapter, Page, Art, Contents, Glossary, Index, Cover, Spine, Part];
     public static readonly string[] Generated = [Contents, Glossary, Index];
     /// <summary>
     /// Kinds drawn as one page whose sections are boxes with a height and a vertical alignment. On
@@ -237,6 +253,10 @@ public sealed class Book
     public Dictionary<string, string> Format { get; init; } = new();
     /// <summary>Every chapter folder in reading order: the covers, the front matter, the chapters and the back matter.</summary>
     public List<Chapter> All { get; } = new();
-    /// <summary>The main chapters only, in order (not the covers, front or back matter).</summary>
+    /// <summary>The main chapters only, in order (not the covers, front or back matter, or the book parts' headings).</summary>
     public List<Chapter> Chapters => All.Where(c => c.IsMain).ToList();
+    /// <summary>The book parts, in order (Matt, 2027-01-01): each a heading over the chapters after it.</summary>
+    public List<Chapter> BookParts => All.Where(c => c.IsPart).ToList();
+    /// <summary>The main chapters in a book part, in order.</summary>
+    public List<Chapter> ChaptersIn(Chapter part) => All.Where(c => c.IsMain && c.BookPart == part).ToList();
 }

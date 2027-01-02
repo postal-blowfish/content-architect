@@ -81,6 +81,23 @@ token (`{chapter.number}` is its number). New chapters get one, and Arrange > Ad
 gives one to every chapter written in sections that lacks it. The contents leave it out, and the
 chapter's opening word stays in its first paragraph of text.
 
+## Book parts
+
+A book part (Matt, 2027-01-01: "mostly an organizational tool") is a folder in the `chapters:`
+list whose chapter.yaml has `kind: part`, a `number` and a `title`:
+
+```
+text/part1-players/chapter.yaml     id: part.players, kind: part, number: 1, title: Players and Characters
+```
+
+The chapters after it in `chapters:`, up to the next part, are in it; chapters before the first
+part (an introduction) are in none, and neither are the covers, front or back matter. The project
+tree folds a part's chapters under it, and the contents show its title above them, with the page
+its first chapter starts on. A part draws no page of its own: the page that announces it is laid
+out in a chapter, like any art page. Arrange > New part adds one. (The four lists of
+publication.yaml below are called its parts in the code; a book part is the new level inside
+`chapters:`.)
+
 ## Covers, front matter and back matter
 
 publication.yaml lists four parts, each a list of folders under `text/`, in reading order:

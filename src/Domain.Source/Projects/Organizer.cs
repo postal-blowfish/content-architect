@@ -49,11 +49,41 @@ public static class Organizer
         var header = $"sec.{cslug}.opening";
         while (used.Contains(header)) header += "-1";
         ProjectMaker.NewChapterFiles(root, folder, id, number, title.Trim(), "opening", "Opening", header);
-        var after = afterChapter is null ? repo.Book.Chapters.LastOrDefault()?.Folder
+        var after = afterChapter is null ? repo.Book.All.LastOrDefault(c => c.Part == Parts.Main)?.Folder
                   : afterChapter.Part == part ? afterChapter.Folder : null;
         YamlLines.InsertInList(PubPath(repo), part, folder, after);
         // Every chapter starts with its opener (Matt, 2026-12-27): its title, across the page.
         ChapterOpeners.Add(root, id);
+        return id;
+    }
+
+    /// <summary>
+    /// Adds a book part (Matt, 2027-01-01) after <paramref name="afterId"/> (or last in the
+    /// chapters): a folder with a chapter.yaml of kind part, its title and the next part number.
+    /// The chapters after it, up to the next part, are in it. Returns its ID.
+    /// </summary>
+    public static string NewPart(string root, string title, string? afterId)
+    {
+        if (string.IsNullOrWhiteSpace(title)) throw new ProjectException("Give the part a title.");
+        var repo = SourceRepo.Load(root);
+        var afterChapter = afterId is null ? null : ChapterOf(repo, afterId);
+        if (afterChapter is not null && afterChapter.Part != Parts.Main)
+            throw new ProjectException($"A part goes among the chapters, and {afterChapter.Title} is in the {Parts.Label(afterChapter.Part).ToLowerInvariant()}.");
+        var slug = ProjectMaker.Slug(title);
+        var used = new SourceIndex(repo).AllIds();
+        var id = $"part.{slug}";
+        for (int n = 2; used.Contains(id); n++) id = $"part.{slug}-{n}";
+        int number = repo.Book.BookParts.Select(p => p.Number ?? 0).DefaultIfEmpty(0).Max() + 1;
+        var folder = $"part{number}-{slug}";
+        for (int n = 2; Directory.Exists(Path.Combine(root, "text", folder)); n++) folder = $"part{number}-{slug}-{n}";
+        var dir = Path.Combine(root, "text", folder);
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, "chapter.yaml"),
+            "# A book part: the chapters after it in publication.yaml, up to the next part, are in it.\n" +
+            $"id: {id}\nkind: {PageKinds.Part}\nnumber: {number}\ntitle: {SectionFiles.Scalar(title.Trim())}\n",
+            new System.Text.UTF8Encoding(false));
+        var after = afterChapter?.Folder ?? repo.Book.All.LastOrDefault(c => c.Part == Parts.Main)?.Folder;
+        YamlLines.InsertInList(PubPath(repo), Parts.Main, folder, after);
         return id;
     }
 
@@ -126,7 +156,7 @@ public static class Organizer
         var list = repo.Book.All.Where(c => c.Part == chapter.Part).ToList();
         int i = list.FindIndex(c => c.Id == id);
         int j = i + Math.Sign(delta);
-        var what = chapter.IsMain ? "chapter" : $"page of the {Parts.Label(chapter.Part).ToLowerInvariant()}";
+        var what = chapter.IsPart ? "place among the chapters" : chapter.IsMain ? "chapter" : $"page of the {Parts.Label(chapter.Part).ToLowerInvariant()}";
         if (j < 0 || j >= list.Count) throw new ProjectException(delta < 0 ? $"It's already the first {what}." : $"It's already the last {what}.");
         var order = list.Select(c => c.Folder).ToList();
         (order[i], order[j]) = (order[j], order[i]);

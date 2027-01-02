@@ -36,6 +36,7 @@ public static class BookLoader
             diags.Warn(bookRel, 0, $"{key}: isn't one of the publication's parts ({string.Join(", ", Parts.All)}), so its folders aren't loaded.");
         var book = new Book { Id = map.Str("id") ?? "book", Title = map.Str("title") ?? "", File = bookRel, Format = Formats.Of(map) };
 
+        Chapter? bookPart = null;   // the book part the chapters being read are in
         foreach (var part in Parts.All)
         foreach (var folder in map.StrList(part))
         {
@@ -72,12 +73,22 @@ public static class BookLoader
             };
             if (cm.Str("id") is null) diags.Error(chapterRel, 0, "Chapter has no id.");
             if (cm.Str("title") is null) diags.Error(chapterRel, 0, "Chapter has no title.");
+            // A book part heads the chapters after it in the chapters: list, up to the next one.
+            if (chapter.IsPart)
+            {
+                if (part == Parts.Main) bookPart = chapter;
+                else diags.Error(chapterRel, 0, $"A book part goes in the chapters: list, where it heads the chapters after it; this one is in {part}:.");
+                if (sections || cm.ContainsKey("passages")) diags.Warn(chapterRel, 0, "A book part has no text of its own, so its sections aren't loaded. Its page is laid out in a chapter, like any art page.");
+            }
+            else if (chapter.IsMain) chapter.BookPart = bookPart;
 
             if (!chapter.HasText) { book.All.Add(chapter); continue; }   // drawn from the project: no text of its own
             if (sections) LoadSections(root, dir, chapter, cm.StrList("sections"), diags);
             else LoadPassages(root, dir, chapter, cm.StrList("passages"), diags);
             book.All.Add(chapter);
         }
+        foreach (var bp in book.BookParts.Where(bp => book.ChaptersIn(bp).Count == 0))
+            diags.Warn(bp.File, 0, $"{bp.DisplayTitle} has no chapters after it yet, so it heads nothing.");
         return book;
     }
 

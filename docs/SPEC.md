@@ -198,6 +198,15 @@ the built book. What the covers and title page print (book title, byline, produc
 name, revision, publish date, copyright line) lives in records (`product.`, `ruleset.`),
 so one value reaches every page that prints it and the data carries the version.
 
+### Book parts
+*Added 2027-01-01 (Matt).* Inside `chapters:`, a folder whose chapter.yaml says `kind: part`
+(with an `id` like `part.players`, a `number` and a `title`) is a book part: it heads the chapters
+after it, up to the next part. Chapters before the first part are in none, and so are the covers,
+front and back matter. A part has no text and draws no page; the contents show it above its
+chapters, the project tree folds them under it, the JSON bundle names each chapter's
+`book_part`, and a link to a part goes to its first chapter. Later, bleed tabs count their slots
+from the top again at each part.
+
 ## Type roles
 Text never names a font; it names one of five roles, and one theme file maps each role to a font. Every role but Title also has a fixed size. Changing a role changes it everywhere, which is the point.
 

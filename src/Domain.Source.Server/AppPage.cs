@@ -147,6 +147,9 @@ public static class AppPage
   #tree details.part { margin: 0.35rem 0 0.6rem; }
   #tree .part-head { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #7a6a48; }
   #tree details.part > details, #tree details.part > .page-row { margin-left: 0.7rem; }
+  #tree details.bookpart { margin: 0.2rem 0 0.4rem; }
+  #tree details.bookpart > details, #tree details.bookpart > .page-row { margin-left: 0.7rem; }
+  #tree .bookpart-head { font-weight: 600; }
   #tree .page-row { margin: 0.15rem 0 0.35rem; }
   #tree .page-row .chap { font-weight: 600; }
   #tree .pub { all: unset; display: block; font-weight: 600; margin: 0 0 0.3rem 0; padding: 0.1rem 0.2rem; border-radius: 3px; cursor: pointer; }
@@ -530,6 +533,7 @@ public static class AppPage
     if (!chapter) return;
     setOpen('chapter:' + chapter.id, true);
     if (chapter.part && chapter.part !== 'chapters') setOpen('part:' + chapter.part, true);
+    if (chapter.bookPart) setOpen('bookpart:' + chapter.bookPart, true);
   }
   function renderTree() {
     var tree = $('tree');
@@ -554,6 +558,24 @@ public static class AppPage
           tree.appendChild(group);
           holder = group;
         } else holder = tree;
+      }
+      // A book part (Matt, 2027-01-01) folds the chapters after it, up to the next part, as a group
+      // folds its sections. Chapters before the first part (an introduction) sit in none.
+      if (c.kind === 'part') {
+        var head = el('button', { className: 'chap bookpart-head' + (props.current() === c.id ? ' on' : ''),
+          textContent: (c.number != null ? 'Part ' + c.number + ': ' : '') + c.title, title: c.file + ' (a book part: the chapters under it)',
+          onclick: function (ev) {
+            ev.preventDefault(); props.show(c.id); renderTree();
+            // It draws nothing of its own, so the preview goes to its first chapter.
+            var first = project.chapters.filter(function (x) { return x.bookPart === c.id; })[0];
+            scrollPreview(first ? first.id : c.id);
+          } });
+        head.dataset.kind = 'chapter'; head.dataset.id = c.id;
+        var fold = foldable('bookpart:' + c.id, { className: 'bookpart' });
+        fold.appendChild(el('summary', {}, [head]));
+        tree.appendChild(fold);
+        holder = fold;
+        return;
       }
       if (c.hasText === false) {
         var page = el('button', { className: 'chap page' + (props.current() === c.id ? ' on' : ''), textContent: c.title, title: c.file + ' (drawn from the project)',
@@ -2329,6 +2351,14 @@ public static class AppPage
           });
         } });
     }
+    // A book part (Matt, 2027-01-01): a heading over the chapters that follow it, up to the next part.
+    function newPart(after) {
+      dialog({ title: 'New part', intro: 'It comes ' + (after ? 'after ' + after.title : 'after the last chapter') + '. The chapters after it, up to the next part, are in it; move chapters up or down to bring them in or out.',
+        fields: [{ key: 'title', label: 'Title', placeholder: 'Players and Characters' }], ok: 'Add the part',
+        onOk: function (v) {
+          return arrange({ action: 'new-part', title: v.title, after: after ? after.id : '' }, function (res) { props.show(res.ids[0]); renderTree(); });
+        } });
+    }
     function newSection(chapter, after) {
       dialog({ title: 'New section', intro: 'In ' + chapter.title + ', ' + (after ? 'after ' + after.name : 'at the end') + '. It starts with a header of its name.',
         fields: [{ key: 'name', label: 'Name', placeholder: 'Special Abilities' }], ok: 'Add the section',
@@ -2356,7 +2386,7 @@ public static class AppPage
     }
     function moveToChapter(section) {
       var from = chapterOf(section.id);
-      var options = project.chapters.filter(function (c) { return c !== from; }).map(function (c) { return [c.id, (c.number != null ? c.number + ': ' : '') + c.title]; });
+      var options = project.chapters.filter(function (c) { return c !== from && c.hasText !== false; }).map(function (c) { return [c.id, (c.number != null ? c.number + ': ' : '') + c.title]; });
       if (!options.length) { message('Move to another chapter', ['There\u2019s only one chapter.']); return; }
       dialog({ title: 'Move ' + section.name + ' to another chapter', intro: 'It goes to the end of that chapter, text and all.',
         fields: [{ key: 'chapter', label: 'Chapter', type: 'select', options: options }], ok: 'Move it',
@@ -2595,6 +2625,7 @@ public static class AppPage
           ['note', 'Looks through the whole project as it\u2019s saved, markup included: the book\u2019s text, its titles and names, and the rules records.']];
         case 'arrange': return [
           ['New chapter\u2026', function () { newChapter(ch); }],
+          ['New part\u2026', function () { newPart(ch && (ch.part || 'chapters') === 'chapters' ? ch : null); }],
           ['New section\u2026', function () { if (need(ch, 'a chapter or section')) newSection(ch, sec); }, null, !ch],
           ['New sidebar in this section\u2026', function () { if (need(sec, 'a section')) newSidebar(sec); }, null, !sec], '-',
           ['Rename\u2026', function () { var x = sec || t.sidebar; if (x) rename(x.kind, x.id, x.name); else if (ch) rename('chapter', ch.id, ch.title); else need(null, 'a chapter, section or sidebar'); }, 'F2', !(sec || t.sidebar || ch)],
@@ -2669,10 +2700,11 @@ public static class AppPage
       if (kind === 'publication') list = [['Rename\u2026', function () { rename('publication', id, project.title); }], ['New chapter\u2026', function () { newChapter(null); }]];
       if (kind === 'chapter') {
         var c = project.chapters.filter(function (x) { return x.id === id; })[0];
-        var part = c.part || 'chapters', where = part === 'chapters' ? 'chapter' : 'page';
+        var part = c.part || 'chapters', where = c.kind === 'part' ? 'part' : part === 'chapters' ? 'chapter' : 'page';
         list = [['Rename\u2026', function () { rename('chapter', c.id, c.title); }],
                 ['New section at the end\u2026', c.hasText === false ? null : function () { newSection(c, null); }],
-                [part === 'back' ? 'New appendix or page after this\u2026' : 'New chapter after this\u2026', part === 'chapters' || part === 'back' ? function () { newChapter(c); } : null], '-',
+                [part === 'back' ? 'New appendix or page after this\u2026' : c.kind === 'part' ? 'New chapter in this part\u2026' : 'New chapter after this\u2026', part === 'chapters' || part === 'back' ? function () { newChapter(c); } : null],
+                ['New part after this\u2026', part === 'chapters' ? function () { newPart(c); } : null], '-',
                 ['Move ' + where + ' up', function () { move('chapter', c.id, -1); }], ['Move ' + where + ' down', function () { move('chapter', c.id, 1); }], '-',
                 ['Delete if empty\u2026', function () { deleteChapter(c); }]];
       }

@@ -375,8 +375,14 @@ public sealed class HtmlRenderer
             case PageKinds.Contents:
                 html.Append($"<section class=\"chapter matter kind-contents\" id=\"{id}\"{style}{FlowAttrs(chapter)}>\n");
                 html.Append($"<h1 class=\"title\"><span class=\"title-fit\">{Enc(chapter.Title)}</span></h1>\n<ol class=\"contents\">\n");
-                foreach (var c in repo.Book.All.Where(c => c.IsMain || c.Part == Parts.Back))
+                foreach (var c in repo.Book.All.Where(c => c.Part is Parts.Main or Parts.Back))
                 {
+                    // A book part's line stands above its chapters' (Matt, 2027-01-01), with the page its first chapter starts on.
+                    if (c.IsPart)
+                    {
+                        html.Append($"<li class=\"contents-entry contents-part\">{ContentsRow(Anchor(c), c.DisplayTitle, "contents-part")}</li>\n");
+                        continue;
+                    }
                     html.Append($"<li class=\"contents-entry\">{ContentsRow(c.Id, c.DisplayTitle, "contents-chapter")}");
                     var sections = c.Passages.Where(p => p.IsSection && p.Name.Length > 0 && !Projects.ChapterOpeners.IsOpener(p)).ToList();
                     if (c.Kind == PageKinds.Chapter && sections.Count > 0)
@@ -404,6 +410,12 @@ public sealed class HtmlRenderer
                 break;
         }
     }
+
+    /// <summary>
+    /// Where a link to a chapter goes: the chapter itself, or for a book part, which draws nothing of
+    /// its own, its first chapter (the part itself when it has none yet).
+    /// </summary>
+    string Anchor(Chapter c) => c.IsPart && repo.Book.ChaptersIn(c).FirstOrDefault() is { } first ? first.Id : c.Id;
 
     /// <summary>
     /// One line of the table of contents: the name, a dotted leader, and the page number's place.
@@ -872,7 +884,7 @@ public sealed class HtmlRenderer
             { Heading: { } h } => (h.Id!, h.PlainText),
             { Block: { Id: { } bid } } => (bid, r.Target),
             { Passage: { } p } => (p.Id, p.Blocks.OfType<Heading>().FirstOrDefault()?.PlainText ?? p.Id),
-            { Chapter: { } c } => (c.Id, c.DisplayTitle),
+            { Chapter: { } c } => (Anchor(c), c.DisplayTitle),
             _ => (r.Target, r.Target),
         };
         return $"<a class=\"ref\" href=\"#{Attr(href)}\">{Enc(r.Label ?? text)}</a>";

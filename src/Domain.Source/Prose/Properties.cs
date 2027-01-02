@@ -138,9 +138,17 @@ public static partial class Properties
                 Text("title", "Title", repo.Book.Title, false);
                 info.Add(new("Chapters", repo.Book.Chapters.Count.ToString()));
                 break;
+            case "chapter" when t.Chapter!.IsPart:
+                Text("title", "Title", t.Chapter.Title, false);
+                info.Add(new("Book part", t.Chapter.Number is { } pn ? $"Part {pn}" : "no number"));
+                info.Add(new("Chapters", string.Join(", ", repo.Book.ChaptersIn(t.Chapter).Select(c => c.DisplayTitle)) is { Length: > 0 } names ? names : "none yet"));
+                note = "A book part: the chapters after it in the project tree are in it, up to the next part. The contents show its title above them. " +
+                       "It draws no page of its own; the page that announces it is laid out in a chapter, like any art page. Its number is in its chapter.yaml.";
+                break;
             case "chapter":
                 Text("title", "Title", t.Chapter!.Title, false);
                 info.Add(new("Part", Parts.Label(t.Chapter.Part)));
+                if (t.Chapter.BookPart is { } inPart) info.Add(new("Book part", inPart.DisplayTitle));
                 if (t.Chapter.Kind != PageKinds.Chapter) info.Add(new("Page", PageLabel(t.Chapter.Kind)));
                 if (t.Chapter.HasText) info.Add(new("Sections", t.Chapter.Passages.Count.ToString()));
                 note = PageNote(t.Chapter.Kind);
@@ -192,7 +200,8 @@ public static partial class Properties
                                Rendering.PrintLayout.Defaults[setting.Key], $"the print page's default ({print.Label})", true, mine is not null, "print"));
             }
 
-        bool owns = t.Kind is "publication" or "chapter" or "section" or "sidebar";
+        // A book part has no formatting of its own yet: nothing it draws would take it.
+        bool owns = t.Kind is "publication" or "chapter" or "section" or "sidebar" && !(t.Kind == "chapter" && t.Chapter!.IsPart);
         bool shows = owns || t.Kind is "paragraph" or "list" or "table";
         if (shows)
         {
