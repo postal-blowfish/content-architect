@@ -121,7 +121,8 @@ public class BookPartTests
     {
         var root = WithParts();
         var d = Properties.Describe(SourceRepo.Load(root), "part.players-and-characters")!;
-        Assert.Contains(d.Info, r => r.Label == "Book part" && r.Value == "Part 1");
+        Assert.Contains(d.Info, r => r.Label == "Kind" && r.Value == "Book part");
+        Assert.Contains(d.Info, r => r.Label == "Number" && r.Value == "Part 1");
         Assert.Contains(d.Info, r => r.Label == "Chapters" && r.Value == "2: The Essence of Domain");
         Assert.DoesNotContain(d.Fields, f => f.Group == "format");
         Assert.Contains(Properties.Describe(SourceRepo.Load(root), "chapter.essence")!.Info, r => r.Label == "Book part" && r.Value == "Part 1: Players and Characters");

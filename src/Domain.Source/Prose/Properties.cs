@@ -140,7 +140,8 @@ public static partial class Properties
                 break;
             case "chapter" when t.Chapter!.IsPart:
                 Text("title", "Title", t.Chapter.Title, false);
-                info.Add(new("Book part", t.Chapter.Number is { } pn ? $"Part {pn}" : "no number"));
+                info[0] = new("Kind", "Book part");
+                info.Add(new("Number", t.Chapter.Number is { } pn ? $"Part {pn}" : "none"));
                 info.Add(new("Chapters", string.Join(", ", repo.Book.ChaptersIn(t.Chapter).Select(c => c.DisplayTitle)) is { Length: > 0 } names ? names : "none yet"));
                 note = "A book part: the chapters after it in the project tree are in it, up to the next part. The contents show its title above them. " +
                        "It draws no page of its own; the page that announces it is laid out in a chapter, like any art page. Its number is in its chapter.yaml.";
